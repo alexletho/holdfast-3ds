@@ -94,11 +94,14 @@ static void save_shot(const char *name, const uint8_t *top, const uint8_t *bot) 
     if (!ok) fail("write", name);
 }
 
-static void write_done(void) {
+// done.txt tells emu_run.sh it may stop the emulator, so it is written by script_finish, after the app's last
+// file write; the quit token only ends the loop.
+void script_finish(void) {
+    if (!active || !quit) return;
     FILE *f = fopen(DIR_BASE "/done.txt", "wb");
-    if (!f) { fail("open", "done.txt"); }
-    else { fputs("done\n", f); fclose(f); }
-    quit = true;
+    if (!f) { fail("open", "done.txt"); return; }
+    fputs("done\n", f);
+    fclose(f);
 }
 
 static uint32_t key_token(const char *t) {
@@ -144,7 +147,7 @@ void script_after_frame(Game *g) {
         const char *t = tokens[pos++];
         if (t[0] == 'w' && t[1] >= '0' && t[1] <= '9') { waitFrames = atoi(t + 1); return; }
         if (!strncmp(t, "shot:", 5)) { shotName = t + 5; shotState = SHOT_ARMED; return; }
-        if (!strcmp(t, "quit")) { write_done(); return; }
+        if (!strcmp(t, "quit")) { quit = true; return; }
         if (!strcmp(t, "set:mixed")) { scen_mixed(g); continue; }
         if (!strcmp(t, "set:mice")) { scen_mice(g); continue; }
         if (!strcmp(t, "set:endnight")) { scen_endnight(g); continue; }
@@ -155,6 +158,6 @@ void script_after_frame(Game *g) {
         uint32_t k = key_token(t);
         if (k) { pressed = k; releaseNext = true; return; }
     }
-    write_done();   // ran out of tokens
+    quit = true;   // ran out of tokens
 }
 #endif

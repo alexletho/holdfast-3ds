@@ -269,6 +269,42 @@ static void test_title_after_load(void) {
     CHECK(S.titleSel == TI_NEW, "no run selects New Game");
 }
 
+// Every settings toggle is a save point, as the GBA's save_write calls: the app writes only at save points.
+static void test_settings_toggles_save(void) {
+    static const int TITLE_TOGGLES[3] = {TI_TIPS, TI_SOUND, TI_MUSIC};
+    for (int i = 0; i < 3; i++) {
+        session_init(&S);
+        S.titleSel = (uint8_t)TITLE_TOGGLES[i];
+        S.wantSave = false;
+        uint8_t before[3] = {S.tipsOff, S.soundOff, S.musicOff};
+        press(&S, BTN_A);
+        CHECK(S.wantSave, "title toggle (A) saves");
+        CHECK(before[0] != S.tipsOff || before[1] != S.soundOff || before[2] != S.musicOff, "title toggle changed a setting");
+        session_init(&S);
+        S.wantSave = false;
+        tap(&S, (uint8_t)(TA_TITLE0 + TITLE_TOGGLES[i]));
+        CHECK(S.wantSave, "title toggle (touch) saves");
+    }
+    static const uint16_t PAUSE_TOGGLES[2] = {BTN_L, BTN_SELECT};   // music, tips (the GBA pause has no sound toggle)
+    static const int PAUSE_ITEMS_T[2] = {PI_MUSIC, PI_TIPS};
+    for (int i = 0; i < 2; i++) {
+        quiet_day(&S, 10);
+        press(&S, BTN_START);
+        S.wantSave = false;
+        press(&S, PAUSE_TOGGLES[i]);
+        CHECK(S.wantSave, "pause toggle (button) saves");
+        quiet_day(&S, 10);
+        press(&S, BTN_START);
+        S.wantSave = false;
+        tap(&S, (uint8_t)(TA_TITLE0 + PAUSE_ITEMS_T[i]));
+        CHECK(S.wantSave, "pause toggle (touch) saves");
+    }
+    // Starting the night is not a save point (the GBA's start_night doesn't save): a quit mid-night resumes the day.
+    quiet_day(&S, 10);
+    press(&S, BTN_R); press(&S, BTN_R);
+    CHECK(S.g.phase == PH_NIGHT && !S.wantSave, "the night starts without a save");
+}
+
 static void test_rank(void) {
     session_init(&S);
     S.runs[0] = 30;
@@ -303,6 +339,7 @@ int test_session_run(void) {
     test_title_and_pause();
     test_pause_touch_matches_buttons();
     test_title_after_load();
+    test_settings_toggles_save();
     test_rank();
     test_layout();
     return failures;

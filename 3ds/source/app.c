@@ -86,7 +86,7 @@ int main(void) {
         }
         session_frame(&sess, &in);
         if (!sess.soundOff) for (int i = 0; i < sess.nSfx; i++) audio_sfx(sess.sfx[i]);
-        if (sess.wantSave) { sess.wantSave = false; save(); }
+        if (sess.wantSave) { sess.wantSave = false; save(); }   // the session's save points
 
         C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
         script_frame_begun();
@@ -104,7 +104,10 @@ int main(void) {
         if (script_wants_quit()) break;
     }
 
-    save();   // once more on the way out
+    // Quitting never writes the live game (mid-night, mid-reward): Continue resumes at the last save point, as on
+    // the GBA. Only a save point still pending is written.
+    if (sess.wantSave) { sess.wantSave = false; save(); }
+    script_finish();   // script mode: done.txt, after the last file write
     audio_exit();
     menus_exit();
     dash_exit();
