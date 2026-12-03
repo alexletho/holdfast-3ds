@@ -1,0 +1,247 @@
+// Host-side tests for the 3DS game flow (Session): driven only through session_frame.
+#include "session.h"
+#include "../tests/scenarios.h"
+#include <stdio.h>
+#include <string.h>
+
+static int failures = 0;
+#define CHECK(cond, msg) do { if (!(cond)) { printf("FAIL %s:%d %s\n", __FILE__, __LINE__, msg); failures++; } } while (0)
+
+static Session S;
+
+static void frame(Session *s, uint16_t pressed, uint8_t touch) {
+    Input in = {pressed, pressed, pressed, touch};
+    session_frame(s, &in);
+}
+static void press(Session *s, uint16_t b) { frame(s, b, TA_NONE); }
+static void tap(Session *s, uint8_t t) { frame(s, 0, t); }
+static void idle(Session *s) { frame(s, 0, TA_NONE); }
+
+// A board where a swap of (1,1) and (2,1) matches nothing, 10 moves, day phase, cursor on (1,1).
+static void quiet_day(Session *s, int moves) {
+    session_init(s);
+    session_new_game(s, 1);
+    s->wantSave = false;
+    for (int y = 0; y < BH; y++)
+        for (int x = 0; x < BW; x++) s->g.board[y][x] = (Tile){(uint16_t)(1000 + y * BW + x), (uint8_t)((x + 2 * y) % 5), 0};
+    s->g.moves = (int16_t)moves;
+    s->cx = 1; s->cy = 1;
+}
+static void push_right(Session *s) { press(s, BTN_A); press(s, BTN_RIGHT); }
+
+static void test_push_uses_a_move(void) {
+    quiet_day(&S, 10);
+    push_right(&S);
+    CHECK(S.g.moves == 9, "a push costs one move");
+    CHECK(S.canUndo, "push can be undone");
+    CHECK(S.wantSave, "push saves");
+    CHECK(S.cx == 2 && S.cy == 1, "cursor follows the tile");
+    CHECK(S.firstMoveDone, "first move recorded");
+}
+
+static void test_undo_restores(void) {
+    quiet_day(&S, 10);
+    press(&S, BTN_A);
+    Game before = S.g;
+    press(&S, BTN_RIGHT);
+    CHECK(memcmp(&before, &S.g, sizeof before) != 0, "push changed the game");
+    press(&S, BTN_L);
+    CHECK(memcmp(&before, &S.g, sizeof before) == 0, "undo restores the game exactly");
+    CHECK(!S.canUndo, "undo used up");
+    CHECK(strcmp(S.msg, "Move undone.") == 0, "undo message");
+    CHECK(S.cx == 1 && S.cy == 1, "cursor back");
+    press(&S, BTN_L);
+    CHECK(strcmp(S.msg, "Nothing to undo.") == 0, "second undo message");
+}
+
+static void test_r_twice_starts_night(void) {
+    quiet_day(&S, 10);
+    press(&S, BTN_R);
+    CHECK(S.confirmEnd, "first R asks");
+    CHECK(strcmp(S.msg, "R again to start the night") == 0, "confirm message");
+    CHECK(S.g.phase == PH_DAY, "still day");
+    press(&S, BTN_R);
+    CHECK(S.g.phase == PH_NIGHT, "second R starts the night");
+    CHECK(S.speed == 1, "night starts at 1x");
+}
+
+static void test_auto_night(void) {
+    quiet_day(&S, 0);
+    for (int y = 0; y < BH; y++) for (int x = 0; x < BW; x++) S.g.board[y][x].kind = (uint8_t)((x + y) % 4);
+    for (int i = 0; i < 50; i++) { idle(&S); CHECK(S.g.phase == PH_DAY, "night waits 50 frames"); }
+    idle(&S);
+    CHECK(S.g.phase == PH_NIGHT, "night starts on the 51st frame");
+}
+
+static void test_speed_cycles(void) {
+    quiet_day(&S, 0);
+    press(&S, BTN_R);
+    CHECK(S.g.phase == PH_NIGHT, "at night");
+    press(&S, BTN_A); CHECK(S.speed == 2, "1 -> 2");
+    press(&S, BTN_A); CHECK(S.speed == 4, "2 -> 4");
+    press(&S, BTN_A); CHECK(S.speed == 1, "4 -> 1");
+}
+
+static void test_night_speed4_events_fit(void) {
+    quiet_day(&S, 0);
+    press(&S, BTN_R);
+    scen_mice(&S.g);
+    S.g.hearts = S.g.maxHearts = 30000;   // the base survives, so the night ends at dawn
+    press(&S, BTN_A); press(&S, BTN_A);
+    CHECK(S.speed == 4, "4x");
+    int overs = 0, frames = 0;
+    while (S.g.phase == PH_NIGHT && frames++ < 100000) {
+        idle(&S);
+        CHECK(S.nFrameEvents <= FRAME_EVENTS, "events fit");
+        for (int i = 0; i < S.nFrameEvents; i++) if (S.frameEvents[i].type == CE_NIGHT_OVER) overs++;
+    }
+    CHECK(S.g.phase != PH_NIGHT && S.g.phase != PH_OVER, "night ended at dawn");
+    CHECK(overs == 1, "exactly one night-over event");
+}
+
+static void test_touch_matches_buttons(void) {
+    // Undo while holding a tile: ignored, like L.
+    quiet_day(&S, 10);
+    press(&S, BTN_A);
+    tap(&S, TA_UNDO);
+    CHECK(S.grabbed && S.g.moves == 10 && S.msg[0] == 0, "undo ignored while holding");
+    press(&S, BTN_RIGHT);
+    tap(&S, TA_UNDO);
+    CHECK(S.g.moves == 10 && !S.canUndo && strcmp(S.msg, "Move undone.") == 0, "touch undo undoes");
+    tap(&S, TA_UNDO);
+    CHECK(strcmp(S.msg, "Nothing to undo.") == 0, "touch undo with nothing");
+    // Night needs two taps.
+    tap(&S, TA_NIGHT);
+    CHECK(S.confirmEnd && S.g.phase == PH_DAY, "first night tap asks");
+    tap(&S, TA_NIGHT);
+    CHECK(S.g.phase == PH_NIGHT, "second night tap starts it");
+    // Speed buttons: night only.
+    tap(&S, TA_SPEED4); CHECK(S.speed == 4, "touch 4x");
+    tap(&S, TA_SPEED2); CHECK(S.speed == 2, "touch 2x");
+    tap(&S, TA_SPEED1); CHECK(S.speed == 1, "touch 1x");
+    quiet_day(&S, 10);
+    tap(&S, TA_SPEED4);
+    CHECK(S.speed == 1 && S.g.phase == PH_DAY, "speed ignored by day");
+    // Menu button pauses and resumes.
+    tap(&S, TA_MENU); CHECK(S.screen == SCR_PAUSE, "menu pauses");
+    tap(&S, TA_MENU); CHECK(S.screen == SCR_PLAY, "menu resumes");
+}
+
+static void test_saves_at_gba_points(void) {
+    quiet_day(&S, 10);
+    press(&S, BTN_RIGHT); press(&S, BTN_DOWN); press(&S, BTN_LEFT);
+    CHECK(!S.wantSave, "cursor moves don't save");
+    quiet_day(&S, 10);
+    push_right(&S); CHECK(S.wantSave, "push saves");
+    S.wantSave = false;
+    press(&S, BTN_L); CHECK(S.wantSave, "undo saves");
+    // Open a chest.
+    quiet_day(&S, 10);
+    S.g.board[1][1].kind = K_CACHE; S.g.board[1][1].tier = 1;
+    press(&S, BTN_A); press(&S, BTN_A);
+    CHECK(S.wantSave && S.g.moves > 10, "opening a chest saves");
+    // Choose a reward, then place it.
+    quiet_day(&S, 10);
+    S.g.phase = PH_PERK; S.g.nOffered = 1;
+    S.g.offered[0] = (Offer){P_PLACE, K_SENTRY, 2};
+    press(&S, BTN_A);
+    CHECK(S.g.phase == PH_PLACE && S.wantSave, "choosing a reward saves");
+    S.wantSave = false;
+    press(&S, BTN_A);
+    CHECK(S.wantSave, "placing saves");
+    // Dawn.
+    quiet_day(&S, 0);
+    press(&S, BTN_R);
+    scen_endnight(&S.g);
+    S.wantSave = false;
+    for (int i = 0; i < 1000 && S.g.phase == PH_NIGHT; i++) idle(&S);
+    CHECK(S.g.phase != PH_NIGHT && S.wantSave, "dawn saves");
+}
+
+static void test_reward_and_place_flow(void) {
+    quiet_day(&S, 10);
+    S.g.phase = PH_PERK; S.g.nOffered = 1;
+    S.g.offered[0] = (Offer){P_PLACE, K_SENTRY, 2};
+    S.cx = 0; S.cy = 0;
+    press(&S, BTN_A);
+    CHECK(S.g.phase == PH_PLACE, "reward leads to placing");
+    CHECK(S.cx == 3 && S.cy == 3, "cursor starts at (3,3)");
+    S.g.board[4][1] = (Tile){0, 0, 0};   // an empty cell
+    press(&S, BTN_DOWN); press(&S, BTN_LEFT); press(&S, BTN_LEFT);
+    CHECK(S.cx == 1 && S.cy == 4, "cursor moved to the empty cell");
+    press(&S, BTN_A);
+    CHECK(S.g.phase == PH_DAY, "back to day");
+    CHECK(S.g.board[4][1].id != 0 && S.g.board[4][1].kind == K_SENTRY && S.g.board[4][1].tier == 2, "piece placed");
+    CHECK(strcmp(S.msg, "Placed!") == 0, "placed message");
+}
+
+static void test_touch_picks_reward(void) {
+    quiet_day(&S, 10);
+    S.g.phase = PH_PERK; S.g.nOffered = 2;
+    S.g.offered[0] = (Offer){P_EXTRA_MOVES, 0, 0};
+    S.g.offered[1] = (Offer){P_PLACE, K_LANCER, 1};
+    tap(&S, TA_PERK1);
+    CHECK(S.g.phase == PH_PLACE && S.g.pending.kind == K_LANCER, "touch picks the second reward");
+}
+
+static void test_game_over_records_run(void) {
+    quiet_day(&S, 10);
+    S.g.phase = PH_OVER; S.g.day = 12;
+    int16_t runs[5] = {20, 10, 0, 0, 0};
+    memcpy(S.runs, runs, sizeof runs);
+    idle(&S);
+    CHECK(S.runs[0] == 20 && S.runs[1] == 12 && S.runs[2] == 10 && S.runs[3] == 0, "run recorded in order");
+    CHECK(S.overRecorded && S.wantSave, "recorded and saved");
+    idle(&S);
+    CHECK(S.runs[2] == 10 && S.runs[3] == 0, "recorded once");
+    press(&S, BTN_A);
+    CHECK(S.screen == SCR_TITLE && !S.hasGame, "A returns to the title without a run");
+    CHECK(S.titleSel == TI_NEW, "title starts on New Game");
+}
+
+static void test_title_and_pause(void) {
+    session_init(&S);
+    CHECK(S.screen == SCR_TITLE && S.titleSel == TI_NEW, "starts on the title");
+    press(&S, BTN_UP); CHECK(S.titleSel == TI_NEW, "no Continue without a run");
+    tap(&S, TA_TITLE0 + TI_CONTINUE); CHECK(S.screen == SCR_TITLE, "continue ignored without a run");
+    tap(&S, TA_TITLE0 + TI_NEW);
+    CHECK(S.screen == SCR_PLAY && S.hasGame && S.wantSave && S.g.phase == PH_DAY, "new game starts");
+    press(&S, BTN_START); CHECK(S.screen == SCR_PAUSE, "pause");
+    press(&S, BTN_SELECT); CHECK(S.tipsOff && S.screen == SCR_PLAY && strcmp(S.msg, "Tips off") == 0, "select toggles tips");
+    press(&S, BTN_START); press(&S, BTN_L); CHECK(S.musicOff, "L toggles music");
+    press(&S, BTN_R); CHECK(S.screen == SCR_HELP && S.helpPage == 0, "R opens help");
+    press(&S, BTN_B); CHECK(S.screen == SCR_PAUSE, "B closes help back to pause");
+    S.wantSave = false;
+    press(&S, BTN_B);
+    CHECK(S.screen == SCR_TITLE && S.hasGame && S.wantSave && S.titleSel == TI_CONTINUE, "B leaves to the title with a run");
+    tap(&S, TA_TITLE0 + TI_CONTINUE); CHECK(S.screen == SCR_PLAY, "continue resumes");
+}
+
+static void test_rank(void) {
+    session_init(&S);
+    S.runs[0] = 30;
+    CHECK(session_rank(&S, 100000) == 1, "best of all");
+    CHECK(session_rank(&S, 30) >= 1, "rank is at least 1");
+    int r5 = session_rank(&S, 5);
+    S.runs[1] = 6;
+    CHECK(session_rank(&S, 5) == r5 + 1, "a better run pushes the rank down");
+}
+
+int main(void) {
+    test_push_uses_a_move();
+    test_undo_restores();
+    test_r_twice_starts_night();
+    test_auto_night();
+    test_speed_cycles();
+    test_night_speed4_events_fit();
+    test_touch_matches_buttons();
+    test_saves_at_gba_points();
+    test_reward_and_place_flow();
+    test_touch_picks_reward();
+    test_game_over_records_run();
+    test_title_and_pause();
+    test_rank();
+    if (failures) { printf("%d FAILED\n", failures); return 1; }
+    printf("all tests passed\n");
+    return 0;
+}

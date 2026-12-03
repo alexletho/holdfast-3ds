@@ -1,0 +1,47 @@
+// Holdfast game flow for the 3DS front end: the GBA's main.c without drawing, sound playback or coach tips.
+// Platform-free: the app feeds one Input per 1/60 s frame and reads back the screen, messages, queued sounds
+// and combat events. Settings and the run live here; the app saves them when wantSave is set.
+#ifndef HOLDFAST_SESSION_H
+#define HOLDFAST_SESSION_H
+
+#include <stdint.h>
+#include <stdbool.h>
+#include "game.h"
+
+enum { BTN_A = 1, BTN_B = 2, BTN_SELECT = 4, BTN_START = 8, BTN_RIGHT = 16, BTN_LEFT = 32, BTN_UP = 64, BTN_DOWN = 128,
+       BTN_R = 256, BTN_L = 512 };
+enum { TA_NONE, TA_UNDO, TA_NIGHT, TA_MENU, TA_SPEED1, TA_SPEED2, TA_SPEED4, TA_PERK0, TA_PERK1, TA_PERK2,
+       TA_TITLE0 /* + item index */ };
+// pressed: new this frame. held: down now. repeated: pressed, or a direction auto-repeating.
+typedef struct { uint16_t pressed, held, repeated; uint8_t touch; } Input;
+enum { SCR_TITLE, SCR_PLAY, SCR_PAUSE, SCR_HELP };
+enum { TI_CONTINUE, TI_NEW, TI_HELP, TI_TIPS, TI_SOUND, TI_MUSIC, TITLE_ITEMS };
+#define FRAME_EVENTS (4 * MAX_CEVENTS)
+
+typedef struct {
+    Game g;                     // the run
+    uint8_t screen, titleSel, pauseSel, helpPage, perkSel;
+    int8_t cx, cy;              // cursor: row -1 = wall (WALL_ROW), BH = water (WATER_ROW)
+    bool grabbed, confirmEnd, inspecting, canUndo, tookDamage, overRecorded;
+    Game undoGame; int8_t undoCx, undoCy;
+    uint8_t speed;              // 1, 2 or 4
+    int autoNight, idleFrames;
+    char msg[64]; int msgTimer;
+    EventLog dayLog;            // last day action's events (Milestone 2 animates them)
+    CEvent frameEvents[FRAME_EVENTS]; int nFrameEvents;   // this frame's combat events, all speed steps
+    uint8_t sfx[16]; int nSfx;  // sounds requested this frame
+    bool wantSave;              // set at the GBA's save points; the app writes the file and clears it
+    // persisted settings
+    uint8_t tipsOff, firstMoveDone, soundOff, musicOff; uint16_t seen; int16_t runs[5]; bool hasGame;
+    // internal flow state
+    uint8_t lastEvent, helpReturn;   // lastEvent: announces "<event> is over"; helpReturn: screen to go back to
+    uint32_t frameCount, lastShotSound;
+} Session;
+
+void session_init(Session *s);                       // defaults, title screen
+void session_new_game(Session *s, uint32_t seed);    // GBA start_game(true)
+void session_continue(Session *s);                   // GBA start_game(false): uses s->g as loaded
+void session_frame(Session *s, const Input *in);     // one 1/60 s frame of game flow
+int  session_rank(const Session *s, int day);        // GBA rank_for
+
+#endif
