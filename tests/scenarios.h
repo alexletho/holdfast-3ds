@@ -1,0 +1,13 @@
+// Game-only test scenarios shared by the desktop GBA preview (host_run) and the 3DS script mode.
+// They set up rules state only; the caller refreshes its own display afterwards.
+#ifndef HOLDFAST_SCENARIOS_H
+#define HOLDFAST_SCENARIOS_H
+
+#include "../source/game.h"
+
+void scen_mixed(Game *g);     // one row of each kind of cat, levels I-IV
+void scen_mice(Game *g);      // tough mice in every column, spread over the board and the sea
+void scen_endnight(Game *g);  // no mice left and none planned: the night ends
+void scen_boss(Game *g);      // the Rat King half-way up column 3 (needs night), day 14 health
+
+#endif
