@@ -1,0 +1,16 @@
+# Build output
+/build/
+*.o
+*.elf
+*.gba
+*.sav
+*.ss[0-9]
+
+# Swift package build (asset generator)
+.build/
+.swiftpm/
+
+# Local previews and notes
+/music_preview/
+/screenshots/
+.DS_Store
