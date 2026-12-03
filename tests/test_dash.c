@@ -154,7 +154,24 @@ static void test_enabled_and_banner(void) {
     CHECK(dash_banner_y(&S) < 0, "no banner while paused");
 }
 
+// The GBA ignores START while choosing or placing a reward, so there is no Menu button then; game over keeps one.
+static void test_no_menu_while_rewarding(void) {
+    TouchButton b[DASH_MAX_BUTTONS];
+    int phases[] = {PH_PERK, PH_PLACE};
+    for (int p = 0; p < 2; p++)
+        for (int k = 1; k <= 3; k++) {
+            fresh(phases[p]);
+            S.g.nOffered = (uint8_t)k;
+            int n = dash_buttons(&S, b, DASH_MAX_BUTTONS);
+            for (int i = 0; i < n; i++) CHECK(b[i].action != TA_MENU, "no Menu button while choosing or placing a reward");
+        }
+    fresh(PH_OVER);
+    int n = dash_buttons(&S, b, DASH_MAX_BUTTONS);
+    CHECK(n == 1 && b[0].action == TA_MENU, "game over keeps its Title button");
+}
+
 int test_dash_run(void) {
+    test_no_menu_while_rewarding();
     test_enabled_and_banner();
     test_dash_buttons_day_night();
     test_dash_hit();

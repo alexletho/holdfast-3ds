@@ -43,7 +43,9 @@ int dash_buttons(const Session *s, TouchButton *out, int max) {
             put(out, &n, max, MARGIN, y - (k - 1 - i) * (BTN_H + GAP), SCR_W - 2 * MARGIN, BTN_H, (uint8_t)(TA_PERK0 + i));
         break;
     }
-    default:   // placing a piece, or the game is over: just the menu
+    case PH_PLACE:   // START does nothing while placing (as on the GBA), so no Menu button
+        break;
+    default:   // game over: the menu button, which goes to the title
         put(out, &n, max, 232, y, 80, BTN_H, TA_MENU);
         break;
     }
