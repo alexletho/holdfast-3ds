@@ -15,9 +15,15 @@ int main(void) {
     C3D_RenderTarget *top = C2D_CreateScreenTarget(GFX_TOP, GFX_LEFT);
     C3D_RenderTarget *bottom = C2D_CreateScreenTarget(GFX_BOTTOM, GFX_LEFT);
 
+    // The console's own system font, loaded at run time; the default font if that fails.
+    cfguInit();
+    u8 region = 0;
+    C2D_Font font = NULL;
+    if (R_SUCCEEDED(CFGU_SecureInfoGetRegion(&region))) font = C2D_FontLoadSystem((CFG_Region)region);
+
     C2D_TextBuf buf = C2D_TextBufNew(64);
     C2D_Text title;
-    C2D_TextParse(&title, buf, "Holdfast");
+    C2D_TextFontParse(&title, font, buf, "Holdfast");
     C2D_TextOptimize(&title);
 
     script_init();
@@ -41,6 +47,8 @@ int main(void) {
     }
 
     C2D_TextBufDelete(buf);
+    if (font) C2D_FontFree(font);
+    cfguExit();
     C2D_Fini();
     C3D_Fini();
     gfxExit();

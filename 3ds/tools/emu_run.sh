@@ -12,7 +12,7 @@ app="$here/../holdfast_script.3dsx"
 
 data="$SDMC/3ds/Holdfast"
 mkdir -p "$data/shots" "$out"
-rm -f "$data/done.txt" "$data/script.txt" "$data/shots/"*.bmp
+rm -f "$data/errors.txt" "$data/done.txt" "$data/script.txt" "$data/shots/"*.bmp
 cp "$script" "$data/script.txt"
 
 "$AZAHAR" "$app" >/dev/null 2>&1 &
@@ -27,5 +27,13 @@ sleep 1
 kill -0 "$emu" 2>/dev/null && kill -9 "$emu" 2>/dev/null
 wait "$emu" 2>/dev/null
 if [ $status -ne 0 ]; then echo "timed out waiting for done.txt" >&2; exit 1; fi
+if [ -f "$data/errors.txt" ]; then
+    echo "script mode reported errors:" >&2; cat "$data/errors.txt" >&2; exit 1
+fi
 cp "$data/shots/"*.bmp "$out/" 2>/dev/null
+want=$(tr -s ' \t\r' '\n\n\n' < "$data/script.txt" | grep -c '^shot:')
+got=$(ls "$data/shots/"*.bmp 2>/dev/null | wc -l | tr -d ' ')
+if [ "$want" -ne "$got" ]; then
+    echo "expected $want screenshots, got $got" >&2; exit 1
+fi
 exit 0

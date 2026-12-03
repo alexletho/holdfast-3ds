@@ -16,6 +16,14 @@ static int nTokens, pos, waitFrames;
 static bool active, quit, releaseNext;
 static uint32_t pressed;           // keys for the coming frame
 
+// Records a failed step in errors.txt so emu_run.sh can tell the run did not fully work.
+static void fail(const char *what, const char *name) {
+    FILE *f = fopen(DIR_BASE "/errors.txt", "ab");
+    if (!f) return;
+    fprintf(f, "%s %s\n", what, name);
+    fclose(f);
+}
+
 void script_init(void) {
     mkdir("sdmc:/3ds", 0777); mkdir(DIR_BASE, 0777); mkdir(DIR_BASE "/shots", 0777);
     FILE *f = fopen(DIR_BASE "/script.txt", "rb");
@@ -23,8 +31,9 @@ void script_init(void) {
     fseek(f, 0, SEEK_END);
     long n = ftell(f);
     fseek(f, 0, SEEK_SET);
+    if (n < 0) { fail("read", "script.txt"); fclose(f); return; }
     text = malloc((size_t)n + 1);
-    if (!text) { fclose(f); return; }
+    if (!text) { fail("alloc", "script.txt"); fclose(f); return; }
     n = (long)fread(text, 1, (size_t)n, f);
     text[n] = 0;
     fclose(f);
@@ -43,7 +52,8 @@ static void save_shot(const char *name) {
     char path[160];
     snprintf(path, sizeof path, DIR_BASE "/shots/%s.bmp", name);
     FILE *f = fopen(path, "wb");
-    if (!f) return;
+    if (!f) { fail("open", name); return; }
+    bool ok = true;
     const uint8_t *top = gfxGetFramebuffer(GFX_TOP, GFX_LEFT, NULL, NULL);
     const uint8_t *bot = gfxGetFramebuffer(GFX_BOTTOM, GFX_LEFT, NULL, NULL);
     uint32_t size = 54 + 400 * 480 * 3;
@@ -54,7 +64,7 @@ static void save_shot(const char *name) {
     memcpy(hdr + 10, &off, 4); memcpy(hdr + 14, &dib, 4);
     memcpy(hdr + 18, &w, 4); memcpy(hdr + 22, &h, 4);
     memcpy(hdr + 26, &planes, 2); memcpy(hdr + 28, &bpp, 2);
-    fwrite(hdr, 1, sizeof hdr, f);
+    ok = fwrite(hdr, 1, sizeof hdr, f) == sizeof hdr;
     static uint8_t row[400 * 3];
     for (int r = 479; r >= 0; r--) {   // BMP rows run bottom-up
         memset(row, 0, sizeof row);
@@ -64,14 +74,16 @@ static void save_shot(const char *name) {
             else if (x >= 40 && x < 360) p = bot + ((x - 40) * 240 + (239 - (r - 240))) * 3;
             if (p) memcpy(row + x * 3, p, 3);
         }
-        fwrite(row, 1, sizeof row, f);
+        if (fwrite(row, 1, sizeof row, f) != sizeof row) ok = false;
     }
-    fclose(f);
+    if (fclose(f) != 0) ok = false;
+    if (!ok) fail("write", name);
 }
 
 static void write_done(void) {
     FILE *f = fopen(DIR_BASE "/done.txt", "wb");
-    if (f) { fputs("done\n", f); fclose(f); }
+    if (!f) { fail("open", "done.txt"); }
+    else { fputs("done\n", f); fclose(f); }
     quit = true;
 }
 
