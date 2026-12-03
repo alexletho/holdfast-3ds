@@ -1,3 +1,5 @@
+# Milestone 1 run: title, day, undo, night, dawn, perk, place, over. It must start with no save (New Game is then
+# the selected title item), so run it with --fresh:  3ds/tools/emu_run.sh --fresh 3ds/tools/m1_run.txt build/3ds_m1
 w30 shot:title
 A w20
 A R w4 A D w4 A L w4

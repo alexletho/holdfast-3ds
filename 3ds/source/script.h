@@ -1,5 +1,6 @@
 // Screenshot-script mode (build with `make script`): replays tokens from sdmc:/3ds/Holdfast/script.txt.
 // Tokens, spelled as in tests/host_run.c: wN, A B U D L R S E RT LT, shot:NAME, set:..., quit.
+// A line starting with '#' is a comment.
 // In normal builds everything here is a no-op.
 //
 // The app calls, each frame: script_keys before session_frame, script_frame_begun right after C3D_FrameBegin,

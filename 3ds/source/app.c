@@ -13,9 +13,9 @@
 #include "menus.h"
 #include "audio.h"
 
-// Held directions repeat after REPEAT_FIRST frames, then every REPEAT_NEXT frames.
-#define REPEAT_FIRST 12
-#define REPEAT_NEXT 4
+// Held directions repeat after REPEAT_FIRST frames, then every REPEAT_NEXT frames: the GBA's input_update.
+#define REPEAT_FIRST 16
+#define REPEAT_NEXT 5
 #define DIRS (BTN_UP | BTN_DOWN | BTN_LEFT | BTN_RIGHT)
 
 static Session sess;

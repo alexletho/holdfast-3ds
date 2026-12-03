@@ -43,6 +43,13 @@ void script_init(void) {
     n = (long)fread(text, 1, (size_t)n, f);
     text[n] = 0;
     fclose(f);
+    // Lines starting with '#' are comments: blank them out before splitting.
+    for (char *line = text; *line; ) {
+        char *end = strchr(line, '\n');
+        if (*line == '#') memset(line, ' ', end ? (size_t)(end - line) : strlen(line));
+        if (!end) break;
+        line = end + 1;
+    }
     for (char *t = strtok(text, " \t\r\n"); t && nTokens < MAX_TOKENS; t = strtok(NULL, " \t\r\n")) tokens[nTokens++] = t;
     active = true;
 }
