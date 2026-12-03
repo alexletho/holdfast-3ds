@@ -15,6 +15,12 @@ static char *tokens[MAX_TOKENS];
 static int nTokens, pos, waitFrames;
 static bool active, quit, releaseNext;
 static uint32_t pressed;           // keys for the coming frame
+// A shot in progress: ARMED waits for the next frame to be drawn, DRAWN has noted that frame's framebuffers,
+// READY saves them once the GPU has finished (at the next C3D_FrameBegin).
+enum { SHOT_NONE, SHOT_ARMED, SHOT_DRAWN, SHOT_READY };
+static int shotState;
+static const char *shotName;
+static const uint8_t *shotTop, *shotBot;
 
 // Records a failed step in errors.txt so emu_run.sh can tell the run did not fully work.
 static void fail(const char *what, const char *name) {
@@ -48,14 +54,15 @@ uint32_t script_keys(uint32_t realKeysHeld) { return active ? pressed : realKeys
 
 // Saves both screens as one 400x480 24-bit BMP: the top screen above, the bottom one centred below on black.
 // The framebuffers are BGR8, column-major and rotated: screen pixel (x, y) is at (x * 240 + (239 - y)) * 3.
-static void save_shot(const char *name) {
+static void save_shot(const char *name, const uint8_t *top, const uint8_t *bot) {
     char path[160];
     snprintf(path, sizeof path, DIR_BASE "/shots/%s.bmp", name);
     FILE *f = fopen(path, "wb");
     if (!f) { fail("open", name); return; }
     bool ok = true;
-    const uint8_t *top = gfxGetFramebuffer(GFX_TOP, GFX_LEFT, NULL, NULL);
-    const uint8_t *bot = gfxGetFramebuffer(GFX_BOTTOM, GFX_LEFT, NULL, NULL);
+    // The GPU wrote these; drop any stale cached copy before the CPU reads them.
+    GSPGPU_InvalidateDataCache(top, 400 * 240 * 3);
+    GSPGPU_InvalidateDataCache(bot, 320 * 240 * 3);
     uint32_t size = 54 + 400 * 480 * 3;
     uint8_t hdr[54] = {'B', 'M'};
     memcpy(hdr + 2, &size, 4);
@@ -97,15 +104,39 @@ static uint32_t key_token(const char *t) {
     return 0;
 }
 
+void script_frame_begun(void) {
+    if (shotState != SHOT_READY) return;
+    // C3D_FrameBegin has waited for the last frame's commands and display transfers: the noted buffers hold it,
+    // and nothing writes them again before this frame's C3D_FrameEnd.
+    save_shot(shotName, shotTop, shotBot);
+    shotState = SHOT_NONE;
+}
+
+void script_frame_ending(void) {
+    if (shotState != SHOT_ARMED) return;
+    // C3D_FrameEnd transfers this frame into the framebuffers gfxGetFramebuffer returns now.
+    shotTop = gfxGetFramebuffer(GFX_TOP, GFX_LEFT, NULL, NULL);
+    shotBot = gfxGetFramebuffer(GFX_BOTTOM, GFX_LEFT, NULL, NULL);
+    shotState = SHOT_DRAWN;
+}
+
 void script_after_frame(Game *g) {
     if (!active || quit) return;
     pressed = 0;
+    if (shotState == SHOT_DRAWN) {
+        // A buffer swap between the note and C3D_FrameEnd would make the note ambiguous: shoot the next frame then.
+        bool same = gfxGetFramebuffer(GFX_TOP, GFX_LEFT, NULL, NULL) == shotTop &&
+                    gfxGetFramebuffer(GFX_BOTTOM, GFX_LEFT, NULL, NULL) == shotBot;
+        shotState = same ? SHOT_READY : SHOT_ARMED;
+        return;
+    }
+    if (shotState != SHOT_NONE) return;   // waiting for the shot frame to be drawn or saved
     if (releaseNext) { releaseNext = false; return; }   // a key is released for a frame before the next token
     if (waitFrames > 0) { waitFrames--; return; }
     while (pos < nTokens) {
         const char *t = tokens[pos++];
         if (t[0] == 'w' && t[1] >= '0' && t[1] <= '9') { waitFrames = atoi(t + 1); return; }
-        if (!strncmp(t, "shot:", 5)) { save_shot(t + 5); continue; }
+        if (!strncmp(t, "shot:", 5)) { shotName = t + 5; shotState = SHOT_ARMED; return; }
         if (!strcmp(t, "quit")) { write_done(); return; }
         if (!strcmp(t, "set:mixed")) { scen_mixed(g); continue; }
         if (!strcmp(t, "set:mice")) { scen_mice(g); continue; }
@@ -113,6 +144,7 @@ void script_after_frame(Game *g) {
         if (!strcmp(t, "set:boss")) { scen_boss(g); continue; }
         if (!strncmp(t, "set:day=", 8)) { g->day = (int16_t)atoi(t + 8); continue; }
         if (!strncmp(t, "set:moves=", 10)) { g->moves = (int16_t)atoi(t + 10); continue; }
+        if (!strncmp(t, "set:hearts=", 11)) { scen_hearts(g, atoi(t + 11)); continue; }
         uint32_t k = key_token(t);
         if (k) { pressed = k; releaseNext = true; return; }
     }

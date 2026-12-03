@@ -124,7 +124,7 @@ static void button(const Session *s, const TouchButton *b, const Look *L, bool n
     const char *label = dash_button_label(s, b->action, tmp, sizeof tmp);
     bool on = dash_button_on(s, b->action);
     bool go = b->action == TA_NIGHT;
-    bool dim = b->action == TA_UNDO && !s->canUndo;
+    bool dim = !dash_button_enabled(s, b->action);
     bool pick = on && !go && b->action != TA_NIGHT;
     u32 face = L->btn, shadow = L->btnShadow, ink = L->btnInk;
     if (go) { face = ORANGE; shadow = ORANGE_SHADOW; ink = 0xFFFFFFFF; }
@@ -144,12 +144,12 @@ static void buttons(const Session *s, const Look *L, bool night) {
     for (int i = 0; i < n; i++) button(s, &b[i], L, night);
 }
 
-static void banner(const Session *s, const Look *L) {
-    if (s->msgTimer <= 0 || !s->msg[0]) return;
-    rrect(8, 170, 304, 22, 8, ORANGE_LIGHT & 0xFFFFFFFF);
+static void banner(const Session *s) {
+    int y = dash_banner_y(s);
+    if (y < 0) return;
+    rrect(8, (float)y, 304, DASH_BANNER_H, 8, ORANGE_LIGHT);
     float h = text_height(s->msg, SMALL + 0.04f);
-    text(s->msg, 160, 170 + (22 - h) / 2, SMALL + 0.04f, 0xFF30241B, C2D_AlignCenter, 0);
-    (void)L;
+    text(s->msg, 160, y + (DASH_BANNER_H - h) / 2, SMALL + 0.04f, 0xFF30241B, C2D_AlignCenter, 0);
 }
 
 static void top_bar(const Game *g, const Look *L, bool night) {
@@ -246,38 +246,25 @@ static void night_view(const Session *s, const Look *L) {
     if (g->event == EVT_FOG) text("Fog hides the mice", 10, 146, SMALL, L->dim, 0, 0);
 }
 
-static void reward_view(const Session *s, const Look *L) {
-    const Game *g = &s->g;
-    text("Choose a reward", 160, 10, HEAD + 0.06f, L->ink, C2D_AlignCenter, 0);
-    if (g->nOffered && s->perkSel < g->nOffered) {
-        const Offer *o = &g->offered[s->perkSel];
-        rrect(8, 40, 304, 62, 10, L->card);
-        const char *txt = o->perk < P_COUNT ? PERK_TEXT[o->perk] : "";
-        if (o->perk == P_PLACE) {
-            Tile tl = {1, o->kind, o->tier};
-            image(fieldview_tile_image(tl), 14, 43, 56);
-        }
-        text(txt, o->perk == P_PLACE ? 78 : 16, 50, BODY, L->ink, 0, o->perk == P_PLACE ? 228 : 288);
-    }
+static void controls(const Session *s) {
+    bool night = s->screen == SCR_PLAY && s->g.phase == PH_NIGHT;
+    buttons(s, night ? &DARK : &LIGHT, night);
+    banner(s);   // last, so nothing covers it
 }
 
-static void menu_view(const Session *s, const Look *L) {
-    text(s->screen == SCR_TITLE ? "Holdfast" : "Paused", 160, 18, 0.9f, L->ink, C2D_AlignCenter, 0);
+void dash_draw_controls(const Session *s) {
+    if (!sheet) return;
+    C2D_TextBufClear(buf);
+    controls(s);
 }
 
 void dash_draw(const Session *s) {
     if (!sheet) return;
     C2D_TextBufClear(buf);
-    const Game *g = &s->g;
-    bool night = s->screen == SCR_PLAY && g->phase == PH_NIGHT;
+    bool night = s->g.phase == PH_NIGHT;
     const Look *L = night ? &DARK : &LIGHT;
     background(night);
-    if (s->screen == SCR_TITLE || s->screen == SCR_PAUSE) menu_view(s, L);
-    else if (s->screen == SCR_PLAY) {
-        if (g->phase == PH_NIGHT) night_view(s, L);
-        else if (g->phase == PH_PERK) reward_view(s, L);
-        else day_view(s, L);
-        banner(s, L);
-    }
-    buttons(s, L, night);
+    if (night) night_view(s, L);
+    else day_view(s, L);
+    controls(s);
 }

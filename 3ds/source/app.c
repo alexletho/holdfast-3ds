@@ -1,16 +1,26 @@
-// Holdfast for the 3DS: front end (libctru + citro2d) around the shared rules in game.c.
+// Holdfast for the 3DS: front end (libctru + citro2d) around the shared rules in game.c. This file is the loop
+// and the platform glue; the game flow is in session.c, the screens in fieldview.c, dash.c and menus.c.
 #include <3ds.h>
 #include <citro2d.h>
+#include <stdio.h>
 #include "../../source/game.h"
 #include "script.h"
 #include "session.h"
+#include "save3ds.h"
 #include "fieldview.h"
 #include "dash.h"
 #include "dash_text.h"
+#include "menus.h"
+#include "audio.h"
+
+// Held directions repeat after REPEAT_FIRST frames, then every REPEAT_NEXT frames.
+#define REPEAT_FIRST 12
+#define REPEAT_NEXT 4
+#define DIRS (BTN_UP | BTN_DOWN | BTN_LEFT | BTN_RIGHT)
 
 static Session sess;
 
-// Temporary until Task 9: the 3DS keys as the GBA-style button bits.
+// The 3DS keys as the GBA-style button bits. The D-pad and the Circle Pad both steer.
 static uint16_t buttons(uint32_t k) {
     static const struct { uint32_t key; uint16_t bit; } map[] = {
         {KEY_A, BTN_A}, {KEY_B, BTN_B}, {KEY_SELECT, BTN_SELECT}, {KEY_START, BTN_START},
@@ -22,6 +32,25 @@ static uint16_t buttons(uint32_t k) {
     return b;
 }
 
+// This frame's Input from the held keys: new presses, and held directions auto-repeating (the GBA's input_update).
+static Input read_input(uint32_t heldKeys) {
+    static uint16_t prev;
+    static int repTimer;
+    uint16_t now = buttons(heldKeys);
+    Input in = {(uint16_t)(now & ~prev), now, (uint16_t)(now & ~prev), TA_NONE};
+    uint16_t dirs = now & DIRS;
+    if (dirs && (dirs & prev)) {
+        if (++repTimer >= REPEAT_FIRST) { in.repeated |= dirs; repTimer = REPEAT_FIRST - REPEAT_NEXT; }
+    } else repTimer = 0;
+    prev = now;
+    return in;
+}
+
+static void save(void) {
+    if (save3ds_write(SAVE3DS_PATH, &sess)) return;
+    snprintf(sess.msg, sizeof sess.msg, "Could not save to the SD card");
+    sess.msgTimer = 150;
+}
 
 int main(void) {
     romfsInit();
@@ -40,38 +69,44 @@ int main(void) {
 
     fieldview_init();
     dash_init(font);
-    session_init(&sess);
-    session_new_game(&sess, 1);
-    uint16_t lastHeld = 0;
+    menus_init(font);
+    audio_init();
+    save3ds_read(SAVE3DS_PATH, &sess);   // settings, best runs and the run in progress; defaults if none
+    session_title(&sess);
     script_init();
+
+    // HOME -> close ends aptMainLoop (as does the script's quit).
     while (aptMainLoop()) {
         hidScanInput();
-        uint32_t held = script_keys(hidKeysHeld());
-        if (!script_active() && (hidKeysDown() & KEY_START)) break;   // placeholder exit until Task 9
-        uint16_t now = buttons(held);
-        Input in = {(uint16_t)(now & ~lastHeld), now, (uint16_t)(now & ~lastHeld), TA_NONE};
-        if (hidKeysDown() & KEY_TOUCH) {   // a tap on a bottom-screen button
+        Input in = read_input(script_keys(hidKeysHeld()));
+        if (!script_active() && (hidKeysDown() & KEY_TOUCH)) {   // a tap on a bottom-screen button
             touchPosition tp;
             hidTouchRead(&tp);
             in.touch = dash_hit(&sess, tp.px, tp.py);
         }
-        lastHeld = now;
         session_frame(&sess, &in);
-        sess.wantSave = false;   // no saves until Task 9
+        if (!sess.soundOff) for (int i = 0; i < sess.nSfx; i++) audio_sfx(sess.sfx[i]);
+        if (sess.wantSave) { sess.wantSave = false; save(); }
 
         C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
+        script_frame_begun();
         C2D_TargetClear(top, C2D_Color32(0x20, 0x30, 0x50, 0xFF));
         C2D_SceneBegin(top);
-        fieldview_draw(&sess);
+        if (!menus_draw_top(&sess)) fieldview_draw(&sess);
         C2D_TargetClear(bottom, C2D_Color32(0x20, 0x30, 0x50, 0xFF));
         C2D_SceneBegin(bottom);
-        dash_draw(&sess);
+        if (menus_draw_bottom(&sess)) dash_draw_controls(&sess);
+        else dash_draw(&sess);
+        script_frame_ending();
         C3D_FrameEnd(0);
 
         script_after_frame(&sess.g);
         if (script_wants_quit()) break;
     }
 
+    save();   // once more on the way out
+    audio_exit();
+    menus_exit();
     dash_exit();
     fieldview_exit();
     if (font) C2D_FontFree(font);

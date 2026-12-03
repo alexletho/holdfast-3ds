@@ -9,5 +9,6 @@ void scen_mixed(Game *g);     // one row of each kind of cat, levels I-IV
 void scen_mice(Game *g);      // tough mice in every column, spread over the board and the sea
 void scen_endnight(Game *g);  // no mice left and none planned: the night ends
 void scen_boss(Game *g);      // the Rat King half-way up column 3 (needs night), day 14 health
+void scen_hearts(Game *g, int halves);   // hearts left, in half hearts (1 = one hit from the end)
 
 #endif

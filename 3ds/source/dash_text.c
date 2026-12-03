@@ -92,7 +92,7 @@ const char *dash_button_label(const Session *s, uint8_t action, char *out, int c
     switch (action) {
     case TA_UNDO: return "Undo";
     case TA_NIGHT: return "Start night";
-    case TA_MENU: return "Menu";
+    case TA_MENU: return s->screen == SCR_PLAY && s->g.phase == PH_OVER ? "Title" : "Menu";
     case TA_SPEED1: return "1x";
     case TA_SPEED2: return "2x";
     case TA_SPEED4: return "4x";
@@ -107,6 +107,23 @@ int dash_button_on(const Session *s, uint8_t action) {
     if (action >= TA_PERK0 && action <= TA_PERK2) return s->perkSel == action - TA_PERK0;
     if (action >= TA_TITLE0 && s->screen == SCR_TITLE) return s->titleSel == action - TA_TITLE0;
     return action == TA_NIGHT;
+}
+
+int dash_button_enabled(const Session *s, uint8_t action) {
+    if (action == TA_UNDO) return s->canUndo;
+    if (s->screen == SCR_TITLE && action == TA_TITLE0 + TI_CONTINUE) return s->hasGame;
+    return 1;
+}
+
+int dash_banner_y(const Session *s) {
+    if (s->msgTimer <= 0 || !s->msg[0] || s->screen != SCR_PLAY || s->g.phase == PH_OVER) return -1;
+    int y = 170;
+    if (s->g.phase == PH_PERK) {   // the reward buttons stack up from the bottom: sit just above them
+        TouchButton b[DASH_MAX_BUTTONS];
+        int n = dash_buttons(s, b, DASH_MAX_BUTTONS);
+        for (int i = 0; i < n; i++) if (b[i].y - DASH_BANNER_H - 4 < y) y = b[i].y - DASH_BANNER_H - 4;
+    }
+    return y;
 }
 
 // ---- Text --------------------------------------------------------------------------

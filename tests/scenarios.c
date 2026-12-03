@@ -25,3 +25,5 @@ void scen_boss(Game *g) {
     g->nEnemies = 0; g->nPlan = 0; g->nextSpawn = 0;
     g->enemies[g->nEnemies++] = (Enemy){(int32_t)(3.5 * 65536), 42 * 256, 42 * 256, 950, E_BOSS, 3, 0, 0};
 }
+
+void scen_hearts(Game *g, int halves) { g->hearts = (int16_t)halves; }

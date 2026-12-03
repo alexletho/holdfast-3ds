@@ -18,6 +18,11 @@ uint8_t dash_hit(const Session *s, int tx, int ty);
 const char *dash_button_label(const Session *s, uint8_t action, char *out, int cap);
 // True when the button is the highlighted one (current speed, current menu item).
 int dash_button_on(const Session *s, uint8_t action);
+// False when the button would do nothing now and is drawn dimmed: Undo with nothing to undo, Continue without a run.
+int dash_button_enabled(const Session *s, uint8_t action);
+// Top of the message banner (8, y, 304 x DASH_BANNER_H), placed clear of the buttons; -1 when no banner is shown.
+int dash_banner_y(const Session *s);
+#define DASH_BANNER_H 22
 // What the cursor is on: a title ("Gun Cat III") and a line of detail. The GBA's describe_cursor, split in two.
 void dash_cursor_text(const Session *s, char *title, int titleCap, char *body, int bodyCap);
 // Night: mice still to kill (alive and not yet spawned), the night's total, and the left count per enemy type.

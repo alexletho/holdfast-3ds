@@ -127,7 +127,7 @@ void host_vsync(void) {
             if (!strcmp(t, "-B")) { heldKeys &= (u16)~KEY_B; continue; }
             if (!strncmp(t, "shot:", 5)) { render(t + 5); continue; }
             // Test-only state tweaks.
-            if (!strncmp(t, "set:hearts=", 11)) { g.hearts = (int16_t)atoi(t + 11); panelDirty = true; continue; }
+            if (!strncmp(t, "set:hearts=", 11)) { scen_hearts(&g, atoi(t + 11)); panelDirty = true; continue; }
             if (!strncmp(t, "set:ice=", 8)) {   // set:ice=X,LEVEL (level 0 = clear)
                 int ix = t[8] - '0', lv = t[10] - '0';
                 g.water[ix] = lv ? (Tile){(uint16_t)(31000 + ix), K_ICEBERG, (uint8_t)lv} : (Tile){0, 0, 0};

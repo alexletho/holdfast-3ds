@@ -1,0 +1,11 @@
+w30 shot:title
+A w20
+A R w4 A D w4 A L w4
+w10 shot:day
+LT w10 shot:undo
+RT w4 RT w2 set:mice w5 shot:night
+A A w45 set:endnight w60 shot:dawn
+set:day=7 RT w4 RT w2 set:mixed set:boss A A w80 shot:perk
+D w4 A w10 shot:place
+A w20 set:hearts=1 RT w4 RT w2 set:mice A A w90 shot:over
+quit

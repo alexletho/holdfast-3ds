@@ -116,7 +116,46 @@ static void test_night_stats(void) {
     CHECK(per[E_RUNNER] == 1 && per[E_BRUTE] == 1 && per[E_GRUNT] == 1, "counts by type");
 }
 
+static void test_enabled_and_banner(void) {
+    session_init(&S);
+    CHECK(!dash_button_enabled(&S, TA_TITLE0 + TI_CONTINUE), "Continue dimmed without a run");
+    CHECK(dash_button_enabled(&S, TA_TITLE0 + TI_NEW), "New game enabled");
+    S.hasGame = true;
+    CHECK(dash_button_enabled(&S, TA_TITLE0 + TI_CONTINUE), "Continue enabled with a run");
+    fresh(PH_DAY);
+    S.canUndo = false;
+    CHECK(!dash_button_enabled(&S, TA_UNDO), "Undo dimmed with nothing to undo");
+    S.canUndo = true;
+    CHECK(dash_button_enabled(&S, TA_UNDO), "Undo enabled");
+    S.screen = SCR_PAUSE;
+    CHECK(dash_button_enabled(&S, TA_TITLE0 + PI_RESUME), "pause item 0 is not Continue");
+    // The banner never sits under a button, in every phase that shows it.
+    int phases[] = {PH_DAY, PH_NIGHT, PH_PERK, PH_PLACE};
+    for (int p = 0; p < 4; p++) {
+        for (int k = 1; k <= 3; k++) {
+            fresh(phases[p]);
+            S.g.nOffered = (uint8_t)k;
+            strcpy(S.msg, "Speed 4x"); S.msgTimer = 10;
+            int y = dash_banner_y(&S);
+            CHECK(y >= 0, "banner shown");
+            TouchButton b[DASH_MAX_BUTTONS];
+            int n = dash_buttons(&S, b, DASH_MAX_BUTTONS);
+            for (int i = 0; i < n; i++) CHECK(y + DASH_BANNER_H <= b[i].y || y >= b[i].y + b[i].h, "banner clear of the buttons");
+        }
+    }
+    S.msgTimer = 0;
+    CHECK(dash_banner_y(&S) < 0, "no banner once the message times out");
+    fresh(PH_OVER);
+    strcpy(S.msg, "x"); S.msgTimer = 10;
+    CHECK(dash_banner_y(&S) < 0, "no banner on game over");
+    char tmp[16];
+    CHECK(!strcmp(dash_button_label(&S, TA_MENU, tmp, sizeof tmp), "Title"), "game over: the menu button goes to the title");
+    S.screen = SCR_PAUSE;
+    CHECK(dash_banner_y(&S) < 0, "no banner while paused");
+}
+
 int test_dash_run(void) {
+    test_enabled_and_banner();
     test_dash_buttons_day_night();
     test_dash_hit();
     test_cursor_text();
