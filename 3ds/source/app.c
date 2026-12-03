@@ -5,6 +5,8 @@
 #include "script.h"
 #include "session.h"
 #include "fieldview.h"
+#include "dash.h"
+#include "dash_text.h"
 
 static Session sess;
 
@@ -36,12 +38,8 @@ int main(void) {
     C2D_Font font = NULL;
     if (R_SUCCEEDED(CFGU_SecureInfoGetRegion(&region))) font = C2D_FontLoadSystem((CFG_Region)region);
 
-    C2D_TextBuf buf = C2D_TextBufNew(64);
-    C2D_Text title;
-    C2D_TextFontParse(&title, font, buf, "Holdfast");
-    C2D_TextOptimize(&title);
-
     fieldview_init();
+    dash_init(font);
     session_init(&sess);
     session_new_game(&sess, 1);
     uint16_t lastHeld = 0;
@@ -51,7 +49,12 @@ int main(void) {
         uint32_t held = script_keys(hidKeysHeld());
         if (!script_active() && (hidKeysDown() & KEY_START)) break;   // placeholder exit until Task 9
         uint16_t now = buttons(held);
-        Input in = {(uint16_t)(now & ~lastHeld), now, (uint16_t)(now & ~lastHeld), 0};
+        Input in = {(uint16_t)(now & ~lastHeld), now, (uint16_t)(now & ~lastHeld), TA_NONE};
+        if (hidKeysDown() & KEY_TOUCH) {   // a tap on a bottom-screen button
+            touchPosition tp;
+            hidTouchRead(&tp);
+            in.touch = dash_hit(&sess, tp.px, tp.py);
+        }
         lastHeld = now;
         session_frame(&sess, &in);
         sess.wantSave = false;   // no saves until Task 9
@@ -62,15 +65,15 @@ int main(void) {
         fieldview_draw(&sess);
         C2D_TargetClear(bottom, C2D_Color32(0x20, 0x30, 0x50, 0xFF));
         C2D_SceneBegin(bottom);
-        C2D_DrawText(&title, C2D_AlignCenter | C2D_AtBaseline | C2D_WithColor, 160.0f, 130.0f, 0.5f,  1.2f, 1.2f, C2D_Color32(0xFF, 0xFF, 0xFF, 0xFF));
+        dash_draw(&sess);
         C3D_FrameEnd(0);
 
         script_after_frame(&sess.g);
         if (script_wants_quit()) break;
     }
 
+    dash_exit();
     fieldview_exit();
-    C2D_TextBufDelete(buf);
     if (font) C2D_FontFree(font);
     cfguExit();
     C2D_Fini();

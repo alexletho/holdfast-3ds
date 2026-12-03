@@ -74,6 +74,16 @@ static int tile_sprite(Tile t) {
     return t.tier == 0 ? RAW[t.kind] : CAT[t.kind][(t.tier > 4 ? 4 : t.tier) - 1];
 }
 
+C2D_Image fieldview_tile_image(Tile t) {
+    int i = tile_sprite(t);
+    if (i < 0 || !sheet) return (C2D_Image){NULL, NULL};
+    return C2D_SpriteSheetGetImage(sheet, (size_t)i);
+}
+C2D_Image fieldview_enemy_image(int type) {
+    if (type < 0 || type > 3 || !sheet) return (C2D_Image){NULL, NULL};
+    return C2D_SpriteSheetGetImage(sheet, (size_t)MOUSE[type]);
+}
+
 static void add_shots(const Session *s) {
     if (s->frameCount == lastFrame) return;   // events come once per frame, even if we are drawn twice
     lastFrame = s->frameCount;
