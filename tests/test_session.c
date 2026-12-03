@@ -242,7 +242,7 @@ static void test_rank(void) {
     CHECK(session_rank(&S, 5) == r5 + 1, "a better run pushes the rank down");
 }
 
-int main(void) {
+int test_session_run(void) {
     test_push_uses_a_move();
     test_undo_restores();
     test_r_twice_starts_night();
@@ -256,7 +256,5 @@ int main(void) {
     test_game_over_records_run();
     test_title_and_pause();
     test_rank();
-    if (failures) { printf("%d FAILED\n", failures); return 1; }
-    printf("all tests passed\n");
-    return 0;
+    return failures;
 }

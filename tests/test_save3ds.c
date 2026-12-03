@@ -1,0 +1,193 @@
+// Host-side tests for the 3DS save file.
+#include "save3ds.h"
+#include <stdio.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+static int failures = 0;
+#define CHECK(cond, msg) do { if (!(cond)) { printf("FAIL %s:%d %s\n", __FILE__, __LINE__, msg); failures++; } } while (0)
+
+#define P "build/t_save.dat"
+#define PTMP "build/t_save.dat.tmp"
+
+static Session A, B, D;
+static unsigned char bytes[65536];
+
+static uint32_t sum_bytes(const unsigned char *p, size_t n) {
+    uint32_t sum = 0x1234;
+    for (size_t i = 0; i < n; i++) sum = sum * 31 + p[i];
+    return sum;
+}
+static size_t slurp(const char *path) {
+    FILE *f = fopen(path, "rb");
+    if (!f) return 0;
+    size_t n = fread(bytes, 1, sizeof bytes, f);
+    fclose(f);
+    return n;
+}
+static void spit(const char *path, size_t n) {
+    FILE *f = fopen(path, "wb");
+    if (f) { fwrite(bytes, 1, n, f); fclose(f); }
+}
+static bool exists(const char *path) { FILE *f = fopen(path, "rb"); if (f) fclose(f); return f != NULL; }
+static void fix_sum(size_t n) { uint32_t sum = sum_bytes(bytes, n - 4); memcpy(bytes + n - 4, &sum, 4); }
+
+static void make_session(Session *s) {
+    session_init(s);
+    session_new_game(s, 7);
+    s->g.moves = 10;
+    s->cx = 1; s->cy = 1;
+    Input a = {BTN_A, BTN_A, BTN_A, 0}, r = {BTN_RIGHT, BTN_RIGHT, BTN_RIGHT, 0};
+    session_frame(s, &a); session_frame(s, &r);
+    s->cx = 3; s->cy = 2;
+    session_frame(s, &a); session_frame(s, &r);
+    int16_t runs[5] = {30, 12, 0, 0, 0};
+    memcpy(s->runs, runs, sizeof runs);
+    s->musicOff = 1; s->tipsOff = 1; s->firstMoveDone = 1; s->seen = 0x1234;
+}
+
+static bool is_defaults(const Session *s) {
+    Session d;
+    session_init(&d);
+    return memcmp(&d, s, sizeof d) == 0;
+}
+
+static void test_save_round_trip(void) {
+    make_session(&A);
+    CHECK(A.hasGame && A.g.nextId > 0, "test session has a run");
+    CHECK(save3ds_write(P, &A), "write succeeds");
+    session_init(&B);
+    CHECK(save3ds_read(P, &B) == SAVE_OK, "read ok");
+    CHECK(memcmp(&A.g, &B.g, sizeof A.g) == 0, "game equal");
+    CHECK(memcmp(A.runs, B.runs, sizeof A.runs) == 0 && B.runs[0] == 30 && B.runs[1] == 12, "runs equal");
+    CHECK(B.musicOff == 1 && B.soundOff == 0 && B.tipsOff == 1 && B.firstMoveDone == 1 && B.seen == 0x1234, "settings equal");
+    CHECK(B.hasGame, "hasGame equal");
+    A.soundOff = 1; A.musicOff = 0; A.hasGame = false;
+    CHECK(save3ds_write(P, &A), "overwrite succeeds");
+    CHECK(save3ds_read(P, &B) == SAVE_OK && B.soundOff == 1 && B.musicOff == 0 && !B.hasGame, "overwrite read back");
+}
+
+static void test_save_damaged_and_missing(void) {
+    remove("build/t_nothing.dat"); remove("build/t_nothing.dat.tmp");
+    make_session(&B);   // a dirty session: failure must reset it
+    CHECK(save3ds_read("build/t_nothing.dat", &B) == SAVE_MISSING, "missing file");
+    CHECK(is_defaults(&B), "missing leaves defaults");
+
+    make_session(&A);
+    CHECK(save3ds_write(P, &A), "write");
+    size_t n = slurp(P);
+    CHECK(n > 100, "file has content");
+
+    bytes[n / 2] ^= 0x40;
+    spit(P, n);
+    make_session(&B);
+    CHECK(save3ds_read(P, &B) == SAVE_DAMAGED, "flipped byte");
+    CHECK(is_defaults(&B), "flipped byte leaves defaults");
+
+    spit(P, 10);
+    make_session(&B);
+    CHECK(save3ds_read(P, &B) == SAVE_DAMAGED, "truncated to 10 bytes");
+    CHECK(is_defaults(&B), "truncated leaves defaults");
+
+    spit(P, 0);
+    CHECK(save3ds_read(P, &B) == SAVE_DAMAGED, "empty file");
+
+    save3ds_write(P, &A); n = slurp(P);
+    spit(P, n - 1);
+    CHECK(save3ds_read(P, &B) == SAVE_DAMAGED, "one byte short");
+    bytes[n] = 0;
+    spit(P, n + 1);
+    CHECK(save3ds_read(P, &B) == SAVE_DAMAGED, "one byte long");
+
+    // Right checksum, wrong header fields: the header checks themselves must reject.
+    save3ds_write(P, &A); n = slurp(P);
+    uint16_t v = 2;
+    memcpy(bytes + 4, &v, 2); fix_sum(n); spit(P, n);
+    make_session(&B);
+    CHECK(save3ds_read(P, &B) == SAVE_DAMAGED, "version 2");
+    CHECK(is_defaults(&B), "version 2 leaves defaults");
+
+    save3ds_write(P, &A); n = slurp(P);
+    uint16_t sz = (uint16_t)(sizeof(Game) + 1);
+    memcpy(bytes + 6, &sz, 2); fix_sum(n); spit(P, n);
+    CHECK(save3ds_read(P, &B) == SAVE_DAMAGED, "wrong sizeof(Game)");
+
+    save3ds_write(P, &A); n = slurp(P);
+    bytes[0] ^= 1; fix_sum(n); spit(P, n);
+    CHECK(save3ds_read(P, &B) == SAVE_DAMAGED, "wrong magic");
+
+    save3ds_write(P, &A); n = slurp(P);
+    bytes[8 + 4] = 2; fix_sum(n); spit(P, n);   // hasGame byte is not a bool
+    CHECK(save3ds_read(P, &B) == SAVE_DAMAGED, "hasGame byte out of range");
+    CHECK(is_defaults(&B), "bad hasGame leaves defaults");
+}
+
+static void test_save_atomic(void) {
+    make_session(&A);
+    remove(PTMP);
+    CHECK(save3ds_write(P, &A), "first write");
+    CHECK(!exists(PTMP), "no .tmp after a write");
+    CHECK(save3ds_write(P, &A), "write over an existing file");
+    CHECK(!exists(PTMP), "no .tmp after an overwrite");
+}
+
+static void test_save_tmp_fallback(void) {
+    make_session(&A);
+    CHECK(save3ds_write(P, &A), "write");
+    size_t n = slurp(P);
+    remove(P);
+    spit(PTMP, n);   // power cut between remove and rename
+    session_init(&B);
+    CHECK(save3ds_read(P, &B) == SAVE_OK, "reads the .tmp when the file is missing");
+    CHECK(memcmp(&A.g, &B.g, sizeof A.g) == 0 && B.runs[0] == 30, "fallback content");
+    // A good file wins over a stale .tmp.
+    A.runs[0] = 99;
+    CHECK(save3ds_write(P, &A), "write again");
+    spit(PTMP, n);
+    CHECK(save3ds_read(P, &B) == SAVE_OK && B.runs[0] == 99, "file preferred over .tmp");
+    remove(PTMP);
+    // A damaged .tmp alone is not a save.
+    remove(P);
+    bytes[n / 2] ^= 1; spit(PTMP, n);
+    make_session(&B);
+    CHECK(save3ds_read(P, &B) == SAVE_DAMAGED && is_defaults(&B), "damaged .tmp alone");
+    remove(PTMP);
+}
+
+static void test_save_makes_parent_folders(void) {
+    make_session(&A);
+    const char *file = "build/t_save_dirs/a/b/save.dat";
+    remove(file);
+    CHECK(save3ds_write(file, &A), "write into new nested folders");
+    CHECK(save3ds_read(file, &D) == SAVE_OK, "read from nested folders");
+    CHECK(save3ds_write(file, &A), "write when the folders exist");
+    remove(file);
+    rmdir("build/t_save_dirs/a/b"); rmdir("build/t_save_dirs/a"); rmdir("build/t_save_dirs");
+}
+
+static void test_save_write_failure(void) {
+    make_session(&A);
+    CHECK(save3ds_write(P, &A), "write");
+    // A parent that is a file: nothing can be created there.
+    CHECK(!save3ds_write(P "/x/save.dat", &A), "folder is a file");
+    CHECK(!save3ds_write(P "/save.dat", &A), "parent is a file");
+    // The target is a folder that can't be removed: the .tmp must not be left behind.
+    mkdir("build/t_save_isdir", 0777);
+    FILE *f = fopen("build/t_save_isdir/x", "wb"); if (f) fclose(f);
+    CHECK(!save3ds_write("build/t_save_isdir", &A), "target is a folder");
+    CHECK(!exists("build/t_save_isdir.tmp"), "failed write leaves no .tmp");
+    remove("build/t_save_isdir/x");
+    rmdir("build/t_save_isdir");
+}
+
+int test_save3ds_run(void) {
+    test_save_round_trip();
+    test_save_damaged_and_missing();
+    test_save_atomic();
+    test_save_tmp_fallback();
+    test_save_makes_parent_folders();
+    test_save_write_failure();
+    remove(P); remove(PTMP);
+    return failures;
+}

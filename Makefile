@@ -33,7 +33,8 @@ test:
 	cc -std=c99 -O2 -Isource source/game.c source/texts.c tests/test_game.c -o build/test_game && ./build/test_game
 
 test3ds:
-	cc -std=c99 -O2 -Isource -I3ds/source source/game.c source/texts.c 3ds/source/session.c tests/scenarios.c tests/test_session.c -o build/test3ds && ./build/test3ds
+	mkdir -p build
+	cc -std=c99 -O2 -Isource -I3ds/source source/game.c source/texts.c 3ds/source/session.c 3ds/source/save3ds.c tests/scenarios.c tests/test_session.c tests/test_save3ds.c tests/test3ds_main.c -o build/test3ds && ./build/test3ds
 
 balance:
 	cc -std=c99 -O2 -Isource tests/balance.c -o build/balance && ./build/balance 200
