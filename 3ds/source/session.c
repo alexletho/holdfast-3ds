@@ -36,6 +36,8 @@ static void enter_title(Session *s) {
     s->titleSel = s->hasGame ? TI_CONTINUE : TI_NEW;
 }
 
+void session_title(Session *s) { enter_title(s); }
+
 void session_init(Session *s) {
     memset(s, 0, sizeof *s);
     s->speed = 1;
@@ -346,6 +348,12 @@ void session_frame(Session *s, const Input *inp) {
         else if (in.touch == TA_NIGHT) in.pressed |= BTN_R;
     }
     if (in.touch == TA_MENU && (s->screen == SCR_PLAY || s->screen == SCR_PAUSE)) in.pressed |= BTN_START;
+    // Pause items press the pause menu's button for that item.
+    if (s->screen == SCR_PAUSE && in.touch >= TA_TITLE0 && in.touch < TA_TITLE0 + PAUSE_ITEMS) {
+        static const uint16_t PAUSE_BUTTON[PAUSE_ITEMS] = {
+            [PI_RESUME] = BTN_A, [PI_HELP] = BTN_R, [PI_MUSIC] = BTN_L, [PI_TIPS] = BTN_SELECT, [PI_TITLE] = BTN_B};
+        in.pressed |= PAUSE_BUTTON[in.touch - TA_TITLE0];
+    }
     switch (s->screen) {
     case SCR_TITLE: title_frame(s, &in); break;
     case SCR_PLAY: play_frame(s, &in); break;

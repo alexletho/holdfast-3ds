@@ -233,6 +233,42 @@ static void test_title_and_pause(void) {
     tap(&S, TA_TITLE0 + TI_CONTINUE); CHECK(S.screen == SCR_PLAY, "continue resumes");
 }
 
+// Each pause touch button does exactly what its button does: the whole Session must come out the same.
+static Session T;
+static void test_pause_touch_matches_buttons(void) {
+    static const uint16_t BUTTON[PAUSE_ITEMS] = {BTN_A, BTN_R, BTN_L, BTN_SELECT, BTN_B};
+    for (int i = 0; i < PAUSE_ITEMS; i++) {
+        quiet_day(&S, 10);
+        press(&S, BTN_START);
+        CHECK(S.screen == SCR_PAUSE, "paused");
+        S.wantSave = false;
+        memcpy(&T, &S, sizeof S);
+        press(&S, BUTTON[i]);
+        tap(&T, (uint8_t)(TA_TITLE0 + i));
+        CHECK(S.screen != SCR_PAUSE || i == PI_MUSIC, "the button left the pause menu (music stays)");
+        CHECK(T.screen == S.screen && T.musicOff == S.musicOff && T.tipsOff == S.tipsOff &&
+              T.wantSave == S.wantSave && T.hasGame == S.hasGame && T.helpPage == S.helpPage &&
+              T.helpReturn == S.helpReturn && T.titleSel == S.titleSel && !strcmp(T.msg, S.msg), "touch matches the button");
+        CHECK(memcmp(&T, &S, sizeof S) == 0, "touch leaves the same Session as the button");
+    }
+    // Out-of-range pause items do nothing.
+    quiet_day(&S, 10);
+    press(&S, BTN_START);
+    memcpy(&T, &S, sizeof S);
+    tap(&T, (uint8_t)(TA_TITLE0 + PAUSE_ITEMS));
+    CHECK(T.screen == SCR_PAUSE && T.musicOff == S.musicOff && T.tipsOff == S.tipsOff, "no item past the last");
+}
+
+static void test_title_after_load(void) {
+    session_init(&S);
+    S.hasGame = true;
+    session_title(&S);
+    CHECK(S.screen == SCR_TITLE && S.titleSel == TI_CONTINUE, "a loaded run selects Continue");
+    S.hasGame = false;
+    session_title(&S);
+    CHECK(S.titleSel == TI_NEW, "no run selects New Game");
+}
+
 static void test_rank(void) {
     session_init(&S);
     S.runs[0] = 30;
@@ -265,6 +301,8 @@ int test_session_run(void) {
     test_touch_picks_reward();
     test_game_over_records_run();
     test_title_and_pause();
+    test_pause_touch_matches_buttons();
+    test_title_after_load();
     test_rank();
     test_layout();
     return failures;

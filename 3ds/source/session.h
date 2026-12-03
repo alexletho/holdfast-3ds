@@ -15,7 +15,9 @@ enum { TA_NONE, TA_UNDO, TA_NIGHT, TA_MENU, TA_SPEED1, TA_SPEED2, TA_SPEED4, TA_
 // pressed: new this frame. held: down now. repeated: pressed, or a direction auto-repeating.
 typedef struct { uint16_t pressed, held, repeated; uint8_t touch; } Input;
 enum { SCR_TITLE, SCR_PLAY, SCR_PAUSE, SCR_HELP };
+// Title and pause menu items. A touch button's action is TA_TITLE0 + item on both screens.
 enum { TI_CONTINUE, TI_NEW, TI_HELP, TI_TIPS, TI_SOUND, TI_MUSIC, TITLE_ITEMS };
+enum { PI_RESUME, PI_HELP, PI_MUSIC, PI_TIPS, PI_TITLE, PAUSE_ITEMS };
 #define FRAME_EVENTS (4 * MAX_CEVENTS)
 
 typedef struct {
@@ -39,6 +41,7 @@ typedef struct {
 } Session;
 
 void session_init(Session *s);                       // defaults, title screen
+void session_title(Session *s);                      // the title, on Continue if there is a run (after loading a save)
 void session_new_game(Session *s, uint32_t seed);    // GBA start_game(true)
 void session_continue(Session *s);                   // GBA start_game(false): uses s->g as loaded
 void session_frame(Session *s, const Input *in);     // one 1/60 s frame of game flow

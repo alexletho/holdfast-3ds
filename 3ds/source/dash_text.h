@@ -9,9 +9,6 @@
 typedef struct { int16_t x, y, w, h; uint8_t action; } TouchButton;
 #define DASH_MAX_BUTTONS 8
 
-// Pause menu items (button action is TA_TITLE0 + index, as on the title screen).
-enum { PI_RESUME, PI_HELP, PI_MUSIC, PI_TIPS, PI_TITLE, PAUSE_ITEMS };
-
 // The buttons for the current state. Day: Undo, Start night, Menu. Night: 1x, 2x, 4x, Menu. Reward: one per offer.
 // Title and pause: one per item. Returns the count written (at most max).
 int dash_buttons(const Session *s, TouchButton *out, int max);
