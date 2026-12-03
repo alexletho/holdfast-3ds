@@ -7,6 +7,9 @@
 #include <string.h>
 #include <stdio.h>
 
+// Four speed steps of up to MAX_CEVENTS events each must fit, so frameEvents never drops one.
+typedef char frame_events_hold_four_steps[FRAME_EVENTS >= 4 * MAX_CEVENTS ? 1 : -1];
+
 static void say(Session *s, const char *t) { snprintf(s->msg, sizeof s->msg, "%s", t); s->msgTimer = 150; }
 static void sfx(Session *s, int id) { if (s->nSfx < (int)sizeof s->sfx) s->sfx[s->nSfx++] = (uint8_t)id; }
 // The GBA's save_write(): the file says whether a run is in progress, so the title offers Continue.

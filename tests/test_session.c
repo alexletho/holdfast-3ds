@@ -85,17 +85,32 @@ static void test_speed_cycles(void) {
 static void test_night_speed4_events_fit(void) {
     quiet_day(&S, 0);
     press(&S, BTN_R);
+    scen_mixed(&S.g);   // a row of each kind of cat, levels I-IV
     scen_mice(&S.g);
+    // A crowd on top of scen_mice: weak mice (so many die in the same frames) all along the board.
+    for (int i = 0; i < 60; i++) {
+        int32_t hp = (i % 2 ? 1 : 60) * 256;
+        S.g.enemies[S.g.nEnemies++] = (Enemy){(int32_t)((1.0 + (i * 7) % 40 / 10.0) * 65536), hp, hp,
+                                              (uint16_t)(1000 + i), (uint8_t)(i % 3), (uint8_t)(i % BW), 0, 0};
+    }
     S.g.hearts = S.g.maxHearts = 30000;   // the base survives, so the night ends at dawn
     press(&S, BTN_A); press(&S, BTN_A);
     CHECK(S.speed == 4, "4x");
-    int overs = 0, frames = 0;
+    int overs = 0, frames = 0, maxEv = 0, shots = 0, died = 0;
     while (S.g.phase == PH_NIGHT && frames++ < 100000) {
         idle(&S);
-        CHECK(S.nFrameEvents <= FRAME_EVENTS, "events fit");
-        for (int i = 0; i < S.nFrameEvents; i++) if (S.frameEvents[i].type == CE_NIGHT_OVER) overs++;
+        if (S.nFrameEvents > maxEv) maxEv = S.nFrameEvents;
+        for (int i = 0; i < S.nFrameEvents; i++) {
+            if (S.frameEvents[i].type == CE_NIGHT_OVER) overs++;
+            if (S.frameEvents[i].type == CE_SHOT) shots++;
+            if (S.frameEvents[i].type == CE_DIED) died++;
+        }
     }
+    printf("night at 4x: %d frames, max %d events in a frame, %d shots, %d deaths\n", frames, maxEv, shots, died);
     CHECK(S.g.phase != PH_NIGHT && S.g.phase != PH_OVER, "night ended at dawn");
+    CHECK(shots > 0 && died > 0, "the night had real combat");
+    // Observed peak is 23 (the same night at 1x averages about 0.5 events a frame): a heavy 4x frame, not an empty night.
+    CHECK(maxEv >= 16, "a 4x frame carries a heavy combat load");
     CHECK(overs == 1, "exactly one night-over event");
 }
 
