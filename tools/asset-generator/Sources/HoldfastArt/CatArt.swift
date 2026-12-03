@@ -4,17 +4,17 @@
 import CoreGraphics
 import HoldfastCore
 
-enum CatArt {
-    static let ginger = RGB(0xF2914A), grey = RGB(0xB9B8C8), tabby = RGB(0xC98A55), snow = RGB(0xF2F9FF)
-    static let pink = RGB(0xF4A2B4), gold = RGB(0xFFC83A), steel = RGB(0xA9B2C6)
+public enum CatArt {
+    public static let ginger = RGB(0xF2914A), grey = RGB(0xB9B8C8), tabby = RGB(0xC98A55), snow = RGB(0xF2F9FF)
+    public static let pink = RGB(0xF4A2B4), gold = RGB(0xFFC83A), steel = RGB(0xA9B2C6)
     /// Set while drawing the blink frame: heads get closed eyes (the game shows the difference as a small overlay).
-    static var closedEyes = false
+    public static var closedEyes = false
 
     // MARK: - Cat parts
 
     /// A cat's head: wide face with cheek tufts, tall pointed ears, almond eyes with slit pupils,
     /// pink nose and whiskers. `r` is the face half-width.
-    static func head(_ p: Pen, _ x: CGFloat, _ y: CGFloat, _ r: CGFloat, fur: RGB, eye: RGB = RGB(0x9BD34A),
+    public static func head(_ p: Pen, _ x: CGFloat, _ y: CGFloat, _ r: CGFloat, fur: RGB, eye: RGB = RGB(0x9BD34A),
                      stripes: Bool = false, ears: Bool = true, whiskers: Bool = true) {
         if ears {
             for s in [-1.0, 1.0] as [CGFloat] {
@@ -53,20 +53,20 @@ enum CatArt {
     }
 
     /// A sitting cat body with front paws and a tail curling up one side.
-    static func body(_ p: Pen, _ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, fur: RGB, tail: CGFloat = 1) {
+    public static func body(_ p: Pen, _ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, fur: RGB, tail: CGFloat = 1) {
         p.limb([(x + tail * w * 0.7, y + h * 0.45), (x + tail * w * 1.5, y + h * 0.3), (x + tail * w * 1.25, y - h * 0.5)], fur, width: w * 0.28)
         p.shade(Pen.blob([(x - w, y + h * 0.55), (x - w * 0.78, y - h * 0.45), (x, y - h * 0.62), (x + w * 0.78, y - h * 0.45), (x + w, y + h * 0.55), (x, y + h * 0.66)]), fur)
         p.shade(Pen.ellipse(x - w * 0.36, y + h * 0.5, w * 0.27, h * 0.17), fur.lighter(0.3), gloss: false, lineWidth: 2.5)
         p.shade(Pen.ellipse(x + w * 0.36, y + h * 0.5, w * 0.27, h * 0.17), fur.lighter(0.3), gloss: false, lineWidth: 2.5)
     }
 
-    static func sparkle(_ p: Pen, _ x: CGFloat, _ y: CGFloat, _ r: CGFloat, _ c: RGB = .white) {
+    public static func sparkle(_ p: Pen, _ x: CGFloat, _ y: CGFloat, _ r: CGFloat, _ c: RGB = .white) {
         p.fill(Pen.star(x, y, points: 4, outer: r, inner: r * 0.35, rotation: 0), c)
     }
 
     // MARK: - Raw tiles (what you match)
 
-    static func yarn(_ p: Pen) {
+    public static func yarn(_ p: Pen) {
         p.groundShadow(50, 86, 30)
         p.shade(Pen.circle(50, 52, 32), ginger)
         for (a, b) in [((26.0, 40.0), (70.0, 76.0)), ((30.0, 30.0), (78.0, 58.0)), ((22.0, 58.0), (56.0, 84.0))] {
@@ -78,7 +78,7 @@ enum CatArt {
         p.limb([(78, 66), (90, 80), (82, 94)], ginger, width: 4)
     }
 
-    static func catnip(_ p: Pen) {
+    public static func catnip(_ p: Pen) {
         let leaf = RGB(0x5FC24E)
         p.limb([(50, 92), (50, 70), (50, 50)], leaf.darker(0.2), width: 5)
         p.shade(Pen.leaf(50, 60, 16, 40, width: 14), leaf)
@@ -86,7 +86,7 @@ enum CatArt {
         p.shade(Pen.leaf(50, 52, 50, 8, width: 15), leaf.lighter(0.2))
     }
 
-    static func feather(_ p: Pen) {
+    public static func feather(_ p: Pen) {
         let f = RGB(0x9C86F5)
         p.shade(Pen.leaf(30, 90, 72, 10, width: 22), f)
         p.limb([(26, 96), (50, 52), (72, 12)], f.darker(0.35), width: 3)
@@ -94,7 +94,7 @@ enum CatArt {
         p.stroke(Pen.poly([(56, 38), (48, 30)]), RGB.white.alpha(0.6), width: 3)
     }
 
-    static func iceCube(_ p: Pen) {
+    public static func iceCube(_ p: Pen) {
         p.groundShadow(50, 88, 30)
         let ice = RGB(0x7FD6F7)
         p.shade(Pen.rect(18, 22, 64, 62, r: 14), ice)
@@ -102,7 +102,7 @@ enum CatArt {
         p.fill(Pen.rect(26, 44, 8, 22, r: 4), RGB.white.alpha(0.5))
     }
 
-    static func coin(_ p: Pen) {
+    public static func coin(_ p: Pen) {
         p.groundShadow(50, 88, 28)
         p.shade(Pen.circle(50, 50, 34), gold)
         p.stroke(Pen.circle(50, 50, 25), gold.darker(0.3), width: 3)
@@ -113,7 +113,7 @@ enum CatArt {
         }
     }
 
-    static func raw(_ k: Kind, _ p: Pen) {
+    public static func raw(_ k: Kind, _ p: Pen) {
         switch k {
         case .sentry: yarn(p)
         case .launcher: catnip(p)
@@ -125,7 +125,7 @@ enum CatArt {
 
     // MARK: - Tower Cat: hits every mouse around it
 
-    static func towerCat(_ level: Int, _ p: Pen) {
+    public static func towerCat(_ level: Int, _ p: Pen) {
         switch level {
         case 1:   // kitten on a wooden crate
             let wood = RGB(0xB5773E)
@@ -162,7 +162,7 @@ enum CatArt {
 
     // MARK: - Gun Cat: fires both ways along its row
 
-    static func gunCat(_ level: Int, _ p: Pen) {
+    public static func gunCat(_ level: Int, _ p: Pen) {
         let army = RGB(0x4FAE3E)
         switch level {
         case 1:   // kitten with a water pistol
@@ -198,7 +198,7 @@ enum CatArt {
 
     // MARK: - Archer Cat: shoots arrows up and down its column
 
-    static func bow(_ p: Pen, x: CGFloat, top: CGFloat, bottom: CGFloat, bend: CGFloat, wood: RGB, arrow: Bool) {
+    public static func bow(_ p: Pen, x: CGFloat, top: CGFloat, bottom: CGFloat, bend: CGFloat, wood: RGB, arrow: Bool) {
         let b = CGMutablePath()
         b.move(to: CGPoint(x: x, y: top)); b.addQuadCurve(to: CGPoint(x: x, y: bottom), control: CGPoint(x: x + bend, y: (top + bottom) / 2))
         p.stroke(b, .ink, width: 10); p.stroke(b, wood, width: 5.5)
@@ -209,7 +209,7 @@ enum CatArt {
         }
     }
 
-    static func archerCat(_ level: Int, _ p: Pen) {
+    public static func archerCat(_ level: Int, _ p: Pen) {
         let hood = RGB(0x8C78F0)
         switch level {
         case 1:   // kitten with a little bow
@@ -241,7 +241,7 @@ enum CatArt {
 
     // MARK: - Ice Cat: mice walking over it slow right down
 
-    static func iceCat(_ level: Int, _ p: Pen) {
+    public static func iceCat(_ level: Int, _ p: Pen) {
         let ice = RGB(0x4CC3F0), blueEye = RGB(0x6EC8FF)
         switch level {
         case 1:   // kitten with an ice-cube hat
@@ -271,7 +271,7 @@ enum CatArt {
 
     // MARK: - Chest: open it for moves (level III is the 50-move silver chest)
 
-    static func chest(_ level: Int, _ p: Pen) {
+    public static func chest(_ level: Int, _ p: Pen) {
         let body: RGB, band: RGB
         switch level {
         case 1: body = RGB(0xB5773E); band = RGB(0x7A4A23)
@@ -290,7 +290,7 @@ enum CatArt {
         if level >= 4 { p.shade(Pen.circle(26, 64, 5), RGB(0xE8414E), gloss: false, lineWidth: 2); p.shade(Pen.circle(74, 64, 5), RGB(0x4CC3F0), gloss: false, lineWidth: 2) }
     }
 
-    static func built(_ k: Kind, _ level: Int, _ p: Pen) {
+    public static func built(_ k: Kind, _ level: Int, _ p: Pen) {
         switch k {
         case .sentry: towerCat(level, p)
         case .launcher: gunCat(level, p)
@@ -302,7 +302,7 @@ enum CatArt {
 
     // MARK: - Iceberg Cat (a full sea cell), floating with a cat on top
 
-    static func icebergCat(_ level: Int, _ p: Pen) {
+    public static func icebergCat(_ level: Int, _ p: Pen) {
         let ice = level >= 4 ? RGB(0xD7E6FF) : RGB(0xE6F7FF), shadow = level >= 4 ? RGB(0xB8A8F2) : RGB(0xA9DCF5)
         let eye = RGB(0x6EC8FF)
         let w: CGFloat = [0, 30, 36, 42, 46][min(level, 4)]
@@ -324,7 +324,7 @@ enum CatArt {
 
     // MARK: - Mice (16×16)
 
-    static func mouseBody(_ p: Pen, fur: RGB, scale s: CGFloat, angry: Bool) {
+    public static func mouseBody(_ p: Pen, fur: RGB, scale s: CGFloat, angry: Bool) {
         p.limb([(50, 70 + 18 * s), (60, 84 + 8 * s), (50, 98)], pink, width: 3)
         p.shade(Pen.ellipse(50, 62, 22 * s, 26 * s), fur)
         for x in [-1.0, 1.0] as [CGFloat] {
@@ -337,7 +337,7 @@ enum CatArt {
         p.fill(Pen.circle(50, 26 + (1 - s) * 14, 3 * s), RGB(0xE8607A))
     }
 
-    static func enemy(_ e: EnemyType, _ p: Pen) {
+    public static func enemy(_ e: EnemyType, _ p: Pen) {
         switch e {
         case .grunt: mouseBody(p, fur: RGB(0xB3AFC2), scale: 1, angry: false)
         case .runner:
@@ -361,7 +361,7 @@ enum CatArt {
     // MARK: - Guide, wall, ground, sea, shots
 
     /// Captain Whiskers, the guide (32×32).
-    static func guide(talking: Bool, _ p: Pen) {
+    public static func guide(talking: Bool, _ p: Pen) {
         let coat = RGB(0x34406E)
         p.shade(Pen.blob([(12, 100), (18, 78), (50, 70), (82, 78), (88, 100)]), coat)
         p.dots([(50, 84), (50, 94)], r: 3, RGB(0xFFD34E))
@@ -373,7 +373,7 @@ enum CatArt {
     }
 
     /// One wall slot (24×16 → 100×66.7). Windows and doors are see-through so the next tile shows.
-    static func wall(_ k: WallKind, _ p: Pen) {
+    public static func wall(_ k: WallKind, _ p: Pen) {
         let stone = RGB(0xD8CDE0), H: CGFloat = 66.7
         p.fill(Pen.rect(0, 8, 100, H - 8), stone)
         for (y, off) in [(30.0, 0.0), (50.0, 25.0)] as [(CGFloat, CGFloat)] {
@@ -406,7 +406,7 @@ enum CatArt {
     }
 
     /// Cozy rug (24×24): two shades for the checkerboard.
-    static func ground(alt: Bool, _ p: Pen) {
+    public static func ground(alt: Bool, _ p: Pen) {
         let rug = alt ? RGB(0xE9D8BC) : RGB(0xF1E3C9)
         p.fill(Pen.rect(0, 0, 100, 100), rug)
         p.dots([(25, 25), (75, 75)], r: 4, rug.darker(0.07))
@@ -415,7 +415,7 @@ enum CatArt {
 
     /// Shoreline under each column (24×16 → 100×66.7): the rug's edge drops down a short earth cliff into the sea,
     /// so the ground reads higher than the water and the iceberg lane sits lower, in front of it.
-    static func shore(_ p: Pen) {
+    public static func shore(_ p: Pen) {
         let earth = RGB(0x9A6A45), sea = RGB(0x2F7FC0)
         p.fill(Pen.rect(0, 0, 100, 66.7), sea)
         p.fill(Pen.rect(0, 0, 100, 26), earth)
@@ -431,7 +431,7 @@ enum CatArt {
         p.stroke(w, sea.lighter(0.45), width: 5)
     }
     /// Stone floor behind the wall row (16×16).
-    static func stone(_ p: Pen) {
+    public static func stone(_ p: Pen) {
         let c = RGB(0x8E7FB0)
         p.fill(Pen.rect(0, 0, 100, 100), c.darker(0.25))
         for (x, y, w) in [(2.0, 2.0, 46.0), (52.0, 2.0, 46.0), (-22.0, 52.0, 46.0), (27.0, 52.0, 46.0), (77.0, 52.0, 46.0)] as [(CGFloat, CGFloat, CGFloat)] {
@@ -441,7 +441,7 @@ enum CatArt {
     }
 
     /// Sea: `wide` is the 24×24 iceberg cell; otherwise a 16×24 strip of open water (100×150).
-    static func sea(_ p: Pen, wide: Bool, phase: Int = 0) {
+    public static func sea(_ p: Pen, wide: Bool, phase: Int = 0) {
         let base = RGB(0x2F7FC0), h: CGFloat = wide ? 100 : 150
         p.fill(Pen.rect(0, 0, 100, h), base)
         let rows: [(CGFloat, CGFloat)] = phase == 1 ? [(34, 40), (78, 2)] : wide ? [(26, 10), (70, 46)] : [(30, 10), (80, 40), (126, 6)]
@@ -455,7 +455,7 @@ enum CatArt {
     }
 
     /// Shots (8×8): yarn for tower cats, bullets for gun cats, arrows for archer cats.
-    static func shot(_ k: Kind, _ p: Pen) {
+    public static func shot(_ k: Kind, _ p: Pen) {
         switch k {
         case .sentry:
             p.shade(Pen.circle(50, 50, 38), ginger, gloss: false, lineWidth: 8)
@@ -472,17 +472,17 @@ enum CatArt {
     // MARK: - Hit effects (8×8 unless noted)
 
     /// Impact spark: small (frame 0) and big (frame 1).
-    static func spark(_ big: Bool, _ p: Pen) {
+    public static func spark(_ big: Bool, _ p: Pen) {
         p.fill(Pen.star(50, 50, points: 8, outer: big ? 48 : 30, inner: big ? 16 : 10, rotation: 0.2), RGB(0xFFF3B0))
         p.fill(Pen.circle(50, 50, big ? 14 : 10), .white)
     }
     /// Muzzle flash for Gun Cats.
-    static func flash(_ p: Pen) {
+    public static func flash(_ p: Pen) {
         p.fill(Pen.star(50, 50, points: 6, outer: 46, inner: 20), RGB(0xFFD34E))
         p.fill(Pen.circle(50, 50, 16), RGB(0xFFF8D8))
     }
     /// Snowflake shown on a slowed mouse.
-    static func snowflake(_ p: Pen) {
+    public static func snowflake(_ p: Pen) {
         for i in 0..<3 {
             let a = CGFloat(i) * .pi / 3 + .pi / 2
             p.stroke(Pen.poly([(50 + cos(a) * 42, 50 + sin(a) * 42), (50 - cos(a) * 42, 50 - sin(a) * 42)]), RGB(0xBDEBFF), width: 13)
@@ -490,7 +490,7 @@ enum CatArt {
         p.fill(Pen.circle(50, 50, 12), .white)
     }
     /// Puff of smoke when a mouse is beaten (16×16): frame 0 tight, frame 1 spreading out.
-    static func poof(_ frame: Int, _ p: Pen) {
+    public static func poof(_ frame: Int, _ p: Pen) {
         let spread: CGFloat = frame == 0 ? 0 : 12, c = RGB(0xF4F0FA, frame == 0 ? 1 : 0.85)
         for (x, y, r) in [(50.0, 50.0, 22.0), (30.0, 40.0, 16.0), (70.0, 40.0, 16.0), (36.0, 66.0, 15.0), (66.0, 66.0, 15.0)] as [(CGFloat, CGFloat, CGFloat)] {
             p.shade(Pen.circle(50 + (x - 50) * (1 + spread / 20), 50 + (y - 50) * (1 + spread / 20), r - spread / 3), c, gloss: false, lineWidth: 3)
@@ -498,7 +498,7 @@ enum CatArt {
     }
 
     /// Arrow in flight (16×16), pointing down; the game flips it to point up.
-    static func arrow(_ p: Pen) {
+    public static func arrow(_ p: Pen) {
         p.stroke(Pen.poly([(50, 4), (50, 78)]), .ink, width: 13)
         p.stroke(Pen.poly([(50, 4), (50, 78)]), RGB(0xE8D3A8), width: 7)
         p.shade(Pen.poly([(50, 100), (30, 70), (70, 70)]), RGB(0xE6E8F2), gloss: false, lineWidth: 4)
@@ -506,25 +506,25 @@ enum CatArt {
         p.shade(Pen.poly([(50, 18), (66, 2), (66, 20)]), RGB(0xE8414E), gloss: false, lineWidth: 3)
     }
     /// Rat King warning (16×16): a chunky red arrow pointing up the lane it will come up, outlined in gold.
-    static func warnArrow(_ p: Pen) {
+    public static func warnArrow(_ p: Pen) {
         let shape = Pen.poly([(50, 3), (97, 50), (69, 50), (69, 97), (31, 97), (31, 50), (3, 50)])
         p.stroke(shape, .ink, width: 14)
         p.stroke(shape, RGB(0xFFD21F), width: 7)
         p.shade(shape, RGB(0xE8414E), outline: false, gloss: true)
     }
     /// Bullet in flight (16×16), flying right with a speed streak; the game flips it to fly left.
-    static func bullet(_ p: Pen) {
+    public static func bullet(_ p: Pen) {
         p.fill(Pen.rect(2, 44, 50, 12, r: 6), RGB(0xFFF3B0, 0.7))
         p.shade(Pen.rect(40, 36, 52, 28, r: 14), RGB(0xFFD34E), gloss: true, lineWidth: 5)
     }
     /// Boss health bar pieces (8×8): filled and empty.
-    static func barPiece(_ full: Bool, _ p: Pen) {   // vertical: the bar stands in the side panel
+    public static func barPiece(_ full: Bool, _ p: Pen) {   // vertical: the bar stands in the side panel
         p.fill(Pen.rect(12, 0, 76, 100), .ink)
         p.fill(Pen.rect(24, 0, 52, 100), full ? RGB(0xE8414E) : RGB(0x4A3A5E))
         if full { p.fill(Pen.rect(28, 0, 14, 100), RGB(0xFF9A9A)) }
     }
     /// Role badge for the cards: Tower burst, Gun up-down, Archer left-right, Ice snowflake, Chest plus.
-    static func badge(_ k: Kind, _ p: Pen) {
+    public static func badge(_ k: Kind, _ p: Pen) {
         // Gun Cats shoot left-right across the rows, Archer Cats up-down along the lanes.
         switch k {
         case .launcher:
@@ -548,12 +548,12 @@ enum CatArt {
     }
 
     /// Top-left corner marking a tile you can merge with (8×8): a bright-gold bracket with a dark edge.
-    static func matchCorner(_ p: Pen) {
+    public static func matchCorner(_ p: Pen) {
         p.fill(Pen.poly([(0, 0), (100, 0), (100, 38), (38, 38), (38, 100), (0, 100)]), .ink)
         p.fill(Pen.poly([(12, 12), (88, 12), (88, 26), (26, 26), (26, 88), (12, 88)]), RGB(0xFFD21F))
     }
     /// Top-left corner of the cursor (8×8); the game flips it for the other corners.
-    static func cursorCorner(_ p: Pen) {
+    public static func cursorCorner(_ p: Pen) {
         p.fill(Pen.poly([(0, 0), (100, 0), (100, 34), (34, 34), (34, 100), (0, 100)]), .ink)
         p.fill(Pen.poly([(12, 12), (100, 12), (100, 24), (24, 24), (24, 100), (12, 100)]), .white)
     }

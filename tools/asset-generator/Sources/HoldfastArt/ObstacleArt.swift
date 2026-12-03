@@ -3,8 +3,8 @@ import HoldfastCore
 
 /// GBA only. The blocker that sits on the board and stops enemies in its column:
 /// a mossy boulder (garden), an asteroid (outpost) or an iceberg (reef). `cracked` = nearly broken.
-enum ObstacleArt {
-    static func draw(_ theme: ArtTheme, cracked: Bool, _ p: Pen) {
+public enum ObstacleArt {
+    public static func draw(_ theme: ArtTheme, cracked: Bool, _ p: Pen) {
         switch theme {
         case .garden: boulder(cracked, p)
         case .outpost: asteroid(cracked, p)
@@ -20,7 +20,7 @@ enum ObstacleArt {
         if let g = glow { p.stroke(m, g, width: 5) }
     }
 
-    static func boulder(_ cracked: Bool, _ p: Pen) {
+    public static func boulder(_ cracked: Bool, _ p: Pen) {
         p.groundShadow(50, 88, 42, 8)
         let rock = RGB(0x9C9AA8)
         p.shade(Pen.blob([(10, 84), (8, 56), (22, 30), (48, 16), (76, 24), (92, 50), (90, 84)]), rock)
@@ -34,7 +34,7 @@ enum ObstacleArt {
         }
     }
 
-    static func asteroid(_ cracked: Bool, _ p: Pen) {
+    public static func asteroid(_ cracked: Bool, _ p: Pen) {
         p.fill(Pen.circle(50, 52, 46), RGB(0x8FD8FF, 0.18))
         let rock = RGB(0xA98E7C)
         p.shade(Pen.blob([(14, 70), (10, 44), (26, 20), (54, 12), (82, 26), (92, 54), (78, 84), (44, 90)]), rock)
@@ -48,7 +48,7 @@ enum ObstacleArt {
         }
     }
 
-    static func iceberg(_ cracked: Bool, _ p: Pen) {
+    public static func iceberg(_ cracked: Bool, _ p: Pen) {
         let ice = RGB(0xE4F6FF)
         p.shade(Pen.poly([(10, 80), (18, 50), (32, 40), (42, 14), (56, 28), (68, 20), (84, 46), (90, 80)]), ice)
         // Shadowed facets on the right.
