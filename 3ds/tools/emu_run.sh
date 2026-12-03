@@ -11,7 +11,8 @@ app="$here/../holdfast_script.3dsx"
 [ -f "$app" ] || { echo "missing $app (run: make script)" >&2; exit 2; }
 
 data="$SDMC/3ds/Holdfast"
-mkdir -p "$data/shots" "$out"
+mkdir -p "$data/shots" || exit 1
+mkdir -p "$out" || { echo "cannot create $out" >&2; exit 1; }
 rm -f "$data/errors.txt" "$data/done.txt" "$data/script.txt" "$data/shots/"*.bmp
 cp "$script" "$data/script.txt"
 
@@ -30,10 +31,10 @@ if [ $status -ne 0 ]; then echo "timed out waiting for done.txt" >&2; exit 1; fi
 if [ -f "$data/errors.txt" ]; then
     echo "script mode reported errors:" >&2; cat "$data/errors.txt" >&2; exit 1
 fi
-cp "$data/shots/"*.bmp "$out/" 2>/dev/null
-want=$(tr -s ' \t\r' '\n\n\n' < "$data/script.txt" | grep -c '^shot:')
-got=$(ls "$data/shots/"*.bmp 2>/dev/null | wc -l | tr -d ' ')
-if [ "$want" -ne "$got" ]; then
-    echo "expected $want screenshots, got $got" >&2; exit 1
-fi
+# Every distinct shot name in the script must land in <out-dir>.
+names=$(tr -s ' \t\r' '\n\n\n' < "$data/script.txt" | grep '^shot:' | sed 's/^shot://' | sort -u)
+for n in $names; do
+    cp "$data/shots/$n.bmp" "$out/" || { echo "failed to copy $n.bmp to $out" >&2; exit 1; }
+    [ -f "$out/$n.bmp" ] || { echo "$n.bmp missing from $out" >&2; exit 1; }
+done
 exit 0
