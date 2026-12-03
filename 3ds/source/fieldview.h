@@ -1,0 +1,12 @@
+// The 3DS top screen: the field (wall, board, shore, sea, mice, shots, cursor), drawn with citro2d.
+// Named fieldview.* because tex3ds generates its own field.h from gfx/field.t3s.
+#ifndef HOLDFAST_FIELDVIEW_H
+#define HOLDFAST_FIELDVIEW_H
+
+#include "session.h"
+
+void fieldview_init(void);                 // loads romfs:/gfx/field.t3x; call after romfsInit and C2D_Init
+void fieldview_draw(const Session *s);     // once per frame, with the top target already set as the scene
+void fieldview_exit(void);
+
+#endif

@@ -1,5 +1,6 @@
 // Host-side tests for the 3DS game flow (Session): driven only through session_frame.
 #include "session.h"
+#include "layout.h"
 #include "../tests/scenarios.h"
 #include <stdio.h>
 #include <string.h>
@@ -242,6 +243,15 @@ static void test_rank(void) {
     CHECK(session_rank(&S, 5) == r5 + 1, "a better run pushes the rank down");
 }
 
+static void test_layout(void) {
+    CHECK(cell_x(0) == 88 && cell_x(6) == 280, "columns");
+    CHECK(cell_y(WALL_ROW) == 0 && cell_y(0) == 22 && cell_y(4) == 150, "rows");
+    CHECK(cell_y(WATER_ROW) == FY0 + 5 * CELLPX + SHOREH - 8, "water row");
+    CHECK(depth_y(0) == 22, "depth 0");
+    CHECK(depth_y(5 << 16) == 182, "shore line");
+    CHECK(cell_x(6) + CELLPX <= 312, "board fits");
+}
+
 int test_session_run(void) {
     test_push_uses_a_move();
     test_undo_restores();
@@ -256,5 +266,6 @@ int test_session_run(void) {
     test_game_over_records_run();
     test_title_and_pause();
     test_rank();
+    test_layout();
     return failures;
 }
