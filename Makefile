@@ -30,7 +30,7 @@ holdfast.gba: holdfast.elf
 	$(GBAFIX) $@ -tHOLDFAST -cHLDF -mHF
 
 test:
-	cc -std=c99 -O2 -Isource source/game.c tests/test_game.c -o build/test_game && ./build/test_game
+	cc -std=c99 -O2 -Isource source/game.c source/texts.c tests/test_game.c -o build/test_game && ./build/test_game
 
 balance:
 	cc -std=c99 -O2 -Isource tests/balance.c -o build/balance && ./build/balance 200

@@ -5,6 +5,7 @@
 // Usage: host_run <outdir> <script tokens...>
 //   wN = wait N frames, A B U D L R = keys, S = START, E = SELECT, RT/LT = shoulder buttons,
 //   shot:NAME = save <outdir>/NAME.ppm, +B / -B = hold / release B
+// Build: cc -O1 -DHOST_CHECK -w -I source tests/host_run.c source/game.c source/assets.c source/sfx.c source/music.c source/texts.c -o build/host_run
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
