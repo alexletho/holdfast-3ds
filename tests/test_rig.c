@@ -1,6 +1,8 @@
-// Host tests for the puppet maths (3ds/source/rig.c) and animations (3ds/source/puppet.c).
+// Host tests for the puppet maths (3ds/source/rig.c), the rig tables (rigs.c, rigdata.c) and animations (puppet.c).
 #include "rig.h"
 #include "puppet.h"
+#include "rigs.h"
+#include "rigdata.h"
 #include <math.h>
 #include <stdio.h>
 
@@ -55,13 +57,83 @@ static void test_hidden(void) {
     CHECK(near(d[0].alpha, 0.5f), "opacity multiplies down the tree");
 }
 
+// A mirrored parent (sx < 0) mirrors its children: positions across its pivot, and a child's own turn shows
+// mirrored too (drawn with the opposite angle), so a mirrored cat's gun still kicks its muzzle up.
+static void test_mirror(void) {
+    Pose p; pose_rest(&p);
+    p.role[ROLE_BODY].sx = -1;
+    p.role[ROLE_HEAD].angle = 0.3f;
+    PartDraw d[3];
+    rig_solve(&RIG, &p, 0, 0, 1, 1, d);
+    CHECK(near(d[1].sx, -1) && near(d[2].sx, -1) && near(d[0].sx, -1), "the mirror carries down the tree");
+    CHECK(near(d[2].angle, -0.3f), "a mirrored child's turn is drawn mirrored");
+    // The eyes sit 1 px right of the head's pivot: mirrored and turned with the head, they land left of it.
+    float hx = 10, hy = 10, ex = hx - (cosf(0.3f) * 1 - sinf(0.3f) * -2), ey = hy + (sinf(0.3f) * 1 + cosf(0.3f) * -2);
+    CHECK(near(d[0].x, ex) && near(d[0].y, ey), "a mirrored child's position");
+}
+
+// Every cat rig the game asks for: eyes open and shut (the blink), parents listed before children, sprites that
+// exist in the parts atlas. Gun Cats carry their popgun and its muzzle star.
+static bool has_role(const Rig *r, int role) {
+    for (int i = 0; i < r->n; i++) if (r->parts[i].role == role) return true;
+    return false;
+}
+static void test_rig_tables(void) {
+    CHECK(rig_for_tile((Tile){0, K_SENTRY, 1}) == NULL, "no rig for an empty tile");
+    CHECK(rig_for_tile((Tile){3, K_SENTRY, 0}) != NULL, "the Yarn has a rig");
+    CHECK(rig_for_enemy(E_GRUNT) != NULL, "the Mouse has a rig");
+    const int kinds[2] = {K_SENTRY, K_LAUNCHER};
+    for (int k = 0; k < 2; k++)
+        for (int tier = 1; tier <= 4; tier++) {
+            const Rig *r = rig_for_tile((Tile){5, (uint8_t)kinds[k], (uint8_t)tier});
+            CHECK(r != NULL, "Tower and Gun Cats I-IV have rigs");
+            if (!r) continue;
+            CHECK(has_role(r, ROLE_EYES) && has_role(r, ROLE_EYES_SHUT), "a cat has open and shut eyes");
+            CHECK(has_role(r, ROLE_GUN) == (kinds[k] == K_LAUNCHER) && has_role(r, ROLE_MUZZLE) == (kinds[k] == K_LAUNCHER),
+                  "only Gun Cats hold a popgun");
+            CHECK(r != rig_for_tile((Tile){5, (uint8_t)kinds[1 - k], (uint8_t)tier}), "each family has its own rig");
+            bool seen[64] = {false};
+            for (int i = 0; i < r->n; i++) {
+                CHECK(r->parts[i].parent < i, "parents are listed before children");
+                CHECK(r->parts[i].sprite < PARTS_COUNT, "every sprite is in the parts atlas");
+                CHECK(r->order[i] < r->n && !seen[r->order[i]], "the draw order lists each part once");
+                if (r->order[i] < 64) seen[r->order[i]] = true;
+            }
+        }
+}
+
+// The Gun Cat's shot: the popgun kicks up and settles, a cork-pop star shows at the muzzle for 4 frames, and the
+// cat faces the side it fires.
+static void test_gun_shot(void) {
+    Pose p;
+    Tile gun = {41, K_LAUNCHER, 2};
+    puppet_tile(&p, gun, 500, &(PuppetTimes){0}, false);
+    CHECK(p.role[ROLE_MUZZLE].hidden, "no muzzle star at rest");
+    CHECK(near(p.role[ROLE_GUN].angle, 0) && p.role[ROLE_BODY].sx > 0, "at rest: the gun level, facing right");
+    PuppetTimes t = {.shot = 500, .shotDir = 1};
+    puppet_tile(&p, gun, 501, &t, false);
+    CHECK(!p.role[ROLE_MUZZLE].hidden, "the muzzle star pops at shot + 1");
+    puppet_tile(&p, gun, 503, &t, false);
+    CHECK(near(p.role[ROLE_GUN].angle, -0.5f), "the gun has kicked up by shot + 3");
+    puppet_tile(&p, gun, 505, &t, false);
+    CHECK(p.role[ROLE_MUZZLE].hidden, "and is gone by shot + 5");
+    puppet_tile(&p, gun, 500 + PUPPET_SHOT_FRAMES, &t, false);
+    CHECK(near(p.role[ROLE_GUN].angle, 0), "the gun is level again when the shot ends");
+    t.shotDir = -1;
+    puppet_tile(&p, gun, 502, &t, false);
+    CHECK(p.role[ROLE_BODY].sx < 0, "firing left, the cat faces left");
+    puppet_tile(&p, gun, 502, &t, true);
+    CHECK(p.role[ROLE_BODY].sx < 0, "also with full idle");
+}
+
 // Animations: the cat blinks now and then (eyes or shut eyes, never both), a merge pop ends at rest,
 // blink-only idle keeps everything but the eyes still.
 static void test_cat_anim(void) {
     Pose p;
+    const Tile cat3 = {77, K_SENTRY, 3}, cat4 = {5, K_SENTRY, 4}, cat1 = {5, K_SENTRY, 1};
     int shut = 0, both = 0;
     for (uint32_t f = 0; f < 600; f++) {
-        puppet_cat(&p, 3, 77, f, &(PuppetTimes){0}, false);
+        puppet_tile(&p, cat3, f, &(PuppetTimes){0}, false);
         bool open = !p.role[ROLE_EYES].hidden, closed = !p.role[ROLE_EYES_SHUT].hidden;
         shut += closed;
         both += open == closed;
@@ -72,19 +144,19 @@ static void test_cat_anim(void) {
     CHECK(shut > 5 && shut < 120, "blinks a few times in 10 s");
 
     int moved = 0;
-    for (uint32_t f = 0; f < 300; f++) { puppet_cat(&p, 3, 77, f, &(PuppetTimes){0}, true); moved += !near(p.role[ROLE_TAIL].angle, 0); }
+    for (uint32_t f = 0; f < 300; f++) { puppet_tile(&p, cat3, f, &(PuppetTimes){0}, true); moved += !near(p.role[ROLE_TAIL].angle, 0); }
     CHECK(moved > 200, "full idle: the tail sways");
 
     PuppetTimes t = {.pop = 1000};
-    puppet_cat(&p, 4, 5, 1002, &t, false);
+    puppet_tile(&p, cat4, 1002, &t, false);
     CHECK(p.role[ROLE_STAR4].hidden, "stars wait during the pop");
-    puppet_cat(&p, 4, 5, 1000 + PUPPET_POP_FRAMES, &t, false);
+    puppet_tile(&p, cat4, 1000 + PUPPET_POP_FRAMES, &t, false);
     CHECK(!p.role[ROLE_STAR4].hidden && near(p.role[ROLE_BODY].sx, 1) && near(p.role[ROLE_STAR4].sx, 1), "the pop ends at rest");
 
     t = (PuppetTimes){.shot = 500};
-    puppet_cat(&p, 1, 5, 504, &t, false);
+    puppet_tile(&p, cat1, 504, &t, false);
     CHECK(p.role[ROLE_PAW_R].angle < -1.0f, "the paw is up early in a swipe");
-    puppet_cat(&p, 1, 5, 500 + PUPPET_SWIPE_FRAMES, &t, false);
+    puppet_tile(&p, cat1, 500 + PUPPET_SHOT_FRAMES, &t, false);
     CHECK(near(p.role[ROLE_PAW_R].angle, 0), "and back down when it ends");
 }
 
@@ -107,7 +179,10 @@ int test_rig_run(void) {
     test_rest();
     test_turn_and_scale();
     test_hidden();
+    test_mirror();
+    test_rig_tables();
     test_cat_anim();
+    test_gun_shot();
     test_mouse_anim();
     return failures;
 }

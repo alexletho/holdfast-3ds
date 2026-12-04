@@ -32,14 +32,14 @@ func writePNG(_ img: Img, to url: URL) {
 }
 
 /// Writes one sheet's PNGs (sorted by name, so the output is reproducible) and its tex3ds list.
-func writeSheet(_ name: String, _ images: [(String, Img)]) {
+func writeSheet(_ name: String, _ images: [(String, Img)], options: String = "") {
     let dir = outDir.appendingPathComponent(name)
     try? fm.removeItem(at: dir)
     try! fm.createDirectory(at: dir, withIntermediateDirectories: true)
     let sorted = images.sorted { $0.0 < $1.0 }
     precondition(Set(sorted.map { $0.0 }).count == sorted.count, "duplicate image name in \(name)")
     for (n, img) in sorted { writePNG(img, to: dir.appendingPathComponent("\(n).png")) }
-    let list = "--atlas -f rgba8888 -z auto\n" + sorted.map { "\(name)/\($0.0).png\n" }.joined()
+    let list = "--atlas -f rgba8888 -z auto\(options)\n" + sorted.map { "\(name)/\($0.0).png\n" }.joined()
     try! list.write(to: outDir.appendingPathComponent("\(name).t3s"), atomically: true, encoding: .utf8)
     print("\(name): \(sorted.count) images")
 }
@@ -89,16 +89,19 @@ writeSheet("ui", [
     ("ui_guide", render(size: icon, inset: 0.95, smooth: true) { CatArt.guide(talking: false, $0) }),
 ])
 
-// Milestone 2 art sample: puppets in parts (Rig.swift, SampleArt.swift). The parts atlas, and the rig tables in
-// 3ds/source/rigdata.c and rigdata.h. ART3DS_PREVIEW=<file.png> also writes a sheet of the whole characters.
-let rigs = sampleRigs()
+// Milestone 2 puppets: characters in parts (Rig.swift; Cats.swift, Mice.swift, Tiles.swift). The parts atlas, and the
+// rig tables in 3ds/source/rigdata.c and rigdata.h. ART3DS_PREVIEW=<file.png> also writes a sheet of the whole characters.
+let rigs = catKinds.flatMap { k in (1...4).map { catRig(k, $0) } } + [mouseRig(), yarnRig()]
 let rendered = rigs.map { ($0, renderRig($0)) }
-writeSheet("parts", rendered.flatMap { rig, parts in parts.map { ("\(rig.name)_\($0.spec.name)", $0.image) } })
-let rigFiles = rigC(rendered, atlas: "parts")
+let partImages = rendered.flatMap { rig, parts in parts.map { (atlasName(rig, $0.spec), $0.image) } }
+// A transparent border between the atlas's images: a turned part's edge, linearly filtered, otherwise picks up a
+// neighbour's pixels (thin lines beside the puppets). tex3ds 2.3 takes only the long form of the option.
+writeSheet("parts", partImages, options: " --border=transparent")
+let rigFiles = rigC(rendered, atlasOrder: partImages.map { $0.0 }.sorted())   // writeSheet lists them sorted by name
 let srcDir = outDir.deletingLastPathComponent().appendingPathComponent("source")
 try! rigFiles.c.write(to: srcDir.appendingPathComponent("rigdata.c"), atomically: true, encoding: .utf8)
 try! rigFiles.h.write(to: srcDir.appendingPathComponent("rigdata.h"), atomically: true, encoding: .utf8)
 print("rigs: \(rigs.count) (\(rendered.reduce(0) { $0 + $1.1.count }) parts)")
 if let preview = ProcessInfo.processInfo.environment["ART3DS_PREVIEW"] {
-    writePNG(previewSheet(rigs, perRow: 3), to: URL(fileURLWithPath: preview))
+    writePNG(previewSheet(rigs, perRow: 4), to: URL(fileURLWithPath: preview))
 }

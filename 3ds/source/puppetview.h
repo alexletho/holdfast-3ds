@@ -4,10 +4,9 @@
 
 #include "rig.h"
 
-void puppetview_init(void);   // after romfsInit and C2D_Init
+void puppetview_init(void);   // after romfsInit and C2D_Init; stops (svcBreak) if the atlas and rigdata.c disagree
 void puppetview_exit(void);
 // The rig posed as p, its origin (the cell's top-left) at (ox, oy), scaled by (sx, sy) around it, faded by alpha.
 void puppet_draw(const Rig *r, const Pose *p, float ox, float oy, float sx, float sy, float alpha);
-const Rig *puppet_tower_rig(int tier);   // tier 1..4
 
 #endif

@@ -18,10 +18,11 @@ static void blink(Pose *p, uint32_t seed, uint32_t frame) {
     p->role[ROLE_EYES_SHUT].hidden = !shut;
 }
 
-void puppet_cat(Pose *p, int tier, uint32_t seed, uint32_t frame, const PuppetTimes *t, bool fullIdle) {
+// A cat at rest: it blinks; with full idle it breathes, sways its tail, twitches an ear and its glow pulses.
+static void cat_idle(Pose *p, uint32_t seed, uint32_t frame, bool fullIdle) {
     pose_rest(p);
     blink(p, seed, frame);
-    (void)tier;
+    p->role[ROLE_MUZZLE].hidden = true;
     if (fullIdle) {
         float b = wave(frame, seed, 160);
         p->role[ROLE_BODY].sy = 1 + 0.03f * b;
@@ -34,39 +35,80 @@ void puppet_cat(Pose *p, int tier, uint32_t seed, uint32_t frame, const PuppetTi
         if (k < 10) p->role[(hash(seed + frame / period) & 1) ? ROLE_EAR_L : ROLE_EAR_R].angle =
             ((hash(seed + frame / period) & 1) ? -0.35f : 0.35f) * sinf((float)k / 10 * 3.14159f);
     }
-    if (t->shot && frame >= t->shot && frame - t->shot < PUPPET_SWIPE_FRAMES) {
-        float f = (float)(frame - t->shot), up;
-        if (f < 4) up = ease_out_cubic(f / 4);
-        else if (f < 6) up = 1;
-        else up = 1 - ease_in_out((f - 6) / (PUPPET_SWIPE_FRAMES - 6));
-        p->role[ROLE_PAW_R].angle = -2.3f * up;
-        p->role[ROLE_BODY].angle = 0.08f * up;
-        p->role[ROLE_HEAD].angle += -0.06f * up;
-        p->role[ROLE_BODY].sy *= 1 - 0.04f * up;
-    }
-    if (t->pop && frame >= t->pop && frame - t->pop < PUPPET_POP_FRAMES) {
-        float f = (float)(frame - t->pop);
-        float u = clamp01(f / 20), s = 0.2f + 0.8f * ease_out_back(u), wob = 0.16f * sinf(TAU * u) * (1 - u);
-        p->role[ROLE_BODY].sx *= s * (1 - wob);
-        p->role[ROLE_BODY].sy *= s * (1 + wob);
-        float c = 0.6f + 0.4f * ease_out_back(clamp01(f / 14));
-        p->role[ROLE_CARD].sx = p->role[ROLE_CARD].sy = c;
-        p->role[ROLE_GLOW].alpha *= clamp01(f / 20);
-        for (int i = 0; i < 4; i++) {
-            float start = 16 + 5 * (float)i;
-            PartPose *st = &p->role[ROLE_STAR1 + i];
-            if (f < start) { st->hidden = true; continue; }
-            float k = 0.2f + 0.8f * ease_out_back(clamp01((f - start) / 8));
-            st->sx = st->sy = k;
-        }
+}
+
+// The Tower Cat's paw swipe.
+static void tower_shot(Pose *p, uint32_t frame, const PuppetTimes *t) {
+    if (!t->shot || frame < t->shot || frame - t->shot >= PUPPET_SHOT_FRAMES) return;
+    float f = (float)(frame - t->shot), up;
+    if (f < 4) up = ease_out_cubic(f / 4);
+    else if (f < 6) up = 1;
+    else up = 1 - ease_in_out((f - 6) / (PUPPET_SHOT_FRAMES - 6));
+    p->role[ROLE_PAW_R].angle = -2.3f * up;
+    p->role[ROLE_BODY].angle = 0.08f * up;
+    p->role[ROLE_HEAD].angle += -0.06f * up;
+    p->role[ROLE_BODY].sy *= 1 - 0.04f * up;
+}
+
+// The Gun Cat faces the side it last fired (the whole cat mirrored). A shot kicks the popgun up around its grip
+// (out in 3 frames, back in 9) and pops a cork star at the muzzle for 4 frames.
+static void gun_shot(Pose *p, uint32_t frame, const PuppetTimes *t) {
+    if (t->shotDir < 0) p->role[ROLE_BODY].sx = -p->role[ROLE_BODY].sx;
+    if (!t->shot || frame < t->shot || frame - t->shot >= PUPPET_SHOT_FRAMES) return;
+    uint32_t k = frame - t->shot;
+    float f = (float)k, kick;
+    if (f < 3) kick = ease_out_cubic(f / 3);
+    else if (f < 12) kick = 1 - ease_in_out((f - 3) / 9);
+    else kick = 0;
+    p->role[ROLE_GUN].angle = -0.5f * kick;
+    p->role[ROLE_BODY].sy *= 1 - 0.03f * kick;
+    if (k >= 1 && k < 5) {
+        static const float POP[4] = {0.7f, 1.15f, 1.0f, 0.8f};
+        PartPose *m = &p->role[ROLE_MUZZLE];
+        m->hidden = false;
+        m->sx = m->sy = POP[k - 1];
+        m->alpha = k == 4 ? 0.6f : 1;
     }
 }
 
-void puppet_yarn(Pose *p, uint32_t seed, uint32_t frame, bool fullIdle) {
+// The merge pop: the cat springs up from small with a wobble on a growing card, then its level stars pop in.
+static void cat_pop(Pose *p, uint32_t frame, const PuppetTimes *t) {
+    if (!t->pop || frame < t->pop || frame - t->pop >= PUPPET_POP_FRAMES) return;
+    float f = (float)(frame - t->pop);
+    float u = clamp01(f / 20), s = 0.2f + 0.8f * ease_out_back(u), wob = 0.16f * sinf(TAU * u) * (1 - u);
+    p->role[ROLE_BODY].sx *= s * (1 - wob);
+    p->role[ROLE_BODY].sy *= s * (1 + wob);
+    float c = 0.6f + 0.4f * ease_out_back(clamp01(f / 14));
+    p->role[ROLE_CARD].sx = p->role[ROLE_CARD].sy = c;
+    p->role[ROLE_GLOW].alpha *= clamp01(f / 20);
+    for (int i = 0; i < 4; i++) {
+        float start = 16 + 5 * (float)i;
+        PartPose *st = &p->role[ROLE_STAR1 + i];
+        if (f < start) { st->hidden = true; continue; }
+        float k = 0.2f + 0.8f * ease_out_back(clamp01((f - start) / 8));
+        st->sx = st->sy = k;
+    }
+}
+
+static void yarn(Pose *p, uint32_t seed, uint32_t frame, bool fullIdle) {
     pose_rest(p);
     if (!fullIdle) return;
     p->role[ROLE_BALL].angle = 0.05f * wave(frame, seed, 200);
     p->role[ROLE_THREAD].angle = 0.18f * wave(frame, seed * 3, 110);
+}
+
+void puppet_tile(Pose *p, Tile t, uint32_t frame, const PuppetTimes *pt, bool fullIdle) {
+    static const PuppetTimes none = {0};
+    if (!pt) pt = &none;
+    if (t.tier == 0) {
+        if (t.kind == K_SENTRY) yarn(p, t.id, frame, fullIdle);
+        else pose_rest(p);
+        return;
+    }
+    cat_idle(p, t.id, frame, fullIdle);
+    if (t.kind == K_SENTRY) tower_shot(p, frame, pt);
+    else if (t.kind == K_LAUNCHER) gun_shot(p, frame, pt);
+    cat_pop(p, frame, pt);
 }
 
 void puppet_mouse(Pose *p, int type, uint32_t seed, uint32_t frame, int flash) {

@@ -1,7 +1,7 @@
 // The field on the 3DS top screen. Reads the Session, never changes it. The board is the one s->anim shows (each
 // move's events played in order, boardanim.c); the state kept here only animates it: the ring of shot sprites
-// (CE_SHOT events), each tile's landing squash and each Tower Cat's swipe.
-// Sprites are 2x art drawn at scale 0.5. The Tower Cat, its Yarn and the Mouse are puppets (milestone 2 sample).
+// (CE_SHOT events), each tile's landing squash and each cat's last shot (and the side it fired).
+// Sprites are 2x art drawn at scale 0.5. Pieces with a rig (rigs.h) are puppets; the rest are field-sheet sprites.
 #include "fieldview.h"
 #include <3ds.h>
 #include <citro2d.h>
@@ -11,7 +11,7 @@
 #include "layout.h"
 #include "puppet.h"
 #include "puppetview.h"
-#include "rigdata.h"
+#include "rigs.h"
 
 #define SCALE 0.5f
 #define Z 0.5f
@@ -189,15 +189,16 @@ static void draw_shots(void) {
 
 // ---- Tile motion -----------------------------------------------------------------------------------------
 // The board shown is s->anim's (boardanim.c plays each move's events in order, as on the GBA); tiles in flight
-// are its movers. Kept here only to animate: when each tile last landed (an 8-frame squash) and when each Tower
-// Cat last swiped (by cell: the board doesn't move at night).
+// are its movers. Kept here only to animate: when each tile last landed (an 8-frame squash), and when each cat
+// last fired and to which side (by cell: the board doesn't move at night; a Gun Cat faces that side all night).
 #define LAND_FRAMES 8
 #define POP_FRAMES 16   // the pop of pieces that are not puppets yet
 #define MAX_LANDS BA_MOVERS   // a whole board can land in one phase (the Earthquake)
 typedef struct { uint16_t id; uint32_t frame; } Land;
 static Land lands[MAX_LANDS];
 static int nextLand;
-static uint32_t swipe[BH][BW];
+static uint32_t shotAt[BH][BW];
+static int8_t shotDir[BH][BW];   // -1 left, 1 right, 0 not fired tonight
 static uint32_t lastDrawn;
 
 // Movers that have landed on the board this phase: note when, once each.
@@ -225,19 +226,15 @@ static void land_squash(uint16_t id, uint32_t now, float *sx, float *sy) {
 }
 
 // One tile with its top-left at (x, y), squashed by (sx, sy) around its bottom centre, faded by alpha.
-// pt: when its merge pop and swipe started (frame numbers, 0 = none).
+// pt: when its merge pop and shot started (frame numbers, 0 = none) and the side it faces.
 static void draw_tile(const Session *s, Tile t, PuppetTimes pt, float x, float y, float sx, float sy, float alpha) {
     uint32_t now = s->frameCount;
     if (!t.id) return;
-    if (t.kind == K_SENTRY) {
+    const Rig *rig = rig_for_tile(t);
+    if (rig) {
         Pose p;
-        if (t.tier == 0) {
-            puppet_yarn(&p, t.id, now, s->idleFull);
-            puppet_draw(&RIG_YARN, &p, x + CELLPX / 2 * (1 - sx), y + CELLPX * (1 - sy), sx, sy, alpha);
-        } else {
-            puppet_cat(&p, t.tier, t.id, now, &pt, s->idleFull);
-            puppet_draw(puppet_tower_rig(t.tier), &p, x + CELLPX / 2 * (1 - sx), y + CELLPX * (1 - sy), sx, sy, alpha);
-        }
+        puppet_tile(&p, t, now, &pt, s->idleFull);
+        puppet_draw(rig, &p, x + CELLPX / 2 * (1 - sx), y + CELLPX * (1 - sy), sx, sy, alpha);
         return;
     }
     int idx = tile_sprite(t);
@@ -251,14 +248,14 @@ static void draw_tile(const Session *s, Tile t, PuppetTimes pt, float x, float y
     C2D_DrawImageAt(C2D_SpriteSheetGetImage(sheet, (size_t)idx), x + CELLPX / 2 * (1 - sx), y + CELLPX * (1 - sy), Z,
                     alpha < 1 ? &tint : NULL, SCALE * sx, SCALE * sy);
 }
-static PuppetTimes times_of(const Session *s, uint16_t id, uint32_t shot) {
-    return (PuppetTimes){boardanim_pop_frame(&s->anim, id), shot};
+static PuppetTimes times_of(const Session *s, uint16_t id, uint32_t shot, int8_t dir) {
+    return (PuppetTimes){.pop = boardanim_pop_frame(&s->anim, id), .shot = shot, .shotDir = dir};
 }
 // A tile resting in a cell of the shown board (or the iceberg lane), with its landing squash.
-static void draw_cell_tile(const Session *s, Tile t, int c, int r, uint32_t shot) {
+static void draw_cell_tile(const Session *s, Tile t, int c, int r, uint32_t shot, int8_t dir) {
     float sx, sy;
     land_squash(t.id, s->frameCount, &sx, &sy);
-    draw_tile(s, t, times_of(s, t.id, shot), (float)cell_x(c), (float)cell_y(r), sx, sy, 1);
+    draw_tile(s, t, times_of(s, t.id, shot, dir), (float)cell_x(c), (float)cell_y(r), sx, sy, 1);
 }
 // Tiles in flight, on the GBA's curves (boardanim_mover_pos).
 static void draw_movers(const Session *s) {
@@ -267,7 +264,7 @@ static void draw_movers(const Session *s) {
     for (int i = 0; i < a->nMovers; i++) {
         int x, y;
         if (!boardanim_mover_pos(&a->movers[i], a->phaseT, &x, &y)) continue;
-        draw_tile(s, a->movers[i].tile, times_of(s, a->movers[i].tile.id, 0), (float)x, (float)y, 1, 1, 1);
+        draw_tile(s, a->movers[i].tile, times_of(s, a->movers[i].tile.id, 0, 0), (float)x, (float)y, 1, 1, 1);
     }
 }
 static Tile shown_at(const BoardAnim *a, int x, int y) {
@@ -280,9 +277,11 @@ static void add_shots(const Session *s) {
     for (int i = 0; i < s->nFrameEvents; i++) {
         const CEvent *c = &s->frameEvents[i];
         if (c->type != CE_SHOT || c->x < 0 || c->x >= BW || c->y < 0 || c->y >= BH || c->value < 0 || c->value >= BW) continue;
-        if (c->kind == K_SENTRY) {   // the Tower Cat swipes (not again until most of the last swipe is done)
-            uint32_t *w = &swipe[c->y][c->x];
-            if (!*w || s->frameCount - *w > 10) *w = s->frameCount;
+        // The cat fires (not again until most of the last shot is done), facing its target's lane.
+        uint32_t *w = &shotAt[c->y][c->x];
+        if (!*w || s->frameCount - *w > 10) {
+            *w = s->frameCount;
+            shotDir[c->y][c->x] = c->value < c->x ? -1 : 1;
         }
         for (int k = 0; k < MAX_SHOTS; k++) {
             if (shots[k].kind != 0xFF) continue;
@@ -302,8 +301,9 @@ void fieldview_draw(const Session *s) {
     const int shoreY = FY0 + BH * CELLPX;
     const int boardR = cell_x(BW);
     const uint32_t now = s->frameCount;
-    // Coming back from another screen (or a new run): forget old landings and swipes.
-    if (now != lastDrawn + 1) { memset(lands, 0, sizeof lands); memset(swipe, 0, sizeof swipe); }
+    // Coming back from another screen (or a new run): forget old landings and shots.
+    if (now != lastDrawn + 1) { memset(lands, 0, sizeof lands); memset(shotAt, 0, sizeof shotAt); }
+    if (now != lastDrawn + 1 || g->phase != PH_NIGHT) memset(shotDir, 0, sizeof shotDir);   // by day every cat faces right
     lastDrawn = now;
     note_landings(a);
     add_shots(s);
@@ -326,16 +326,16 @@ void fieldview_draw(const Session *s) {
         for (int c = 0; c < BW; c++) {
             Tile t = a->board[r][c];
             if (!t.id || (held && c == s->cx && r == s->cy)) continue;
-            uint32_t w = swipe[r][c];
-            draw_cell_tile(s, t, c, r, w && now >= w && now - w < PUPPET_SWIPE_FRAMES ? w : 0);
+            uint32_t w = shotAt[r][c];
+            draw_cell_tile(s, t, c, r, w && now >= w && now - w < PUPPET_SHOT_FRAMES ? w : 0, shotDir[r][c]);
         }
     // 4. wall slots; windows and doors show the waiting tile through the top of the strip
     for (int c = 0; c < BW; c++) {
         int w = g->wall[c] <= W_DOOR ? g->wall[c] : W_WALL;
         Tile n = a->next[c];
-        if (w != W_WALL && n.kind == K_SENTRY && n.id) {
+        if (w != W_WALL && rig_for_tile(n)) {
             const float k = (float)WALLH / CELLPX;   // a puppet peeks through whole, a little smaller
-            draw_tile(s, n, times_of(s, n.id, 0), (float)cell_x(c) + CELLPX / 2 * (1 - k), (float)cell_y(WALL_ROW), k, k, 1);
+            draw_tile(s, n, times_of(s, n.id, 0, 0), (float)cell_x(c) + CELLPX / 2 * (1 - k), (float)cell_y(WALL_ROW), k, k, 1);
         } else if (w != W_WALL) {
             int idx = tile_sprite(n);
             if (idx >= 0) sprite_top(idx, (float)cell_x(c), (float)cell_y(WALL_ROW), 2 * WALLH);
@@ -348,7 +348,7 @@ void fieldview_draw(const Session *s) {
     for (int c = 0; c < BW; c++) {
         Tile t = a->water[c];
         if (!t.id || (held && c == s->cx && s->cy == WATER_ROW)) continue;
-        draw_cell_tile(s, t, c, WATER_ROW, 0);
+        draw_cell_tile(s, t, c, WATER_ROW, 0, 0);
     }
     // 7b. tiles in flight, over the wall and the shore
     draw_movers(s);
@@ -360,7 +360,7 @@ void fieldview_draw(const Session *s) {
     // 11. the held tile, lifted 4 px
     if (held) {
         Tile t = shown_at(a, s->cx, s->cy);
-        draw_tile(s, t, times_of(s, t.id, 0), (float)cell_x(s->cx), (float)(cell_y(s->cy) - 4), 1, 1, 1);
+        draw_tile(s, t, times_of(s, t.id, 0, 0), (float)cell_x(s->cx), (float)(cell_y(s->cy) - 4), 1, 1, 1);
     }
     // 12. B-hold range view (by day only: `inspecting` can outlive the day; not while a move plays, as on the GBA)
     if (s->inspecting && g->phase == PH_DAY && !s->grabbed && !a->animating) {
@@ -379,10 +379,11 @@ void fieldview_draw(const Session *s) {
         for (int i = 0; i < g->nEnemies; i++) {
             const Enemy *e = &g->enemies[i];
             int type = e->type < E_COUNT ? e->type : E_GRUNT;
-            if (type == E_GRUNT) {   // the Mouse puppet: scurries, flashes white when hit
+            const Rig *rig = rig_for_enemy(type);
+            if (rig) {   // a puppet: scurries, flashes white when hit
                 Pose p;
                 puppet_mouse(&p, type, e->id, now, e->flash);
-                puppet_draw(&RIG_MOUSE, &p, (float)(cell_x(e->col) + CELLPX / 2) - 20, (float)depth_y(e->y) - 20, 1, 1, 1);
+                puppet_draw(rig, &p, (float)(cell_x(e->col) + CELLPX / 2) - 20, (float)depth_y(e->y) - 20, 1, 1, 1);
                 continue;
             }
             if (e->flash && (s->frameCount & 2)) continue;
@@ -395,8 +396,9 @@ void fieldview_draw(const Session *s) {
 }
 
 // ---- The milestone 2 art sample (SELECT on the title) -----------------------------------------------------
-// Top row: the Tower Cat I-IV at twice game size, each swiping in turn. Below: the Yarn and two Mice at twice
-// game size, then everything at game size. A replays the merge pop; R adds 240 mice walking up the screen.
+// Two rows at twice game size: the Tower Cat I-IV swiping in turn, the Gun Cat I-IV firing in turn (each round to
+// the other side). Below: the Yarn and two Mice at twice game size, then the cats at game size. Right of the big
+// rows: the Yarn and a Mouse at game size. A replays the merge pop; R adds 240 mice walking up the screen.
 void fieldview_draw_sample(const Session *s) {
     const uint32_t now = s->frameCount;
     for (int r = 0; r < 8; r++)
@@ -404,30 +406,34 @@ void fieldview_draw_sample(const Session *s) {
     Pose p;
     for (int i = 0; i < 4; i++) {
         uint32_t k = (now + (uint32_t)i * 30) % 120;
-        PuppetTimes t = {s->samplePop, k < PUPPET_SWIPE_FRAMES && now > k ? now - k : 0};
-        puppet_cat(&p, i + 1, 101 + (uint32_t)i * 17, now, &t, s->idleFull);
-        puppet_draw(puppet_tower_rig(i + 1), &p, 24.0f + 92 * i, 10, 2, 2, 1);
-        PuppetTimes small = {s->samplePop, t.shot};
-        puppet_cat(&p, i + 1, 101 + (uint32_t)i * 17, now, &small, s->idleFull);
-        puppet_draw(puppet_tower_rig(i + 1), &p, 282.0f + 36 * (i % 2), 118.0f + 36 * (i / 2), 1, 1, 1);
+        uint32_t shot = k < PUPPET_SHOT_FRAMES && now > k ? now - k : 0;
+        int8_t dir = (((now + (uint32_t)i * 30) / 120) & 1) ? -1 : 1;
+        Tile tower = {(uint16_t)(101 + i * 17), K_SENTRY, (uint8_t)(i + 1)}, gun = {(uint16_t)(203 + i * 13), K_LAUNCHER, (uint8_t)(i + 1)};
+        PuppetTimes tt = {.pop = s->samplePop, .shot = shot}, gt = {.pop = s->samplePop, .shot = shot, .shotDir = dir};
+        puppet_tile(&p, tower, now, &tt, s->idleFull);
+        puppet_draw(rig_for_tile(tower), &p, 24.0f + 86 * i, 6, 2, 2, 1);
+        puppet_draw(rig_for_tile(tower), &p, 250.0f + 36 * i, 156, 1, 1, 1);
+        puppet_tile(&p, gun, now, &gt, s->idleFull);
+        puppet_draw(rig_for_tile(gun), &p, 24.0f + 86 * i, 80, 2, 2, 1);
+        puppet_draw(rig_for_tile(gun), &p, 250.0f + 36 * i, 196, 1, 1, 1);
     }
-    puppet_yarn(&p, 7, now, s->idleFull);
-    puppet_draw(&RIG_YARN, &p, 24, 120, 2, 2, 1);
-    puppet_yarn(&p, 7, now, s->idleFull);
-    puppet_draw(&RIG_YARN, &p, 354, 118, 1, 1, 1);
+    Tile yarn = {7, K_SENTRY, 0};
+    puppet_tile(&p, yarn, now, NULL, s->idleFull);
+    puppet_draw(rig_for_tile(yarn), &p, 18, 162, 2, 2, 1);
+    puppet_draw(rig_for_tile(yarn), &p, 362, 14, 1, 1, 1);
     for (int i = 0; i < 2; i++) {
         int flash = i == 1 && now % 90 < 8 ? 4 : 0;   // the second one is hit now and then
         puppet_mouse(&p, E_GRUNT, 3 + (uint32_t)i * 11, now, flash);
-        puppet_draw(&RIG_MOUSE, &p, 112.0f + 80 * i, 112, 2, 2, 1);
+        puppet_draw(rig_for_enemy(E_GRUNT), &p, 86.0f + 74 * i, 156, 2, 2, 1);
     }
     puppet_mouse(&p, E_GRUNT, 5, now, 0);
-    puppet_draw(&RIG_MOUSE, &p, 352, 150, 1, 1, 1);
+    puppet_draw(rig_for_enemy(E_GRUNT), &p, 360, 84, 1, 1, 1);
     if (s->sampleCrowd) {   // 240 mice, 12 lanes of 20, walking up and round again
         for (int i = 0; i < MAX_ENEMIES; i++) {
             int col = i % 12, row = i / 12;
             float y = 250 - (float)((now * 2 + (uint32_t)row * 28 + (uint32_t)col * 9) % 300);
             puppet_mouse(&p, i % 3 == 0 ? E_RUNNER : E_GRUNT, (uint32_t)i, now, 0);
-            puppet_draw(&RIG_MOUSE, &p, (float)(col * 33 - 2), y, 1, 1, 1);
+            puppet_draw(rig_for_enemy(E_GRUNT), &p, (float)(col * 33 - 2), y, 1, 1, 1);
         }
     }
 }

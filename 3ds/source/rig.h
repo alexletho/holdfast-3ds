@@ -11,6 +11,7 @@ enum {
     ROLE_NONE, ROLE_GLOW, ROLE_CARD, ROLE_STAR1, ROLE_STAR2, ROLE_STAR3, ROLE_STAR4,
     ROLE_BODY, ROLE_HEAD, ROLE_EYES, ROLE_EYES_SHUT, ROLE_EAR_L, ROLE_EAR_R, ROLE_TAIL, ROLE_PAW_L, ROLE_PAW_R,
     ROLE_SCARF, ROLE_HAT, ROLE_LEG_FL, ROLE_LEG_FR, ROLE_LEG_BL, ROLE_LEG_BR, ROLE_SHADOW, ROLE_THREAD, ROLE_BALL,
+    ROLE_GUN, ROLE_MUZZLE,
     ROLE_COUNT
 };
 
@@ -28,6 +29,7 @@ typedef struct { const RigPart *parts; const uint8_t *order; uint8_t n; } Rig;
 
 // How one role is moved from rest, in its parent's frame: a shift in px, a turn in radians (clockwise on screen,
 // as y points down), a scale, an opacity. Hidden parts are not drawn (their children still are).
+// A negative scale mirrors the part and everything on it (a Gun Cat facing left: BODY sx = -1).
 typedef struct { float dx, dy, angle, sx, sy, alpha; bool hidden; } PartPose;
 typedef struct { PartPose role[ROLE_COUNT]; float flash; } Pose;   // flash: 0..1 toward white, the whole puppet
 

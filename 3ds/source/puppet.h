@@ -1,19 +1,21 @@
-// What each puppet does, frame by frame: idle, a Tower Cat's swipe and its merge pop, a mouse's scurry.
+// What each puppet does, frame by frame: idle, each cat family's shot, the merge pop, a mouse's scurry.
 // Platform-free (host-tested). Every puppet gets its own random-looking timing from a seed (its tile or mouse id).
 #ifndef HOLDFAST_PUPPET_H
 #define HOLDFAST_PUPPET_H
 
+#include "game.h"
 #include "rig.h"
 
-#define PUPPET_POP_FRAMES 40     // a merge pop, stars included
-#define PUPPET_SWIPE_FRAMES 18   // a Tower Cat's paw swipe
+#define PUPPET_POP_FRAMES 40    // a merge pop, stars included
+#define PUPPET_SHOT_FRAMES 18   // a cat's shot: the Tower Cat's paw swipe, the Gun Cat's kick
 
-// When this puppet's actions started (frame numbers); 0 = not playing.
-typedef struct { uint32_t pop, shot; } PuppetTimes;
+// When this puppet's actions started (frame numbers); 0 = not playing. shotDir: the side a Gun Cat faces, the
+// side it last fired (-1 left, 1 or 0 right); lookY: where its eyes glance (-1 up, 1 down, 0 ahead).
+typedef struct { uint32_t pop, shot, open, flinch, cheer; int8_t shotDir, lookY; } PuppetTimes;
 
-// fullIdle: breathing, tail, ears and a glow pulse; otherwise the cats only blink.
-void puppet_cat(Pose *p, int tier, uint32_t seed, uint32_t frame, const PuppetTimes *t, bool fullIdle);
-void puppet_yarn(Pose *p, uint32_t seed, uint32_t frame, bool fullIdle);
+// Any board piece (rig_for_tile's rig). Its id seeds the blinks and idle. fullIdle: breathing, tails, ears and a
+// glow pulse; otherwise the cats only blink.
+void puppet_tile(Pose *p, Tile t, uint32_t frame, const PuppetTimes *pt, bool fullIdle);
 // type: E_GRUNT, E_RUNNER, E_BRUTE (walk speed); flash: the rules' hit flash (frames left)
 void puppet_mouse(Pose *p, int type, uint32_t seed, uint32_t frame, int flash);
 

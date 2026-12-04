@@ -31,7 +31,8 @@ int rig_solve(const Rig *r, const Pose *p, float ox, float oy, float sx, float s
         w->c = parent.c * la + parent.d * lc; w->d = parent.c * lb + parent.d * ld;
         w->tx = parent.a * lx + parent.b * ly + parent.tx;
         w->ty = parent.c * lx + parent.d * ly + parent.ty;
-        w->angle = parent.angle + pp->angle;
+        // Under a mirrored parent a turn shows the other way round: mirror * turn(a) = turn(-a) * mirror.
+        w->angle = parent.angle + ((parent.sx < 0) != (parent.sy < 0) ? -pp->angle : pp->angle);
         w->sx = parent.sx * pp->sx; w->sy = parent.sy * pp->sy;
         w->alpha = parent.alpha * pp->alpha;
         tmp[i] = (PartDraw){rp->sprite, w->a * rp->cx + w->b * rp->cy + w->tx, w->c * rp->cx + w->d * rp->cy + w->ty,
