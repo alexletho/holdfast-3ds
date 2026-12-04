@@ -132,13 +132,16 @@ private func catBody(_ f: CatFamily, _ tier: Int) -> [PartSpec] {
     })
     parts.append(catPart("eyes", "EYES", "head", (50, 45)) { p in
         for x in [41.5, 58.5] as [CGFloat] {
-            if f.sleepy {   // half shut: the lower half of the eye under a heavy lid
-                p.ctx.saveGState(); p.ctx.clip(to: CGRect(x: 0, y: 45, width: 100, height: 30))
-                p.fill(Pen.ellipse(x, 45, 5.4, 6.6), .ink)
+            if f.sleepy {   // big round eyes under a soft domed lid, a large shine
+                let lidY: (CGFloat) -> CGFloat = { _ in 40.4 }   // level: tilted either way reads sad or cross
+                p.fill(Pen.ellipse(x, 45.5, 5.8, 6.8), .ink)
+                p.fill(Pen.circle(x - 1.9, 45.4, 2.7), .white)
+                p.fill(Pen.circle(x + 1.8, 49.2, 1.2), .white)
+                p.ctx.saveGState(); p.ctx.addPath(Pen.ellipse(x, 45.5, 5.8, 6.8)); p.ctx.clip()
+                p.fill(Pen.poly([(x - 8, lidY(x - 8)), (x + 8, lidY(x + 8)), (x + 8, 30), (x - 8, 30)]), f.fur)
                 p.ctx.restoreGState()
-                p.fill(Pen.circle(x - 1.5, 47.8, 1.5), .white)
-                let lid = CGMutablePath(); lid.move(to: CGPoint(x: x - 6, y: 44.5)); lid.addQuadCurve(to: CGPoint(x: x + 6, y: 44.5), control: CGPoint(x: x, y: 46.5))
-                p.stroke(lid, width: 2.6)
+                let lid = CGMutablePath(); lid.move(to: CGPoint(x: x - 6, y: lidY(x - 6))); lid.addQuadCurve(to: CGPoint(x: x + 6, y: lidY(x + 6)), control: CGPoint(x: x, y: 38.6))
+                p.stroke(lid, width: 1.8)
                 continue
             }
             p.fill(Pen.ellipse(x, 45, 5.4, 6.6), .ink)
@@ -527,17 +530,19 @@ private func bergHalfWidth(_ tier: Int) -> CGFloat { [27, 32, 37, 42][tier - 1] 
 private func berg(_ tier: Int, _ p: Pen) {
     let hw = bergHalfWidth(tier), tint = bergTint[tier - 1]
     let l = 50 - hw, r = 50 + hw
+    let t = tier - 1
+    let top = CGFloat([55, 47, 39, 30][t])   // the dominant peak, behind the cat's left shoulder
     p.stroke(Pen.ellipse(50, 80, hw + 7, 5), RGB.white.alpha(0.6), width: 3)                                    // the ripple
-    p.shade(Pen.blob([(l + 4, 76), (l + 9, 86), (r - 9, 86), (r - 4, 76)]), tint.darker(0.12).alpha(0.7), gloss: false)   // under the water
-    let peak = CGFloat([0, 9, 14, 19][tier - 1])
-    var top: [(CGFloat, CGFloat)] = [(l, 78), (l + 2, 69)]
-    if tier >= 2 { top += [(l + 5, 63 - peak * 0.5), (l + 11, 62 - peak), (l + 17, 63 - peak * 0.3)] }
-    top += [(l + 18, seatY), (r - 18, seatY)]
-    if tier >= 3 { top += [(r - 15, 64 - peak * 0.3), (r - 8, 63 - peak * 0.7), (r - 3, 68 - peak * 0.3)] }
-    top += [(r - 1, 72), (r, 78)]
-    p.shade(Pen.poly(top), tint, lineWidth: 3.5)
-    p.fill(Pen.poly([(l + 4, 78), (l + 6, 71), (l + 14, 68), (l + 16, 78)]), RGB.white.alpha(0.55))              // a lit facet
-    p.fill(Pen.poly([(r - 18, 78), (r - 14, 70), (r - 5, 71), (r - 2, 78)]), tint.darker(0.18).alpha(0.8))      // a shaded facet
+    p.shade(Pen.blob([(l + 4, 76), (l + 9, 86), (r - 9, 86), (r - 4, 76)]), tint.darker(0.1).alpha(0.7), gloss: false)   // under the water
+    var pts: [(CGFloat, CGFloat)] = [(l, 78), (l + 2, 68), (l + 6, top + 11), (l + 12, top), (l + 17, top + 9), (l + 21, top + 6), (l + 25, seatY - 1)]
+    pts += [(r - 18, seatY)]
+    if tier >= 3 { pts += [(r - 13, seatY - 4), (r - 8, seatY - CGFloat(tier == 3 ? 10 : 15)), (r - 4, seatY - 3)] }
+    else { pts += [(r - 6, seatY + 2)] }
+    pts += [(r - 1, 71), (r, 78)]
+    p.shade(Pen.poly(pts), tint, lineWidth: 3.5)
+    p.fill(Pen.poly([(l + 6, top + 11), (l + 12, top), (l + 14, seatY + 6), (l + 5, 74)]), RGB.white.alpha(0.6))     // the lit face of the peak
+    p.fill(Pen.poly([(l + 12, top), (l + 17, top + 9), (l + 21, top + 6), (l + 27, 78), (l + 15, 78)]), tint.darker(0.2).alpha(0.75))   // its shaded face
+    p.fill(Pen.poly([(r - 18, 74), (r - 8, 72), (r - 2, 78), (r - 14, 78)]), tint.darker(0.15).alpha(0.7))
 }
 
 private func crown(_ p: Pen) {
@@ -557,10 +562,8 @@ private let bergCat = CatFamily(
             line(p, x0, y0, x1, y1, bergStripe, 3)
         }
     },
-    headMarks: { p in
-        for (x0, y0, x1, y1) in [(50, 27, 50, 33.5), (44, 28.5, 45, 33.5), (56, 28.5, 55, 33.5)] as [(CGFloat, CGFloat, CGFloat, CGFloat)] {
-            line(p, x0, y0, x1, y1, bergStripe, 3)
-        }
+    headMarks: { p in   // no forehead stripes: a soft face (a pair of faint ones on the cheeks)
+        line(p, 27, 47, 31, 48, bergStripe, 2); line(p, 73, 47, 69, 48, bergStripe, 2)
     },
     arms: (Arm(pts: [(39, 70), (37, 79), (39, 86)], paw: (39, 88)), Arm(pts: [(61, 70), (61, 79), (61, 86)], paw: (61, 88))),
     held: { _ in [] },

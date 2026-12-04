@@ -424,13 +424,13 @@ static const uint8_t COIN_ORDER[] = {0, 1};
 const Rig RIG_COIN = {COIN_PARTS, COIN_ORDER, 2};
 
 static const RigPart BERG1_PARTS[] = {
-    {74 /* berg1_berg */, -1, ROLE_ITEM, 16.00f, 25.60f, -0.25f, -1.85f},
+    {74 /* berg1_berg */, -1, ROLE_ITEM, 16.00f, 25.60f, -0.25f, -3.10f},
     {81 /* berg1_star1 */, -1, ROLE_STAR1, 16.00f, 29.12f, -0.25f, -0.37f},
     {75 /* berg1_body */, 0, ROLE_BODY, 16.00f, 19.84f, -0.25f, -3.34f},
     {72 /* berg1_arm_l */, 2, ROLE_PAW_L, 13.54f, 15.81f, -0.29f, 1.44f},
     {73 /* berg1_arm_r */, 2, ROLE_PAW_R, 18.46f, 15.81f, -0.21f, 1.44f},
     {80 /* berg1_head */, 2, ROLE_HEAD, 16.00f, 14.46f, 0.00f, -4.46f},
-    {78 /* berg1_eyes */, 5, ROLE_EYES, 16.00f, 10.21f, -0.25f, 0.29f},
+    {78 /* berg1_eyes */, 5, ROLE_EYES, 16.00f, 10.21f, -0.25f, 0.04f},
     {79 /* berg1_eyes_shut */, 5, ROLE_EYES_SHUT, 16.00f, 10.21f, -0.25f, 0.04f},
     {82 /* berg1_tail */, 2, ROLE_TAIL, 19.58f, 18.94f, 1.67f, -1.94f},
     {76 /* berg1_ear_l */, 5, ROLE_EAR_L, 12.86f, 7.52f, -0.61f, -1.27f},
@@ -440,14 +440,14 @@ static const uint8_t BERG1_ORDER[] = {0, 1, 8, 2, 3, 4, 9, 10, 5, 6, 7};
 const Rig RIG_BERG1 = {BERG1_PARTS, BERG1_ORDER, 11};
 
 static const RigPart BERG2_PARTS[] = {
-    {85 /* berg2_berg */, -1, ROLE_ITEM, 16.00f, 25.60f, -0.25f, -3.35f},
+    {85 /* berg2_berg */, -1, ROLE_ITEM, 16.00f, 25.60f, -0.25f, -4.35f},
     {92 /* berg2_star1 */, -1, ROLE_STAR1, 13.60f, 29.12f, -0.35f, -0.37f},
     {93 /* berg2_star2 */, -1, ROLE_STAR2, 18.40f, 29.12f, -0.15f, -0.37f},
     {86 /* berg2_body */, 0, ROLE_BODY, 16.00f, 19.84f, -0.25f, -3.34f},
     {83 /* berg2_arm_l */, 3, ROLE_PAW_L, 13.54f, 15.81f, -0.29f, 1.44f},
     {84 /* berg2_arm_r */, 3, ROLE_PAW_R, 18.46f, 15.81f, -0.21f, 1.44f},
     {91 /* berg2_head */, 3, ROLE_HEAD, 16.00f, 14.46f, 0.00f, -4.46f},
-    {89 /* berg2_eyes */, 6, ROLE_EYES, 16.00f, 10.21f, -0.25f, 0.29f},
+    {89 /* berg2_eyes */, 6, ROLE_EYES, 16.00f, 10.21f, -0.25f, 0.04f},
     {90 /* berg2_eyes_shut */, 6, ROLE_EYES_SHUT, 16.00f, 10.21f, -0.25f, 0.04f},
     {94 /* berg2_tail */, 3, ROLE_TAIL, 19.58f, 18.94f, 1.67f, -1.94f},
     {87 /* berg2_ear_l */, 6, ROLE_EAR_L, 12.86f, 7.52f, -0.61f, -1.27f},
@@ -457,7 +457,7 @@ static const uint8_t BERG2_ORDER[] = {0, 1, 2, 9, 3, 4, 5, 10, 11, 6, 7, 8};
 const Rig RIG_BERG2 = {BERG2_PARTS, BERG2_ORDER, 12};
 
 static const RigPart BERG3_PARTS[] = {
-    {97 /* berg3_berg */, -1, ROLE_ITEM, 16.00f, 25.60f, -0.25f, -4.10f},
+    {97 /* berg3_berg */, -1, ROLE_ITEM, 16.00f, 25.60f, -0.25f, -5.60f},
     {104 /* berg3_star1 */, -1, ROLE_STAR1, 11.20f, 29.12f, -0.20f, -0.37f},
     {105 /* berg3_star2 */, -1, ROLE_STAR2, 16.00f, 29.12f, -0.25f, -0.37f},
     {106 /* berg3_star3 */, -1, ROLE_STAR3, 20.80f, 29.12f, -0.05f, -0.37f},
@@ -465,7 +465,7 @@ static const RigPart BERG3_PARTS[] = {
     {95 /* berg3_arm_l */, 4, ROLE_PAW_L, 13.54f, 15.81f, -0.29f, 1.44f},
     {96 /* berg3_arm_r */, 4, ROLE_PAW_R, 18.46f, 15.81f, -0.21f, 1.44f},
     {103 /* berg3_head */, 4, ROLE_HEAD, 16.00f, 14.46f, 0.00f, -4.46f},
-    {101 /* berg3_eyes */, 7, ROLE_EYES, 16.00f, 10.21f, -0.25f, 0.29f},
+    {101 /* berg3_eyes */, 7, ROLE_EYES, 16.00f, 10.21f, -0.25f, 0.04f},
     {102 /* berg3_eyes_shut */, 7, ROLE_EYES_SHUT, 16.00f, 10.21f, -0.25f, 0.04f},
     {107 /* berg3_tail */, 4, ROLE_TAIL, 19.58f, 18.94f, 1.67f, -1.94f},
     {99 /* berg3_ear_l */, 7, ROLE_EAR_L, 12.86f, 7.52f, -0.61f, -1.27f},
@@ -476,7 +476,7 @@ const Rig RIG_BERG3 = {BERG3_PARTS, BERG3_ORDER, 13};
 
 static const RigPart BERG4_PARTS[] = {
     {116 /* berg4_glow */, -1, ROLE_GLOW, 16.00f, 16.00f, -0.25f, -0.25f},
-    {110 /* berg4_berg */, -1, ROLE_ITEM, 16.00f, 25.60f, -0.25f, -4.85f},
+    {110 /* berg4_berg */, -1, ROLE_ITEM, 16.00f, 25.60f, -0.25f, -7.10f},
     {119 /* berg4_star1 */, -1, ROLE_STAR1, 8.80f, 29.12f, -0.05f, -0.37f},
     {120 /* berg4_star2 */, -1, ROLE_STAR2, 13.60f, 29.12f, -0.35f, -0.37f},
     {121 /* berg4_star3 */, -1, ROLE_STAR3, 18.40f, 29.12f, -0.15f, -0.37f},
@@ -485,7 +485,7 @@ static const RigPart BERG4_PARTS[] = {
     {108 /* berg4_arm_l */, 6, ROLE_PAW_L, 13.54f, 15.81f, -0.29f, 1.44f},
     {109 /* berg4_arm_r */, 6, ROLE_PAW_R, 18.46f, 15.81f, -0.21f, 1.44f},
     {118 /* berg4_head */, 6, ROLE_HEAD, 16.00f, 14.46f, 0.00f, -4.46f},
-    {114 /* berg4_eyes */, 9, ROLE_EYES, 16.00f, 10.21f, -0.25f, 0.29f},
+    {114 /* berg4_eyes */, 9, ROLE_EYES, 16.00f, 10.21f, -0.25f, 0.04f},
     {115 /* berg4_eyes_shut */, 9, ROLE_EYES_SHUT, 16.00f, 10.21f, -0.25f, 0.04f},
     {117 /* berg4_hat */, 9, ROLE_HAT, 16.00f, 7.52f, -0.25f, -3.52f},
     {123 /* berg4_tail */, 6, ROLE_TAIL, 19.58f, 18.94f, 1.67f, -1.94f},
