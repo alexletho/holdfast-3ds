@@ -575,6 +575,20 @@ static void test_tower_range(void) {
     }
 }
 
+// A full field that dies in one step fills the combat log; the night-over event still gets through.
+static void test_night_over_on_full_log(void) {
+    static Game g;
+    static CombatLog cl;
+    game_new(&g, 5);
+    for (int y = 0; y < BH; y++) for (int x = 0; x < BW; x++) { g.board[y][x].tier = 0; g.board[y][x].kind = K_CACHE; g.cooldown[y][x] = 0; }
+    g.phase = PH_NIGHT; g.nPlan = 0; g.nextSpawn = 0; g.nEnemies = 0; g.event = EVT_NONE;
+    for (int i = 0; i < MAX_ENEMIES; i++)
+        g.enemies[g.nEnemies++] = (Enemy){5 * Q16, 0, 512, (uint16_t)(2000 + i), E_GRUNT, (uint8_t)(i % BW), 0, 0};
+    game_step_night(&g, &cl);
+    CHECK(g.phase != PH_NIGHT, "the night ends when the last mice die");
+    CHECK(cl.n > 0 && cl.e[cl.n - 1].type == CE_NIGHT_OVER, "night-over is logged even when the log is full");
+}
+
 // A Rat King that bursts on a crowded field: the mice that don't fit wait at sea, none are lost.
 static void test_burst_on_full_field(void) {
     static Game g;
@@ -777,6 +791,7 @@ int main(void) {
     test_icebergs();
     test_bonus_changes();
     test_burst_on_full_field();
+    test_night_over_on_full_log();
     test_new_events_and_deep_water();
     int days[40], sum = 0;
     for (int i = 0; i < 40; i++) { days[i] = greedy_bot((uint32_t)(i + 1) * 7919u); sum += days[i]; }

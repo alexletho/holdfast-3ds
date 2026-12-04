@@ -684,7 +684,8 @@ static int row_of(const Enemy *e) {
 }
 
 static void cev(CombatLog *log, uint8_t type, int x, int y, uint8_t kind, uint8_t tier, uint16_t id, int32_t ey, uint8_t etype, int value) {
-    if (!log || log->n >= MAX_CEVENTS) return;
+    // The last slot is kept for CE_NIGHT_OVER: it ends the night on screen and saves, so it must never drop.
+    if (!log || log->n >= MAX_CEVENTS - (type == CE_NIGHT_OVER ? 0 : 1)) return;
     CEvent *e = &log->e[log->n++];
     e->type = type; e->x = (int8_t)x; e->y = (int8_t)y; e->kind = kind; e->tier = tier;
     e->enemyId = id; e->ey = ey; e->etype = etype; e->value = (int16_t)value;
