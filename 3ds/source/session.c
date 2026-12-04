@@ -101,6 +101,7 @@ static void day_input(Session *s, const Input *in) {
             s->grabbed = false;
             if (s->cy >= 0 && s->cy < BH && g->board[s->cy][s->cx].kind == K_CACHE && g->board[s->cy][s->cx].tier > 0 &&
                 game_open_cache(g, s->cx, s->cy, &s->dayLog) == OK) {
+                s->dayLogSeq++;
                 s->canUndo = false;
                 save_point(s);
             }
@@ -111,6 +112,7 @@ static void day_input(Session *s, const Input *in) {
         s->undoGame = *g;
         s->undoCx = s->cx; s->undoCy = s->cy;
         int r = game_move(g, s->cx, s->cy, dir, &s->dayLog);
+        s->dayLogSeq++;
         switch (r) {
         case OK:
             sfx(s, SFX_SWAP);
@@ -240,6 +242,7 @@ static void perk_phase(Session *s, const Input *in) {
     if (choose) {
         sfx(s, SFX_SELECT);
         game_choose_perk(g, s->perkSel, &s->dayLog);
+        s->dayLogSeq++;
         s->perkSel = 0;
         s->canUndo = false;
         if (g->phase == PH_PLACE) { s->cx = 3; s->cy = g->pending.kind == K_ICEBERG ? WATER_ROW : 3; }
@@ -260,6 +263,7 @@ static void place_phase(Session *s, const Input *in) {
     if (ox != s->cx || oy != s->cy) sfx(s, SFX_CURSOR);
     if (in->pressed & BTN_A) {
         game_place(g, s->cx, s->cy, &s->dayLog);
+        s->dayLogSeq++;
         sfx(s, SFX_BUILD);
         say(s, "Placed!");
         save_point(s);
@@ -358,10 +362,20 @@ static void title_frame(Session *s, const Input *in) {
     if ((R & BTN_LEFT) && sel % TITLE_COLS > 0 && sel - 1 >= minSel) sel--;
     else if ((R & BTN_RIGHT) && sel % TITLE_COLS < TITLE_COLS - 1 && sel + 1 < TITLE_ITEMS) sel++;
     if (sel != s->titleSel) { s->titleSel = (uint8_t)sel; sfx(s, SFX_CURSOR); }
+    if (in->pressed & BTN_SELECT) { s->screen = SCR_SAMPLE; s->samplePop = s->frameCount + 20; sfx(s, SFX_SELECT); return; }
     if (in->touch >= TA_TITLE0 && in->touch - TA_TITLE0 < TITLE_ITEMS && in->touch - TA_TITLE0 >= minSel) {
         s->titleSel = (uint8_t)(in->touch - TA_TITLE0);
         title_activate(s, s->titleSel, in);
     } else if (in->pressed & (BTN_A | BTN_START)) title_activate(s, s->titleSel, in);
+}
+
+// The art sample: A replays the merge pop, L switches idle (blinking only / full), R the 240-mouse crowd.
+static void sample_frame(Session *s, const Input *in) {
+    uint16_t P = in->pressed;
+    if (P & BTN_A) { s->samplePop = s->frameCount + 1; sfx(s, SFX_SELECT); }
+    if (P & BTN_L) { s->idleFull = !s->idleFull; say(s, s->idleFull ? "Idle: full" : "Idle: blinking only"); sfx(s, SFX_CURSOR); }
+    if (P & BTN_R) { s->sampleCrowd = !s->sampleCrowd; sfx(s, SFX_CURSOR); }
+    if (P & (BTN_B | BTN_SELECT | BTN_START)) { s->screen = SCR_TITLE; sfx(s, SFX_MENU); }
 }
 
 void session_frame(Session *s, const Input *inp) {
@@ -385,6 +399,7 @@ void session_frame(Session *s, const Input *inp) {
     case SCR_PLAY: play_frame(s, &in); break;
     case SCR_PAUSE: pause_frame(s, &in); break;
     case SCR_HELP: help_frame(s, &in); break;
+    case SCR_SAMPLE: sample_frame(s, &in); break;
     }
     s->frameCount++;
 }

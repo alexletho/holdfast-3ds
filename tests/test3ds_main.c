@@ -6,6 +6,7 @@
 
 int test_session_run(void);
 int test_save3ds_run(void);
+int test_rig_run(void);
 int test_dash_run(void);
 
 static int dump(const char *path) {
@@ -20,7 +21,7 @@ static int dump(const char *path) {
 
 int main(int argc, char **argv) {
     if (argc == 3 && !strcmp(argv[1], "--dump")) return dump(argv[2]);
-    int failures = test_session_run() + test_save3ds_run() + test_dash_run();
+    int failures = test_session_run() + test_save3ds_run() + test_dash_run() + test_rig_run();
     if (failures) { printf("%d FAILED\n", failures); return 1; }
     printf("all tests passed\n");
     return 0;

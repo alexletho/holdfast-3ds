@@ -88,3 +88,17 @@ writeSheet("ui", [
     ("ui_moon", render(size: icon, inset: 0.95, outline: false, smooth: true, moonIcon)),
     ("ui_guide", render(size: icon, inset: 0.95, smooth: true) { CatArt.guide(talking: false, $0) }),
 ])
+
+// Milestone 2 art sample: puppets in parts (Rig.swift, SampleArt.swift). The parts atlas, and the rig tables in
+// 3ds/source/rigdata.c and rigdata.h. ART3DS_PREVIEW=<file.png> also writes a sheet of the whole characters.
+let rigs = sampleRigs()
+let rendered = rigs.map { ($0, renderRig($0)) }
+writeSheet("parts", rendered.flatMap { rig, parts in parts.map { ("\(rig.name)_\($0.spec.name)", $0.image) } })
+let rigFiles = rigC(rendered, atlas: "parts")
+let srcDir = outDir.deletingLastPathComponent().appendingPathComponent("source")
+try! rigFiles.c.write(to: srcDir.appendingPathComponent("rigdata.c"), atomically: true, encoding: .utf8)
+try! rigFiles.h.write(to: srcDir.appendingPathComponent("rigdata.h"), atomically: true, encoding: .utf8)
+print("rigs: \(rigs.count) (\(rendered.reduce(0) { $0 + $1.1.count }) parts)")
+if let preview = ProcessInfo.processInfo.environment["ART3DS_PREVIEW"] {
+    writePNG(previewSheet(rigs, perRow: 3), to: URL(fileURLWithPath: preview))
+}

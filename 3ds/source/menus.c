@@ -94,6 +94,7 @@ bool menus_draw_top(const Session *s) {
     if (!buf) return false;
     C2D_TextBufClear(buf);   // once a frame, here: menus_draw_bottom adds to the same buffer
     if (s->screen == SCR_TITLE || (s->screen == SCR_HELP && s->helpReturn == SCR_TITLE)) { title_top(s); return true; }
+    if (s->screen == SCR_SAMPLE) { fieldview_draw_sample(s); return true; }
     return false;
 }
 
@@ -102,7 +103,22 @@ bool menus_draw_top(const Session *s) {
 static void title_bottom(void) {
     text("Holdfast", 160, 14, 0.9f, INK, C2D_AlignCenter, 0);
     text("Cats vs Mice", 160, 46, SMALL, DIM, C2D_AlignCenter, 0);
-    text("UP/DOWN, then A - or tap", 160, 204, SMALL, DIM, C2D_AlignCenter, 0);
+    text("UP/DOWN, then A - or tap", 160, 196, SMALL, DIM, C2D_AlignCenter, 0);
+    text("SELECT: art sample", 160, 214, SMALL, DIM, C2D_AlignCenter, 0);
+}
+
+// The art sample: what it shows, the idle setting, and this frame's cost (citro3d's own timers, ms).
+static void sample_bottom(const Session *s) {
+    char t[96];
+    text("Art sample", 160, 14, 0.9f, INK, C2D_AlignCenter, 0);
+    text("New Tower Cat I-IV, Yarn and Mouse, drawn in parts", 160, 48, SMALL, DIM, C2D_AlignCenter, 0);
+    text(s->idleFull ? "Idle: full (breathing, tail, ears)" : "Idle: blinking only", 160, 80, BODY, INK, C2D_AlignCenter, 0);
+    snprintf(t, sizeof t, "Mice walking: %d", s->sampleCrowd ? MAX_ENEMIES + 3 : 3);
+    text(t, 160, 108, BODY, INK, C2D_AlignCenter, 0);
+    snprintf(t, sizeof t, "Frame: CPU %.1f ms   GPU %.1f ms   (16.7 = 60 fps)", (double)C3D_GetProcessingTime(), (double)C3D_GetDrawingTime());
+    text(t, 160, 136, SMALL, INK, C2D_AlignCenter, 0);
+    text("A: merge pop    L: idle    R: 240 mice", 160, 192, SMALL, DIM, C2D_AlignCenter, 0);
+    text("B: back to the title", 160, 210, SMALL, DIM, C2D_AlignCenter, 0);
 }
 
 static void pause_bottom(void) {
@@ -225,6 +241,7 @@ bool menus_draw_bottom(const Session *s) {
     if (s->screen == SCR_TITLE) title_bottom();
     else if (s->screen == SCR_PAUSE) pause_bottom();
     else if (s->screen == SCR_HELP) help_bottom(s);
+    else if (s->screen == SCR_SAMPLE) sample_bottom(s);
     else if (s->g.phase == PH_PERK) reward_bottom(s);
     else if (s->g.phase == PH_PLACE) place_bottom(s);
     else over_bottom(s);

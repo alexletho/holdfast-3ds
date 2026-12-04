@@ -8,6 +8,7 @@
 #include "session.h"
 #include "save3ds.h"
 #include "fieldview.h"
+#include "puppetview.h"
 #include "dash.h"
 #include "dash_text.h"
 #include "menus.h"
@@ -66,7 +67,7 @@ int main(void) {
     romfsInit();
     gfxInitDefault();
     C3D_Init(C3D_DEFAULT_CMDBUF_SIZE);
-    C2D_Init(C2D_DEFAULT_MAX_OBJECTS);
+    C2D_Init(8192);   // room for a crowd of mouse puppets (about 10 parts each)
     C2D_Prepare();
     C3D_RenderTarget *top = C2D_CreateScreenTarget(GFX_TOP, GFX_LEFT);
     C3D_RenderTarget *bottom = C2D_CreateScreenTarget(GFX_BOTTOM, GFX_LEFT);
@@ -78,6 +79,7 @@ int main(void) {
     if (R_SUCCEEDED(CFGU_SecureInfoGetRegion(&region))) font = C2D_FontLoadSystem((CFG_Region)region);
 
     fieldview_init(font);
+    puppetview_init();
     dash_init(font);
     menus_init(font);
     audio_init();
@@ -121,6 +123,7 @@ int main(void) {
     audio_exit();
     menus_exit();
     dash_exit();
+    puppetview_exit();
     fieldview_exit();
     if (font) C2D_FontFree(font);
     cfguExit();

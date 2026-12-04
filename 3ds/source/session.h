@@ -14,7 +14,7 @@ enum { TA_NONE, TA_UNDO, TA_NIGHT, TA_MENU, TA_SPEED1, TA_SPEED2, TA_SPEED4, TA_
        TA_TITLE0 /* + item index */ };
 // pressed: new this frame. held: down now. repeated: pressed, or a direction auto-repeating.
 typedef struct { uint16_t pressed, held, repeated; uint8_t touch; } Input;
-enum { SCR_TITLE, SCR_PLAY, SCR_PAUSE, SCR_HELP };
+enum { SCR_TITLE, SCR_PLAY, SCR_PAUSE, SCR_HELP, SCR_SAMPLE };   // SCR_SAMPLE: the milestone 2 art sample (SELECT on the title)
 // Title and pause menu items. A touch button's action is TA_TITLE0 + item on both screens.
 enum { TI_CONTINUE, TI_NEW, TI_HELP, TI_TIPS, TI_SOUND, TI_MUSIC, TITLE_ITEMS };
 enum { PI_RESUME, PI_HELP, PI_MUSIC, PI_TIPS, PI_TITLE, PAUSE_ITEMS };
@@ -35,6 +35,7 @@ typedef struct {
     int autoNight, idleFrames;
     char msg[192]; int msgTimer;   // long enough for an event announcement (name, text and how long it lasts)
     EventLog dayLog;            // last day action's events (Milestone 2 animates them)
+    uint32_t dayLogSeq;         // goes up each time dayLog is refilled, so the field animates each action once
     CEvent frameEvents[FRAME_EVENTS]; int nFrameEvents;   // this frame's combat events, all speed steps
     uint8_t sfx[16]; int nSfx;  // sounds requested this frame
     bool wantSave;              // set at the GBA's save points; the app writes the file and clears it
@@ -43,6 +44,8 @@ typedef struct {
     // internal flow state
     uint8_t lastEvent, helpReturn;   // lastEvent: announces "<event> is over"; helpReturn: screen to go back to
     uint32_t frameCount, lastShotSound;
+    // art sample: full idle (breathing, tails, ears) or blinking only, also in the game; the sample's merge pop and crowd
+    bool idleFull, sampleCrowd; uint32_t samplePop;
 } Session;
 
 void session_init(Session *s);                       // defaults, title screen
