@@ -247,6 +247,130 @@ static void test_mouse_anim(void) {
     CHECK(p.flash > 0.5f, "a hit mouse flashes white");
 }
 
+// Chests I-IV and the five raw tiles: rigs of their own (not cats), parents first, sprites in the atlas.
+static void test_chest_and_raw_rigs(void) {
+    const Rig *seen[16];
+    int n = 0;
+    for (int tier = 1; tier <= 4; tier++) {
+        const Rig *r = rig_for_tile((Tile){9, K_CACHE, (uint8_t)tier});
+        CHECK(r != NULL, "chests I-IV have rigs");
+        if (!r) continue;
+        CHECK(has_role(r, ROLE_LID) && has_role(r, ROLE_GLINT) && has_role(r, ROLE_BODY) && has_role(r, ROLE_CARD),
+              "a chest has a body, a lid, a glint and a card");
+        CHECK(!has_role(r, ROLE_EYES) && !has_role(r, ROLE_HEAD), "a chest is not a cat");
+        CHECK(has_role(r, ROLE_STAR1 + tier - 1) && (tier == 4 || !has_role(r, ROLE_STAR1 + tier)), "a chest has its level's stars");
+        CHECK(has_role(r, ROLE_GLOW) == (tier == 4), "only the Gold Chest glows");
+        seen[n++] = r;
+    }
+    const int kinds[5] = {K_SENTRY, K_LAUNCHER, K_LANCER, K_FROST, K_CACHE};
+    for (int k = 0; k < 5; k++) {
+        const Rig *r = rig_for_tile((Tile){9, (uint8_t)kinds[k], 0});
+        CHECK(r != NULL, "every kind has a raw tile rig");
+        if (!r) continue;
+        CHECK(!has_role(r, ROLE_CARD), "raw tiles have no card");
+        CHECK(has_role(r, ROLE_LEAF) == (kinds[k] == K_LAUNCHER), "only the catnip has leaves");
+        CHECK(has_role(r, ROLE_ITEM) == (kinds[k] == K_CACHE), "only the coin has an item that turns");
+        CHECK(has_role(r, ROLE_GLINT) == (kinds[k] == K_FROST), "only the ice cube has a glint");
+        seen[n++] = r;
+    }
+    for (int i = 0; i < n; i++) {
+        for (int j = 0; j < i; j++) CHECK(seen[i] != seen[j], "each chest and raw tile has its own rig");
+        const Rig *r = seen[i];
+        bool order[64] = {false};
+        for (int q = 0; q < r->n; q++) {
+            CHECK(r->parts[q].parent < q, "parents are listed before children");
+            CHECK(r->parts[q].sprite < PARTS_COUNT, "every sprite is in the parts atlas");
+            CHECK(r->order[q] < r->n && !order[r->order[q]], "the draw order lists each part once");
+            if (r->order[q] < 64) order[r->order[q]] = true;
+        }
+    }
+}
+
+// Opening a chest: the lid flips back around its hinge to past -1.5 rad within 8 frames of PuppetTimes.open and
+// stays there; before that it is shut.
+static void test_chest_open(void) {
+    Pose p;
+    for (int tier = 1; tier <= 4; tier++) {
+        Tile chest = {31, K_CACHE, (uint8_t)tier};
+        PuppetTimes t = {.open = 200};
+        puppet_tile(&p, chest, 199, &t, true);
+        CHECK(near(p.role[ROLE_LID].angle, 0), "the lid is shut before it opens");
+        puppet_tile(&p, chest, 204, &t, true);
+        CHECK(p.role[ROLE_LID].angle < -0.8f && p.role[ROLE_LID].angle > -1.9f, "the lid is on its way");
+        puppet_tile(&p, chest, 208, &t, true);
+        CHECK(p.role[ROLE_LID].angle < -1.5f, "the lid is flipped back 8 frames after the open");
+        puppet_tile(&p, chest, 230, &t, false);
+        CHECK(p.role[ROLE_LID].angle < -1.5f, "and stays open");
+        CHECK(p.role[ROLE_GLINT].hidden, "no glint on an opening chest");
+    }
+}
+
+// Chests pop on a merge like cats do and end at rest.
+static void test_chest_pop(void) {
+    Pose p;
+    PuppetTimes t = {.pop = 1000};
+    Tile chest = {8, K_CACHE, 4};
+    puppet_tile(&p, chest, 1002, &t, false);
+    CHECK(p.role[ROLE_STAR4].hidden && p.role[ROLE_BODY].sx < 0.9f, "a chest pops in small, its stars waiting");
+    puppet_tile(&p, chest, 1000 + PUPPET_POP_FRAMES, &t, false);
+    CHECK(!p.role[ROLE_STAR4].hidden && near(p.role[ROLE_BODY].sx, 1) && near(p.role[ROLE_LID].angle, 0), "the pop ends at rest, lid shut");
+}
+
+// Idle: the chest's glint pulses now and then (full idle only), out of step between chests; the lid stays shut.
+static void test_chest_idle(void) {
+    Pose p, q;
+    int still = 0, shown = 0, differ = 0;
+    for (uint32_t f = 0; f < 1200; f++) {
+        puppet_tile(&p, (Tile){5, K_CACHE, 3}, f, &(PuppetTimes){0}, false);
+        still += p.role[ROLE_GLINT].hidden;
+        puppet_tile(&p, (Tile){5, K_CACHE, 3}, f, &(PuppetTimes){0}, true);
+        shown += !p.role[ROLE_GLINT].hidden;
+        CHECK(near(p.role[ROLE_LID].angle, 0) && near(p.role[ROLE_BODY].sx, 1), "an idle chest keeps its lid shut and its shape");
+        puppet_tile(&q, (Tile){6, K_CACHE, 3}, f, &(PuppetTimes){0}, true);
+        differ += p.role[ROLE_GLINT].hidden != q.role[ROLE_GLINT].hidden || !near(p.role[ROLE_GLINT].sx, q.role[ROLE_GLINT].sx);
+    }
+    CHECK(still == 1200, "blink-only idle: no glint");
+    CHECK(shown > 40 && shown < 600, "full idle: the glint shows for a moment every few seconds");
+    CHECK(differ > 20, "chests glint out of step");
+}
+
+// Raw tiles in full idle: catnip leaves sway, the feather sways, the ice cube glints, the coin turns (sx = cos,
+// period 3 s, its own phase); blink-only idle keeps them all still.
+static void test_raw_idle(void) {
+    Pose p, q;
+    float lo = 9, hi = -9, leaf = 0, feather = 0;
+    int glint = 0, differ = 0;
+    for (uint32_t f = 0; f < 360; f++) {
+        puppet_tile(&p, (Tile){14, K_CACHE, 0}, f, &(PuppetTimes){0}, true);
+        float c = p.role[ROLE_ITEM].sx;
+        if (c < lo) lo = c;
+        if (c > hi) hi = c;
+        CHECK(fabsf(c) <= 1.001f, "the coin never grows past its size");
+        puppet_tile(&q, (Tile){15, K_CACHE, 0}, f, &(PuppetTimes){0}, true);
+        differ += !near(p.role[ROLE_ITEM].sx, q.role[ROLE_ITEM].sx);
+        puppet_tile(&p, (Tile){3, K_LAUNCHER, 0}, f, &(PuppetTimes){0}, true);
+        if (fabsf(p.role[ROLE_LEAF].angle) > leaf) leaf = fabsf(p.role[ROLE_LEAF].angle);
+        puppet_tile(&p, (Tile){4, K_LANCER, 0}, f, &(PuppetTimes){0}, true);
+        if (fabsf(p.role[ROLE_BODY].angle) > feather) feather = fabsf(p.role[ROLE_BODY].angle);
+        puppet_tile(&p, (Tile){5, K_FROST, 0}, f, &(PuppetTimes){0}, true);
+        glint += !p.role[ROLE_GLINT].hidden;
+        for (int k = 0; k < 5; k++) {
+            const int kinds[5] = {K_SENTRY, K_LAUNCHER, K_LANCER, K_FROST, K_CACHE};
+            puppet_tile(&p, (Tile){14, (uint8_t)kinds[k], 0}, f, &(PuppetTimes){0}, false);
+            CHECK(near(p.role[ROLE_BODY].angle, 0) && near(p.role[ROLE_LEAF].angle, 0) && near(p.role[ROLE_ITEM].sx, 1) &&
+                  p.role[ROLE_GLINT].hidden, "blink-only idle: raw tiles keep still");
+        }
+    }
+    CHECK(lo < -0.9f && hi > 0.9f, "the coin turns right round");
+    CHECK(leaf > 0.05f && leaf < 0.3f, "catnip leaves sway a little");
+    CHECK(feather > 0.05f && feather < 0.3f, "the feather sways a little");
+    CHECK(glint > 5 && glint < 180, "the ice cube glints now and then");
+    CHECK(differ > 200, "coins turn out of step");
+    puppet_tile(&p, (Tile){14, K_CACHE, 0}, 90, &(PuppetTimes){0}, true);
+    puppet_tile(&q, (Tile){14, K_CACHE, 0}, 90 + 180, &(PuppetTimes){0}, true);
+    CHECK(near(p.role[ROLE_ITEM].sx, q.role[ROLE_ITEM].sx), "the coin turns once in 3 s");
+}
+
 int test_rig_run(void) {
     test_rest();
     test_turn_and_scale();
@@ -258,5 +382,10 @@ int test_rig_run(void) {
     test_archer_shot();
     test_ice_shot_and_shiver();
     test_mouse_anim();
+    test_chest_and_raw_rigs();
+    test_chest_open();
+    test_chest_pop();
+    test_chest_idle();
+    test_raw_idle();
     return failures;
 }

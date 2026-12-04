@@ -253,6 +253,14 @@ bool boardanim_mover_pos(const Mover *m, int phaseT, int *x, int *y) {
     return true;
 }
 
+uint32_t boardanim_mover_open(const Mover *m) { return m->style == 2 ? m->start : 0; }
+
+float boardanim_mover_alpha(const Mover *m, int phaseT) {
+    if (m->style != 2 || m->dur == 0) return 1;
+    float u = (float)(phaseT - m->delay) / (float)m->dur;   // slow at first, so the lid's flip shows
+    return u <= 0 ? 1 : u >= 1 ? 0 : 1 - u * u;
+}
+
 uint32_t boardanim_pop_frame(const BoardAnim *a, uint16_t id) {
     for (int i = a->nPops - 1; i >= 0; i--) if (a->pops[i].id == id) return a->pops[i].frame;
     return 0;

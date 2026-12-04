@@ -50,6 +50,10 @@ void boardanim_step(BoardAnim *a, const Game *g, const EventLog *log, uint32_t f
 
 // Where mover m is drawn at phaseT (the GBA's draw_movers curves). False while it waits for its delay or once done.
 bool boardanim_mover_pos(const Mover *m, int phaseT, int *x, int *y);
+// A chest being opened (style 2): the frame its lid starts to flip (the mover's first drawn frame; 0 for any other
+// mover) and its opacity at phaseT (fading over the remove; 1 for any other mover).
+uint32_t boardanim_mover_open(const Mover *m);
+float boardanim_mover_alpha(const Mover *m, int phaseT);
 // The frame the newest pop of tile `id` started, or 0 if it has none.
 uint32_t boardanim_pop_frame(const BoardAnim *a, uint16_t id);
 

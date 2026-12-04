@@ -45,7 +45,7 @@ private func catPart(_ name: String, _ role: String, _ parent: String?, _ pivot:
     PartSpec(name: name, role: role, parent: parent, pivot: (pivot.0, pivot.1 + catDY)) { p in shifted(p, 0, catDY) { draw(p) } }
 }
 
-private func card(_ kind: Kind, _ tier: Int, _ p: Pen) {
+func card(_ kind: Kind, _ tier: Int, _ p: Pen) {
     let fam = ArtPalette.family(kind)
     let fill: [CGFloat] = [0, 0.72, 0.5, 0.28, 0.1]
     p.shade(Pen.rect(4, 4, 92, 92, r: 16), fam.lighter(fill[tier]), gloss: tier >= 3, lineWidth: 5)
@@ -58,7 +58,7 @@ private func card(_ kind: Kind, _ tier: Int, _ p: Pen) {
     p.fill(Pen.ellipse(50, 84, 25, 5.5), RGB.ink.alpha(0.2))   // the cat's shadow
 }
 
-private func star(_ tier: Int, _ i: Int, _ p: Pen) {
+func star(_ tier: Int, _ i: Int, _ p: Pen) {
     let x = 50 + CGFloat(i) * 15 - CGFloat(tier - 1) * 7.5
     p.shade(Pen.star(x, 91, points: 4, outer: 8.5, inner: 3.6, rotation: 0), ArtPalette.tier(tier).lighter(0.25), gloss: false, lineWidth: 2.2)
 }

@@ -2,6 +2,7 @@
 #include "boardanim.h"
 #include "session.h"
 #include "sfx.h"
+#include "puppet.h"
 #include "../tests/scenarios.h"
 #include <stdio.h>
 #include <string.h>
@@ -157,6 +158,40 @@ static void test_boardanim_chest_style(void) {
     CHECK(has_sfx(&A, SFX_CACHE), "chest sound");
 }
 
+// A chest opened: a mover for the chest tile, played from its start frame; fieldview hands that frame to the puppet
+// (PuppetTimes.open) so the lid flips while the chest fades over the remove. Other removals do not fade or open.
+static void test_boardanim_chest_open(void) {
+    quiet_board(&G);
+    G.board[1][1].kind = K_CACHE; G.board[1][1].tier = 3;
+    Tile chest = G.board[1][1];
+    boardanim_sync(&A, &G);
+    CHECK(game_open_cache(&G, 1, 1, &L) == OK, "chest opens");
+    boardanim_start(&A, &G, &L, 50);
+    CHECK(A.nMovers == 1 && A.movers[0].tile.id == chest.id && A.movers[0].tile.kind == K_CACHE && A.movers[0].tile.tier == 3,
+          "the mover is the chest");
+    const Mover *m = &A.movers[0];
+    CHECK(m->start == 50 && boardanim_mover_open(m) == 50, "the lid opens from the mover's first frame");
+    PuppetTimes t = {.open = boardanim_mover_open(m)};
+    Pose p;
+    puppet_tile(&p, m->tile, m->start + 8, &t, false);
+    CHECK(p.role[ROLE_LID].angle < -1.5f, "flipped by the 8th frame");
+    CHECK(boardanim_mover_alpha(m, 0) > 0.99f && boardanim_mover_alpha(m, 11) < 0.25f &&
+          boardanim_mover_alpha(m, 6) > boardanim_mover_alpha(m, 9), "the chest fades over the 12 frames");
+    int x, y;
+    CHECK(boardanim_mover_pos(m, 0, &x, &y) && x == cell_x(1) && y == cell_y(1), "it stays on its cell");
+
+    quiet_board(&G);
+    G.board[1][1].kind = K_CACHE; G.board[1][1].tier = 3;
+    boardanim_sync(&A, &G);
+    CHECK(game_open_cache(&G, 1, 1, &L) == OK, "chest opens again");
+    boardanim_start(&A, &G, &L, 50);
+    for (int i = 0; i < 3; i++) boardanim_step(&A, &G, &L, 51 + (uint32_t)i);
+    CHECK(boardanim_mover_open(&A.movers[0]) == 50, "the open frame does not move as the phase plays");
+    Mover other = A.movers[0];
+    other.style = 0;
+    CHECK(boardanim_mover_open(&other) == 0 && boardanim_mover_alpha(&other, 11) > 0.99f, "a tossed tile neither opens nor fades");
+}
+
 static void test_boardanim_toss_and_heal(void) {
     quiet_board(&G);
     boardanim_sync(&A, &G);
@@ -309,6 +344,7 @@ int test_boardanim_run(void) {
     test_boardanim_fall_timing();
     test_boardanim_shuffle();
     test_boardanim_chest_style();
+    test_boardanim_chest_open();
     test_boardanim_toss_and_heal();
     test_boardanim_wall_and_upgrade();
     test_session_input_waits();

@@ -264,7 +264,10 @@ static void draw_movers(const Session *s) {
     for (int i = 0; i < a->nMovers; i++) {
         int x, y;
         if (!boardanim_mover_pos(&a->movers[i], a->phaseT, &x, &y)) continue;
-        draw_tile(s, a->movers[i].tile, times_of(s, a->movers[i].tile.id, 0, 0), (float)x, (float)y, 1, 1, 1);
+        const Mover *m = &a->movers[i];
+        PuppetTimes pt = times_of(s, m->tile.id, 0, 0);
+        pt.open = boardanim_mover_open(m);   // a chest being opened: the lid flips while it fades
+        draw_tile(s, m->tile, pt, (float)x, (float)y, 1, 1, boardanim_mover_alpha(m, a->phaseT));
     }
 }
 static Tile shown_at(const BoardAnim *a, int x, int y) {

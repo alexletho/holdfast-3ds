@@ -142,19 +142,74 @@ static void cat_pop(Pose *p, uint32_t frame, const PuppetTimes *t) {
     }
 }
 
-static void yarn(Pose *p, uint32_t seed, uint32_t frame, bool fullIdle) {
+// A sparkle that pulses for 24 frames every 2-4 s (its own period and phase from the seed): it swells, turns a
+// little and fades away. Hidden the rest of the time.
+static void glint(Pose *p, uint32_t seed, uint32_t frame) {
+    PartPose *g = &p->role[ROLE_GLINT];
+    uint32_t period = 120 + hash(seed * 3 + 1) % 120, k = (frame + hash(seed ^ 0xA5C3u)) % period;
+    if (k >= 24) { g->hidden = true; return; }
+    float u = (float)k / 24, s = sinf(3.14159f * u);
+    g->hidden = false;
+    g->sx = g->sy = 0.25f + 0.85f * s;
+    g->alpha = s;
+    g->angle = 0.8f * u;
+}
+
+// A chest at rest: the lid shut; with full idle its glint pulses (the Gold Chest's glow too).
+static void chest_idle(Pose *p, uint32_t seed, uint32_t frame, bool fullIdle) {
     pose_rest(p);
+    p->role[ROLE_GLINT].hidden = true;
     if (!fullIdle) return;
-    p->role[ROLE_BALL].angle = 0.05f * wave(frame, seed, 200);
-    p->role[ROLE_THREAD].angle = 0.18f * wave(frame, seed * 3, 110);
+    glint(p, seed, frame);
+    p->role[ROLE_GLOW].alpha = 0.8f + 0.2f * wave(frame, seed, 120);
+}
+
+// Opening a chest: the lid flips back around its hinge, -1.9 rad in 8 frames, and stays there.
+static void chest_open(Pose *p, uint32_t frame, const PuppetTimes *t) {
+    if (!t->open || frame < t->open) return;
+    p->role[ROLE_LID].angle = -1.9f * ease_out_cubic(clamp01((float)(frame - t->open) / 8));
+    p->role[ROLE_GLINT].hidden = true;
+}
+
+// The raw tiles at rest (only full idle moves them): the yarn's thread swings, the catnip's leaves sway, the feather
+// sways, the ice cube glints and the coin turns on its edge once in 3 s (sx = cos, never quite edge-on so it never
+// vanishes).
+static void raw_idle(Pose *p, Tile t, uint32_t frame, bool fullIdle) {
+    uint32_t seed = t.id;
+    pose_rest(p);
+    p->role[ROLE_GLINT].hidden = true;
+    if (!fullIdle) return;
+    switch (t.kind) {
+    case K_SENTRY:
+        p->role[ROLE_BALL].angle = 0.05f * wave(frame, seed, 200);
+        p->role[ROLE_THREAD].angle = 0.18f * wave(frame, seed * 3, 110);
+        break;
+    case K_LAUNCHER:
+        p->role[ROLE_BODY].angle = 0.04f * wave(frame, seed * 3, 170);
+        p->role[ROLE_LEAF].angle = 0.11f * wave(frame, seed, 130);
+        break;
+    case K_LANCER:
+        p->role[ROLE_BODY].angle = 0.09f * wave(frame, seed, 150);
+        break;
+    case K_FROST:
+        glint(p, seed, frame);
+        break;
+    case K_CACHE: {
+        float c = cosf(TAU * (float)((frame + hash(seed) % 180) % 180) / 180);
+        p->role[ROLE_ITEM].sx = fabsf(c) < 0.1f ? (c < 0 ? -0.1f : 0.1f) : c;
+        break;
+    }
+    }
 }
 
 void puppet_tile(Pose *p, Tile t, uint32_t frame, const PuppetTimes *pt, bool fullIdle) {
     static const PuppetTimes none = {0};
     if (!pt) pt = &none;
-    if (t.tier == 0) {
-        if (t.kind == K_SENTRY) yarn(p, t.id, frame, fullIdle);
-        else pose_rest(p);
+    if (t.tier == 0) { raw_idle(p, t, frame, fullIdle); return; }
+    if (t.kind == K_CACHE) {
+        chest_idle(p, t.id, frame, fullIdle);
+        chest_open(p, frame, pt);
+        cat_pop(p, frame, pt);
         return;
     }
     cat_idle(p, t.id, frame, fullIdle, t.kind == K_FROST);
