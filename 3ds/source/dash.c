@@ -193,8 +193,8 @@ static void cursor_card(const Session *s, const Look *L) {
 }
 
 // The tiles waiting in the wall, for columns with a window or door (a plain wall hides its tile).
+// Fog doesn't hide them: on the GBA it hides only tonight's mice.
 static void next_in_wall(const Game *g, const Look *L) {
-    if (game_preview_hidden(g)) return;
     text("Next in the wall:", 10, 124, SMALL, L->dim, 0, 0);
     for (int x = 0; x < BW; x++) {
         float px = 10 + x * 43.0f;

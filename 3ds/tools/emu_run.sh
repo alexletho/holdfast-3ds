@@ -1,7 +1,7 @@
 #!/bin/bash
 # Usage: emu_run.sh [--fresh] <script-file> <out-dir>
 # --fresh: delete the save (save.dat and save.dat.tmp) on the emulator's SD card first, so the app starts with no run.
-# Runs the script build (holdfast_script.3dsx, from `make script`) in the Azahar emulator, waits for the
+# Runs the script build (holdfast_script.3dsx, from `3ds/tools/build.sh script`) in the Azahar emulator, waits for the
 # script to finish, quits the emulator and copies the screenshots (BMP) into <out-dir>.
 set -u
 fresh=0
@@ -11,7 +11,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 source "$here/emu.env"
 script="$1"; out="$2"
 app="$here/../holdfast_script.3dsx"
-[ -f "$app" ] || { echo "missing $app (run: make script)" >&2; exit 2; }
+[ -f "$app" ] || { echo "missing $app (run: 3ds/tools/build.sh script)" >&2; exit 2; }
 
 data="$SDMC/3ds/Holdfast"
 mkdir -p "$data/shots" || exit 1

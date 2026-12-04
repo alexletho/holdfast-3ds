@@ -13,10 +13,12 @@ case "$root" in
     mkdir -p "$mirror"
     rsync -a --delete --exclude build --exclude build-script --exclude '*.3dsx' --exclude '*.smdh' --exclude '*.elf' \
         "$root/3ds" "$root/source" "$root/tests" "$mirror/" || exit 1
-    (cd "$mirror/3ds" && make "$@")
-    status=$?
-    cp -f "$mirror/3ds/"*.3dsx "$mirror/3ds/"*.smdh "$root/3ds/" 2>/dev/null
-    exit $status
+    (cd "$mirror/3ds" && make "$@") || exit $?
+    # Only after a successful make: copy back what it left (none after `clean`), and report a failed copy.
+    shopt -s nullglob
+    out=("$mirror/3ds/"*.3dsx "$mirror/3ds/"*.smdh)
+    if [ ${#out[@]} -gt 0 ]; then cp -f "${out[@]}" "$root/3ds/" || exit 1; fi
+    exit 0
     ;;
 *)
     cd "$root/3ds" && make "$@"
