@@ -15,6 +15,7 @@ static char *tokens[MAX_TOKENS];
 static int nTokens, pos, waitFrames;
 static bool active, quit, releaseNext;
 static uint32_t pressed;           // keys for the coming frame
+static uint32_t held;              // keys held down across frames (HB ... RB)
 // A shot in progress: ARMED waits for the next frame to be drawn, DRAWN has noted that frame's framebuffers,
 // READY saves them once the GPU has finished (at the next C3D_FrameBegin).
 enum { SHOT_NONE, SHOT_ARMED, SHOT_DRAWN, SHOT_READY };
@@ -57,7 +58,7 @@ void script_init(void) {
 bool script_active(void) { return active; }
 bool script_wants_quit(void) { return quit; }
 
-uint32_t script_keys(uint32_t realKeysHeld) { return active ? pressed : realKeysHeld; }
+uint32_t script_keys(uint32_t realKeysHeld) { return active ? pressed | held : realKeysHeld; }
 
 // Saves both screens as one 400x480 24-bit BMP: the top screen above, the bottom one centred below on black.
 // The framebuffers are BGR8, column-major and rotated: screen pixel (x, y) is at (x * 240 + (239 - y)) * 3.
@@ -155,8 +156,14 @@ void script_after_frame(Game *g) {
         if (!strncmp(t, "set:day=", 8)) { g->day = (int16_t)atoi(t + 8); continue; }
         if (!strncmp(t, "set:moves=", 10)) { g->moves = (int16_t)atoi(t + 10); continue; }
         if (!strncmp(t, "set:hearts=", 11)) { scen_hearts(g, atoi(t + 11)); continue; }
+        if (!strncmp(t, "set:event=", 10)) { g->event = (uint8_t)atoi(t + 10); continue; }
         uint32_t k = key_token(t);
         if (k) { pressed = k; releaseNext = true; return; }
+        // H<key> holds a key down until R<key> lets it go (e.g. HB w20 shot:x RB): a key name is never H or R + key.
+        if ((t[0] == 'H' || t[0] == 'R') && (k = key_token(t + 1)) != 0) {
+            if (t[0] == 'H') held |= k; else held &= ~k;
+            return;
+        }
     }
     quit = true;   // ran out of tokens
 }

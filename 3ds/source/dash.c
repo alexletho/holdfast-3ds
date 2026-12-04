@@ -147,9 +147,12 @@ static void buttons(const Session *s, const Look *L, bool night) {
 static void banner(const Session *s) {
     int y = dash_banner_y(s);
     if (y < 0) return;
-    rrect(8, (float)y, 304, DASH_BANNER_H, 8, ORANGE_LIGHT);
-    float h = text_height(s->msg, SMALL + 0.04f);
-    text(s->msg, 160, y + (DASH_BANNER_H - h) / 2, SMALL + 0.04f, 0xFF30241B, C2D_AlignCenter, 0);
+    int bh = dash_banner_h(s);
+    rrect(8, (float)y, 304, (float)bh, 8, ORANGE_LIGHT);
+    if (bh == DASH_BANNER_H) {
+        float h = text_height(s->msg, SMALL + 0.04f);
+        text(s->msg, 160, y + (DASH_BANNER_H - h) / 2, SMALL + 0.04f, 0xFF30241B, C2D_AlignCenter, 0);
+    } else text(s->msg, 160, y + 4, SMALL + 0.04f, 0xFF30241B, C2D_AlignCenter, 290);   // a long one wraps
 }
 
 static void top_bar(const Game *g, const Look *L, bool night) {
@@ -243,7 +246,13 @@ static void night_view(const Session *s, const Look *L) {
         text(t, x + 32, 109, BODY, L->ink, 0, 0);
         x += 82;
     }
-    if (g->event == EVT_FOG) text("Fog hides the mice", 10, 146, SMALL, L->dim, 0, 0);
+    // The Rat King's health while it is on the field, as on the GBA's side panel.
+    int hp = dash_boss_hp(s);
+    if (hp >= 0) {
+        snprintf(t, sizeof t, "%s HP: %d", ENEMY_NAME[E_BOSS], hp);
+        text(t, 10, 142, HEAD, 0xFF7A7AFF, 0, 0);
+    }
+    if (g->event == EVT_FOG) text("Fog hides the mice", 10, hp >= 0 ? 164 : 146, SMALL, L->dim, 0, 0);
 }
 
 static void controls(const Session *s) {

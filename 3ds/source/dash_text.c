@@ -119,15 +119,34 @@ int dash_button_enabled(const Session *s, uint8_t action) {
     return 1;
 }
 
+// A banner line holds about this many characters of the system font at the banner's size (a safe low estimate:
+// the text wraps on words), and each further line adds BANNER_LINE_H pixels.
+enum { BANNER_CHARS = 38, BANNER_LINE_H = 17 };
+
+int dash_banner_h(const Session *s) {
+    int len = (int)strlen(s->msg);
+    int lines = (len + BANNER_CHARS - 1) / BANNER_CHARS;
+    return lines <= 1 ? DASH_BANNER_H : DASH_BANNER_H + (lines - 1) * BANNER_LINE_H;
+}
+
 int dash_banner_y(const Session *s) {
     if (s->msgTimer <= 0 || !s->msg[0] || s->screen != SCR_PLAY || s->g.phase == PH_OVER) return -1;
-    int y = 170;
+    int h = dash_banner_h(s);
+    int y = 170 + DASH_BANNER_H - h;   // the bottom stays just above the day and night buttons; a tall one grows up
     if (s->g.phase == PH_PERK) {   // the reward buttons stack up from the bottom: sit just above them
         TouchButton b[DASH_MAX_BUTTONS];
         int n = dash_buttons(s, b, DASH_MAX_BUTTONS);
-        for (int i = 0; i < n; i++) if (b[i].y - DASH_BANNER_H - 4 < y) y = b[i].y - DASH_BANNER_H - 4;
+        for (int i = 0; i < n; i++) if (b[i].y - h - 4 < y) y = b[i].y - h - 4;
     }
-    return y;
+    return y < 0 ? 0 : y;
+}
+
+int dash_boss_hp(const Session *s) {
+    const Game *g = &s->g;
+    if (g->phase != PH_NIGHT) return -1;
+    const Enemy *boss = NULL;   // the last one, as the GBA's side panel picks it
+    for (int i = 0; i < g->nEnemies && i < MAX_ENEMIES; i++) if (g->enemies[i].type == E_BOSS) boss = &g->enemies[i];
+    return boss ? (int)((boss->hp + 255) >> 8) : -1;
 }
 
 // ---- Text --------------------------------------------------------------------------

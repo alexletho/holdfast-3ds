@@ -6,7 +6,7 @@
 #include <citro2d.h>
 #include "session.h"
 
-void fieldview_init(void);                 // loads romfs:/gfx/field.t3x; call after romfsInit and C2D_Init
+void fieldview_init(C2D_Font font);        // loads romfs:/gfx/field.t3x; call after romfsInit and C2D_Init (font may be NULL)
 void fieldview_draw(const Session *s);     // once per frame, with the top target already set as the scene
 void fieldview_exit(void);
 // Sprites for the bottom screen's cards (2x art: draw at scale 0.5 for the field's size). tex is NULL if none.

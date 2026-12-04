@@ -13,6 +13,8 @@
 #define MAX_SHOTS 64
 
 static C2D_SpriteSheet sheet;
+static C2D_Font font;
+static C2D_TextBuf tbuf;   // the lane counts under the peeking mice
 
 static const int CAT[5][4] = {
     {field_field_cat_0_1_idx, field_field_cat_0_2_idx, field_field_cat_0_3_idx, field_field_cat_0_4_idx},
@@ -33,7 +35,9 @@ typedef struct { int16_t x0, y0, x1, y1; uint8_t kind, age; } Shot;   // kind 0x
 static Shot shots[MAX_SHOTS];
 static uint32_t lastFrame;
 
-void fieldview_init(void) {
+void fieldview_init(C2D_Font f) {
+    font = f;
+    tbuf = C2D_TextBufNew(64);
     sheet = C2D_SpriteSheetLoad("romfs:/gfx/field.t3x");
     if (!sheet) svcBreak(USERBREAK_PANIC);
     for (size_t i = 0; i < C2D_SpriteSheetCount(sheet); i++)
@@ -44,7 +48,8 @@ void fieldview_init(void) {
 
 void fieldview_exit(void) {
     if (sheet) C2D_SpriteSheetFree(sheet);
-    sheet = NULL;
+    if (tbuf) C2D_TextBufDelete(tbuf);
+    sheet = NULL; tbuf = NULL; font = NULL;
 }
 
 static void sprite(int idx, float x, float y) {
@@ -64,6 +69,86 @@ static void rect(float x, float y, float w, float h, u32 clr) { C2D_DrawRectSoli
 static void outline(float x, float y, float w, float h, float t, u32 clr) {
     rect(x, y, w, t, clr); rect(x, y + h - t, w, t, clr);
     rect(x, y + t, t, h - 2 * t, clr); rect(x + w - t, y + t, t, h - 2 * t, clr);
+}
+
+// A sprite at some opacity (the see-through peeking mice).
+static void sprite_alpha(int idx, float x, float y, float alpha) {
+    C2D_ImageTint tint;
+    C2D_AlphaImageTint(&tint, alpha);
+    C2D_DrawImageAt(C2D_SpriteSheetGetImage(sheet, (size_t)idx), x, y, Z, &tint, SCALE, SCALE);
+}
+
+// While B is held by day: a gold outline on every other tile of the same kind and level as the one under the
+// cursor, the ones it can merge with (the GBA's draw_merge_marks). Board tiles look on the board, icebergs in the
+// water. The outlines breathe in and out a pixel.
+static void draw_merge_marks(const Session *s) {
+    const Game *g = &s->g;
+    if (!s->inspecting || s->grabbed || g->phase != PH_DAY || s->cy == WALL_ROW) return;
+    const Tile *t = game_tile_at(g, s->cx, s->cy);
+    if (!t->id || t->tier >= MAX_TIER) return;
+    bool water = s->cy == WATER_ROW;
+    float pulse = (float)((s->frameCount / 12) % 2);
+    int shown = 0;
+    for (int y = water ? WATER_ROW : 0; y <= (water ? WATER_ROW : BH - 1); y++)
+        for (int x = 0; x < BW; x++) {
+            const Tile *o = game_tile_at(g, x, y);
+            if ((x == s->cx && y == s->cy) || !o->id || o->kind != t->kind || o->tier != t->tier) continue;
+            if (++shown > 16) return;
+            float x0 = cell_x(x) - pulse, y0 = cell_y(y) - pulse, w = CELLPX + 2 * pulse;
+            outline(x0, y0, w, w, 4, C2D_Color32(90, 50, 0, 255));              // a dark rim, so it shows on the range tint
+            outline(x0 + 1, y0 + 1, w - 2, w - 2, 3, C2D_Color32(255, 196, 0, 255));   // gold
+        }
+}
+
+// By day: tonight's mice, see-through, peeking up from the sea at the bottom of each lane, with a count when more
+// than one is coming (the GBA's draw_play_sprites). Fog hides them. The Rat King's own peek is left to its arrow.
+static void draw_peeks(const Session *s) {
+    const Game *g = &s->g;
+    if (g->phase != PH_DAY || game_preview_hidden(g)) return;
+    int counts[BW][E_COUNT];
+    memset(counts, 0, sizeof counts);
+    for (int i = 0; i < g->nPlan && i < MAX_PLAN; i++)
+        if (g->plan[i].col < BW && g->plan[i].type < E_COUNT) counts[g->plan[i].col][g->plan[i].type]++;
+    float bob = (float)((s->frameCount / 15) % 2);
+    for (int x = 0; x < BW; x++) {
+        int total = 0, show = -1;
+        for (int e = 0; e < E_COUNT; e++) { total += counts[x][e]; if (counts[x][e]) show = e; }
+        if (!total) continue;
+        if (show == E_BOSS) {   // show any mob instead
+            show = -1;
+            for (int e = 0; e < E_BOSS; e++) if (counts[x][e]) show = e;
+            total--;
+        }
+        // 80 px art at half size: its head shows above the screen's bottom edge.
+        if (show >= 0) sprite_alpha(MOUSE[show], (float)(cell_x(x) + CELLPX / 2 - 20), 240 - 28 + bob, 0.6f);
+        if (total > 1 && tbuf) {
+            char c[2] = {(char)('0' + (total > 9 ? 9 : total)), 0};
+            float cx = (float)(cell_x(x) + CELLPX - 7), cy = 240 - 10;
+            C2D_DrawCircleSolid(cx, cy, Z, 8, C2D_Color32(30, 30, 50, 220));
+            C2D_Text t;
+            C2D_TextFontParse(&t, font, tbuf, c);
+            C2D_TextOptimize(&t);
+            float w, h;
+            C2D_TextGetDimensions(&t, 0.5f, 0.5f, &w, &h);
+            C2D_DrawText(&t, C2D_WithColor | C2D_AlignCenter, cx, cy - h / 2, Z, 0.5f, 0.5f, C2D_Color32(255, 255, 255, 255));
+        }
+    }
+}
+
+// The Rat King's lane on its day: a fast-blinking red arrow on the shore at the bottom of the lane, pointing up
+// the way it will come (the GBA keeps it there all day). Not while paused, as on the GBA.
+static void draw_boss_arrow(const Session *s) {
+    const Game *g = &s->g;
+    int lane = game_boss_lane(g);
+    if (g->phase != PH_DAY || !game_is_boss_day(g->day) || lane < 1 || lane > BW || s->screen != SCR_PLAY) return;
+    if (!((s->frameCount / 4) % 2)) return;
+    float cx = (float)(cell_x(lane - 1) + CELLPX / 2), top = (float)(FY0 + BH * CELLPX + 1);
+    u32 dark = C2D_Color32(40, 10, 10, 255), red = C2D_Color32(235, 40, 40, 255);
+    // A dark rim, then the red arrow: a head and a shaft.
+    C2D_DrawTriangle(cx, top - 2, dark, cx - 11, top + 12, dark, cx + 11, top + 12, dark, Z);
+    rect(cx - 5, top + 10, 10, 12, dark);
+    C2D_DrawTriangle(cx, top + 1, red, cx - 8, top + 10, red, cx + 8, top + 10, red, Z);
+    rect(cx - 3, top + 10, 6, 10, red);
 }
 
 // Sprite index of a board piece (cat, raw piece or iceberg), or -1.
@@ -113,6 +198,7 @@ static void draw_shots(void) {
 
 void fieldview_draw(const Session *s) {
     const Game *g = &s->g;
+    if (tbuf) C2D_TextBufClear(tbuf);
     const int sea = (int)((s->frameCount / 30) & 1);
     const int shoreY = FY0 + BH * CELLPX;
     const int boardR = cell_x(BW);
@@ -170,6 +256,10 @@ void fieldview_draw(const Session *s) {
         int n = game_range(g, s->cx, s->cy, xs, ys);
         for (int i = 0; i < n; i++) rect((float)cell_x(xs[i]), (float)cell_y(ys[i]), CELLPX, CELLPX, C2D_Color32(255, 220, 0, 102));
     }
+    // 12b. B-hold merge partners, tonight's mice peeking up each lane, the Rat King's lane
+    draw_merge_marks(s);
+    draw_peeks(s);
+    draw_boss_arrow(s);
     // 13. night tint over everything but the mice and shots
     if (g->phase == PH_NIGHT) rect(0, 0, 400, 240, C2D_Color32(40, 50, 120, 90));
     // 8. mice

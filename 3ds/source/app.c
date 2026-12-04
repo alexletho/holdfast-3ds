@@ -77,7 +77,7 @@ int main(void) {
     C2D_Font font = NULL;
     if (R_SUCCEEDED(CFGU_SecureInfoGetRegion(&region))) font = C2D_FontLoadSystem((CFG_Region)region);
 
-    fieldview_init();
+    fieldview_init(font);
     dash_init(font);
     menus_init(font);
     audio_init();

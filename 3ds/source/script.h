@@ -1,5 +1,6 @@
 // Screenshot-script mode (build with `make script`): replays tokens from sdmc:/3ds/Holdfast/script.txt.
 // Tokens, spelled as in tests/host_run.c: wN, A B U D L R S E RT LT, shot:NAME, set:..., quit.
+// Also, 3DS only: H<key> holds a key until R<key> releases it (HB ... RB), and set:event=N starts event N.
 // A line starting with '#' is a comment.
 // In normal builds everything here is a no-op.
 //

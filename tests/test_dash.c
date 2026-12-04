@@ -135,12 +135,20 @@ static void test_enabled_and_banner(void) {
         for (int k = 1; k <= 3; k++) {
             fresh(phases[p]);
             S.g.nOffered = (uint8_t)k;
-            strcpy(S.msg, "Speed 4x"); S.msgTimer = 10;
-            int y = dash_banner_y(&S);
-            CHECK(y >= 0, "banner shown");
-            TouchButton b[DASH_MAX_BUTTONS];
-            int n = dash_buttons(&S, b, DASH_MAX_BUTTONS);
-            for (int i = 0; i < n; i++) CHECK(y + DASH_BANNER_H <= b[i].y || y >= b[i].y + b[i].h, "banner clear of the buttons");
+            for (int m = 0; m < 2; m++) {
+                // A one-line banner, and an event announcement (the longest message) that needs several lines.
+                if (m == 0) strcpy(S.msg, "Speed 4x");
+                else snprintf(S.msg, sizeof S.msg, "This week: Swarm Season. %s Lasts until the boss on day 140 is beaten.",
+                              EVENT_TEXT[EVT_MOB]);
+                S.msgTimer = 10;
+                int y = dash_banner_y(&S), h = dash_banner_h(&S);
+                CHECK(y >= 0, "banner shown");
+                CHECK(m == 0 ? h == DASH_BANNER_H : h > DASH_BANNER_H, "a long message gets a taller banner");
+                CHECK(y >= 0 && y + h <= 240, "banner on screen");
+                TouchButton b[DASH_MAX_BUTTONS];
+                int n = dash_buttons(&S, b, DASH_MAX_BUTTONS);
+                for (int i = 0; i < n; i++) CHECK(y + h <= b[i].y || y >= b[i].y + b[i].h, "banner clear of the buttons");
+            }
         }
     }
     S.msgTimer = 0;
@@ -185,7 +193,23 @@ static void test_title_grid_matches_nav(void) {
     }
 }
 
+// At night the GBA shows the Rat King's health, rounded up to whole points, while it is on the field.
+static void test_boss_hp(void) {
+    fresh(PH_NIGHT);
+    S.g.nEnemies = 2;
+    S.g.enemies[0] = (Enemy){3 << 16, 256, 256, 1, E_GRUNT, 1, 0, 0};
+    S.g.enemies[1] = (Enemy){3 << 16, 41 * 256 + 1, 42 * 256, 2, E_BOSS, 3, 0, 0};
+    CHECK(dash_boss_hp(&S) == 42, "boss health rounds up, as the GBA's (hp + 255) >> 8");
+    S.g.enemies[1].hp = 7 * 256;
+    CHECK(dash_boss_hp(&S) == 7, "whole points");
+    S.g.nEnemies = 1;
+    CHECK(dash_boss_hp(&S) < 0, "no Rat King: nothing shown");
+    S.g.nEnemies = 2; S.g.phase = PH_DAY;
+    CHECK(dash_boss_hp(&S) < 0, "by day: nothing shown");
+}
+
 int test_dash_run(void) {
+    test_boss_hp();
     test_title_grid_matches_nav();
     test_no_menu_while_rewarding();
     test_enabled_and_banner();
