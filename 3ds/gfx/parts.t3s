@@ -11,6 +11,8 @@ parts/archer1_eyes_shut.png
 parts/archer1_hat.png
 parts/archer1_head.png
 parts/archer1_star1.png
+parts/archer1_string_l.png
+parts/archer1_string_u.png
 parts/archer1_tail.png
 parts/archer2_arm_l.png
 parts/archer2_arm_r.png
@@ -26,6 +28,8 @@ parts/archer2_head.png
 parts/archer2_scarf.png
 parts/archer2_star1.png
 parts/archer2_star2.png
+parts/archer2_string_l.png
+parts/archer2_string_u.png
 parts/archer2_tail.png
 parts/archer3_arm_l.png
 parts/archer3_arm_r.png
@@ -43,6 +47,8 @@ parts/archer3_scarf.png
 parts/archer3_star1.png
 parts/archer3_star2.png
 parts/archer3_star3.png
+parts/archer3_string_l.png
+parts/archer3_string_u.png
 parts/archer3_tail.png
 parts/archer4_arm_l.png
 parts/archer4_arm_r.png
@@ -62,6 +68,8 @@ parts/archer4_star1.png
 parts/archer4_star2.png
 parts/archer4_star3.png
 parts/archer4_star4.png
+parts/archer4_string_l.png
+parts/archer4_string_u.png
 parts/archer4_tail.png
 parts/gun1_arm_l.png
 parts/gun1_arm_r.png

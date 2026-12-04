@@ -312,19 +312,26 @@ private let gunCat = CatFamily(
 private let archerFur = RGB(0x8C93A8), archerDark = RGB(0x5D6479)
 private let capPurple = RGB(0x7A4FD6), scarfPurple = RGB(0xA46BF2), bowWood = RGB(0x9B6A3C), quiverBrown = RGB(0x7A4B2E)
 
-/// The bow stands at the body's left edge, held by the left paw at its grip (the part's pivot); the right paw rests on the string.
-private let bowGrip: (CGFloat, CGFloat) = (18, 68)
+/// The bow stands at the body's left edge, held by the left paw at its grip (the part's pivot); the right paw rests on
+/// the string. The string is two parts, split where the paw rests, each turning around its nock when the paw draws
+/// (puppet.c's string_follows_paw uses these numbers: string x 40, nocks y 44 and 92, paw at (40, 77)).
+private let bowGrip: (CGFloat, CGFloat) = (21, 68)
+private let stringX: CGFloat = 40, stringTop: CGFloat = 44, stringMid: CGFloat = 77, stringBottom: CGFloat = 92
 
-/// A short recurve bow, upright: thick wooden limbs bowing out to the left, a pale string, a wrapped grip.
-/// Chunky, so it reads at game size; IV is gold with a purple gem.
+/// A short recurve bow, upright: thick wooden limbs bowing out to the left, a wrapped grip. Chunky, so it reads at
+/// game size; IV is gold with a purple gem. It keeps clear of the card's edge.
 private func bow(_ golden: Bool, _ p: Pen) {
     let wood = golden ? RGB(0xFFCB45) : bowWood
-    let limbs: [(CGFloat, CGFloat)] = [(38, 43), (26, 49), (19, 58), (17.5, 68), (19, 78), (26, 87), (38, 93)]
-    line(p, 36, 44, 36, 92, RGB.ink, 4.6)                                            // the string, outlined
-    line(p, 36, 44, 36, 92, cream, 2.4)
+    let limbs: [(CGFloat, CGFloat)] = [(41, 43), (29, 49), (22, 58), (20.5, 68), (22, 78), (29, 87), (41, 93)]
     p.limb(limbs, wood, width: 7)
-    p.shade(Pen.rect(13.5, 61.5, 9, 13, r: 3), golden ? RGB(0xB86BFF) : capPurple, gloss: golden, lineWidth: 2.5)   // the grip wrap
-    for (x, y) in [(38.0, 43.0), (38.0, 93.0)] as [(CGFloat, CGFloat)] { p.shade(Pen.circle(x, y, 3.4), golden ? gold : cream, gloss: false, lineWidth: 2) }   // the nocks
+    p.shade(Pen.rect(16.5, 61.5, 9, 13, r: 3), golden ? RGB(0xB86BFF) : capPurple, gloss: golden, lineWidth: 2.5)   // the grip wrap
+    for (x, y) in [(41.0, 43.0), (41.0, 93.0)] as [(CGFloat, CGFloat)] { p.shade(Pen.circle(x, y, 3.4), golden ? gold : cream, gloss: false, lineWidth: 2) }   // the nocks
+}
+
+/// One half of the string, from `y0` to `y1`.
+private func bowString(_ y0: CGFloat, _ y1: CGFloat, _ p: Pen) {
+    line(p, stringX, y0, stringX, y1, RGB.ink, 4.6)
+    line(p, stringX, y0, stringX, y1, cream, 2.4)
 }
 
 /// The quiver on the cat's back: it shows over the right shoulder with its arrows' feathers, held by a strap across the chest.
@@ -367,11 +374,15 @@ private let archerCat = CatFamily(
     headMarks: { p in   // a white mask: a blaze down the forehead widening over the cheeks and muzzle
         p.fill(Pen.blob([(50, 30), (56, 38), (64, 48), (73, 56), (63, 65), (50, 66.5), (37, 65), (27, 56), (36, 48), (44, 38)]), .white)
     },
-    arms: (Arm(pts: [(39, 70), (30, 72), (21, 69.5)], paw: (20, 69)), Arm(pts: [(61, 70), (54, 79), (44, 80)], paw: (41.5, 80.5))),
+    arms: (Arm(pts: [(39, 70), (32, 72), (24, 69.5)], paw: (23, 69)),
+           // The string arm turns around its top end, hidden under the chin, so the paw swings back along the draw.
+           Arm(pts: [(47, 64), (45, 71), (41, 77)], paw: (40, 77.5))),
     held: { tier in
         var parts: [PartSpec] = []
         if tier >= 3 { parts.append(catPart("quiver", "NONE", "body", (60, 70)) { p in quiver(tier >= 4, p) }) }
         parts.append(catPart("bow", "BOW", "body", bowGrip) { p in bow(tier >= 4, p) })
+        parts.append(catPart("string_u", "STRING_U", "bow", (stringX, stringTop)) { p in bowString(stringTop, stringMid, p) })
+        parts.append(catPart("string_l", "STRING_L", "bow", (stringX, stringBottom)) { p in bowString(stringMid, stringBottom, p) })
         return parts
     },
     front: { tier in

@@ -91,7 +91,7 @@ static void test_rig_tables(void) {
             CHECK(has_role(r, ROLE_EYES) && has_role(r, ROLE_EYES_SHUT), "a cat has open and shut eyes");
             CHECK(has_role(r, ROLE_GUN) == (kinds[k] == K_LAUNCHER) && has_role(r, ROLE_MUZZLE) == (kinds[k] == K_LAUNCHER),
                   "only Gun Cats hold a popgun");
-            CHECK(has_role(r, ROLE_BOW) == (kinds[k] == K_LANCER), "only Archer Cats hold a bow");
+            CHECK(has_role(r, ROLE_BOW) == (kinds[k] == K_LANCER) && has_role(r, ROLE_STRING_U) == (kinds[k] == K_LANCER) && has_role(r, ROLE_STRING_L) == (kinds[k] == K_LANCER), "only Archer Cats hold a bow and its string");
             for (int j = 0; j < 3; j++)
                 CHECK(j == k || r != rig_for_tile((Tile){5, (uint8_t)kinds[j], (uint8_t)tier}), "each family has its own rig");
             bool seen[64] = {false};
@@ -128,23 +128,25 @@ static void test_gun_shot(void) {
     CHECK(p.role[ROLE_BODY].sx < 0, "also with full idle");
 }
 
-// The Archer Cat's shot: the right paw draws back 0.5 rad over 5 frames (the bow tilts 0.15), lets go in 2, and
-// settles by the end; it faces the side it shoots, like the Gun Cat.
+// The Archer Cat's shot: the right paw (resting on the string) draws back 0.9 rad over 5 frames, the string halves
+// follow it (the upper turns one way, the lower the other) and the bow tilts 0.15; it lets go in 2 and settles by the end; it faces the side it shoots, like the Gun Cat.
 static void test_archer_shot(void) {
     Pose p;
     Tile archer = {57, K_LANCER, 3};
     puppet_tile(&p, archer, 700, &(PuppetTimes){0}, false);
-    CHECK(near(p.role[ROLE_PAW_R].angle, 0) && near(p.role[ROLE_BOW].angle, 0) && p.role[ROLE_BODY].sx > 0, "at rest: paw and bow still, facing right");
+    CHECK(near(p.role[ROLE_PAW_R].angle, 0) && near(p.role[ROLE_BOW].angle, 0) && near(p.role[ROLE_STRING_U].angle, 0) && p.role[ROLE_BODY].sx > 0, "at rest: paw, bow and string still, facing right");
     PuppetTimes t = {.shot = 700, .shotDir = 1};
     puppet_tile(&p, archer, 702, &t, false);
-    CHECK(p.role[ROLE_PAW_R].angle < 0 && p.role[ROLE_PAW_R].angle > -0.5f, "the draw is under way at shot + 2");
+    CHECK(p.role[ROLE_PAW_R].angle < 0 && p.role[ROLE_PAW_R].angle > -0.9f, "the draw is under way at shot + 2");
     puppet_tile(&p, archer, 705, &t, false);
     CHECK(p.role[ROLE_PAW_R].angle < -0.3f, "the paw is drawn back at shot + 5");
-    CHECK(near(p.role[ROLE_PAW_R].angle, -0.5f) && near(p.role[ROLE_BOW].angle, 0.15f), "fully drawn: paw -0.5, bow 0.15");
+    CHECK(near(p.role[ROLE_PAW_R].angle, -0.9f) && near(p.role[ROLE_BOW].angle, 0.15f), "fully drawn: paw -0.9, bow 0.15");
+    CHECK(p.role[ROLE_STRING_U].angle < -0.3f && p.role[ROLE_STRING_L].angle > 0.3f, "the string is pulled back by the paw: its halves turn apart");
     puppet_tile(&p, archer, 706, &t, false);
-    CHECK(p.role[ROLE_PAW_R].angle > -0.3f, "the release snaps it back in 2 frames");
+    CHECK(p.role[ROLE_PAW_R].angle > -0.6f, "the release snaps it back in 2 frames");
     puppet_tile(&p, archer, 700 + PUPPET_SHOT_FRAMES, &t, false);
-    CHECK(near(p.role[ROLE_PAW_R].angle, 0) && near(p.role[ROLE_BOW].angle, 0), "paw and bow are at rest when the shot ends");
+    CHECK(near(p.role[ROLE_PAW_R].angle, 0) && near(p.role[ROLE_BOW].angle, 0) &&
+          near(p.role[ROLE_STRING_U].angle, 0) && near(p.role[ROLE_STRING_L].angle, 0), "paw, bow and string are at rest when the shot ends");
     t.shotDir = -1;
     puppet_tile(&p, archer, 702, &t, true);
     CHECK(p.role[ROLE_BODY].sx < 0, "shooting left, the cat faces left, also with full idle");

@@ -50,12 +50,13 @@ static void tower_shot(Pose *p, uint32_t frame, const PuppetTimes *t) {
     p->role[ROLE_BODY].sy *= 1 - 0.04f * up;
 }
 
-// The Gun Cat faces the side it last fired (the whole cat mirrored). A shot kicks the popgun up around its grip
-// (out in 3 frames, back in 9) and pops a cork star at the muzzle for 4 frames.
+// A cat that shoots sideways faces the side it last shot (the whole cat mirrored).
 static void face_shot_side(Pose *p, const PuppetTimes *t) {
     if (t->shotDir < 0) p->role[ROLE_BODY].sx = -p->role[ROLE_BODY].sx;
 }
 
+// The Gun Cat's shot kicks the popgun up around its grip (out in 3 frames, back in 9) and pops a cork star at the
+// muzzle for 4 frames.
 static void gun_shot(Pose *p, uint32_t frame, const PuppetTimes *t) {
     face_shot_side(p, t);
     if (!t->shot || frame < t->shot || frame - t->shot >= PUPPET_SHOT_FRAMES) return;
@@ -75,8 +76,19 @@ static void gun_shot(Pose *p, uint32_t frame, const PuppetTimes *t) {
     }
 }
 
-// The Archer Cat faces the side it last shot, like the Gun Cat. A shot: draw (the string paw pulls back 0.5 rad over
-// 5 frames while the bow tilts 0.15), release (both snap back in 2), settle (the bow wobbles to rest in 11).
+// The Archer Cat's shot: draw (the paw, resting on the string, pulls back 0.9 rad over 5 frames; the string follows
+// it and the bow tilts 0.15), release (all snap back in 2), settle (the bow wobbles to rest in 11).
+// The string is two halves, each turning around its nock so its end stays on the paw. Design units (Cats.swift):
+// the string runs x = 40, from the top nock y = 44 to the bottom nock y = 92, and the paw rests on it at (40, 77),
+// turning around its pivot (47, 64) under the chin.
+static void string_follows_paw(Pose *p, float pawAngle) {
+    const float qx = 47, qy = 64, rx = 40 - qx, ry = 77 - qy, sx = 40, top = 44, bot = 92;
+    float c = cosf(pawAngle), s = sinf(pawAngle);
+    float px = qx + rx * c - ry * s, py = qy + rx * s + ry * c;   // where the paw is now
+    p->role[ROLE_STRING_U].angle = atan2f(-(px - sx), py - top);   // the upper half hangs from its nock down to the paw
+    p->role[ROLE_STRING_L].angle = atan2f(px - sx, bot - py);      // the lower half rises from its nock up to the paw
+}
+
 static void archer_shot(Pose *p, uint32_t frame, const PuppetTimes *t) {
     face_shot_side(p, t);
     if (!t->shot || frame < t->shot || frame - t->shot >= PUPPET_SHOT_FRAMES) return;
@@ -84,8 +96,9 @@ static void archer_shot(Pose *p, uint32_t frame, const PuppetTimes *t) {
     if (f <= 5) { paw = ease_in_out(f / 5); bow = paw; }
     else if (f < 7) { paw = bow = 1 - (f - 5) / 2; }
     else { paw = 0; bow = -0.3f * sinf(TAU * (f - 7) / 8) * (1 - (f - 7) / 11); }   // the bow's recoil, dying away
-    p->role[ROLE_PAW_R].angle = -0.5f * paw;
+    p->role[ROLE_PAW_R].angle = -0.9f * paw;
     p->role[ROLE_BOW].angle = 0.15f * bow;
+    string_follows_paw(p, p->role[ROLE_PAW_R].angle);
     p->role[ROLE_HEAD].angle += 0.03f * paw;
 }
 

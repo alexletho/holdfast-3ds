@@ -7,9 +7,9 @@
 #include "rig.h"
 
 #define PUPPET_POP_FRAMES 40    // a merge pop, stars included
-#define PUPPET_SHOT_FRAMES 18   // a cat's shot: the Tower Cat's paw swipe, the Gun Cat's kick
+#define PUPPET_SHOT_FRAMES 18   // a cat's shot: the Tower Cat's paw swipe, the Gun Cat's kick, the Archer Cat's draw and release
 
-// When this puppet's actions started (frame numbers); 0 = not playing. shotDir: the side a Gun Cat faces, the
+// When this puppet's actions started (frame numbers); 0 = not playing. shotDir: the side a Gun or Archer Cat faces, the
 // side it last fired (-1 left, 1 or 0 right); lookY: where its eyes glance (-1 up, 1 down, 0 ahead).
 typedef struct { uint32_t pop, shot, open, flinch, cheer; int8_t shotDir, lookY; } PuppetTimes;
 
