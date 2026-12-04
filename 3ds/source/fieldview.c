@@ -1,5 +1,6 @@
-// The field on the 3DS top screen. Reads the Session, never changes it; the state kept here only animates it:
-// the ring of shot sprites (CE_SHOT events), each tile's motion (followed by its id) and tiles leaving the board.
+// The field on the 3DS top screen. Reads the Session, never changes it. The board is the one s->anim shows (each
+// move's events played in order, boardanim.c); the state kept here only animates it: the ring of shot sprites
+// (CE_SHOT events), each tile's landing squash and each Tower Cat's swipe.
 // Sprites are 2x art drawn at scale 0.5. The Tower Cat, its Yarn and the Mouse are puppets (milestone 2 sample).
 #include "fieldview.h"
 #include <3ds.h>
@@ -187,86 +188,45 @@ static void draw_shots(void) {
 
 
 // ---- Tile motion -----------------------------------------------------------------------------------------
-// Each tile is followed by its id: one that turns up in another cell glides there (ease-out) and lands with a
-// little squash. Merges pop the new piece in after the merged tiles fly into it; tossed tiles fly off and fade.
-#define TRACK 128
-#define SLIDE_FRAMES 8
+// The board shown is s->anim's (boardanim.c plays each move's events in order, as on the GBA); tiles in flight
+// are its movers. Kept here only to animate: when each tile last landed (an 8-frame squash) and when each Tower
+// Cat last swiped (by cell: the board doesn't move at night).
 #define LAND_FRAMES 8
-#define FLY_FRAMES 8
-#define TOSS_FRAMES 14
-#define MAX_GHOSTS 24
-typedef struct { uint16_t id; float x, y, fromX, fromY; uint32_t moved, seen, pop, shot; } Track;
-typedef struct { Tile t; float x0, y0, x1, y1; uint32_t start, frames; } Ghost;   // frames 0 = free
-static Track track[TRACK];
-static Ghost ghosts[MAX_GHOSTS];
-static uint32_t lastDrawn, lastLogSeq;
+#define POP_FRAMES 16   // the pop of pieces that are not puppets yet
+#define MAX_LANDS 32
+typedef struct { uint16_t id; uint32_t frame; } Land;
+static Land lands[MAX_LANDS];
+static int nextLand;
+static uint32_t swipe[BH][BW];
+static uint32_t lastDrawn;
 
-static Track *track_get(uint16_t id, uint32_t now) {
-    Track *freeSlot = NULL;
-    for (int k = 0; k < TRACK; k++) {
-        Track *e = &track[(id + k) % TRACK];
-        if (e->id == id && e->seen + 2 >= now) return e;
-        if (!freeSlot && (e->id == 0 || e->seen + 2 < now)) freeSlot = e;
-        if (e->id == 0) break;
-    }
-    if (!freeSlot) return NULL;
-    *freeSlot = (Track){id, -1000, -1000, -1000, -1000, 0, now, 0, 0};
-    return freeSlot;
-}
-
-// Where the tile shows now (sliding from where it was, then landing), and its squash.
-static void track_pos(const Track *e, uint32_t now, float *x, float *y, float *sx, float *sy) {
-    *x = e->x; *y = e->y; *sx = *sy = 1;
-    if (!e->moved || now < e->moved) return;
-    uint32_t f = now - e->moved;
-    if (f < SLIDE_FRAMES) {
-        float u = ease_out_cubic((float)f / SLIDE_FRAMES);
-        *x = e->fromX + (e->x - e->fromX) * u; *y = e->fromY + (e->y - e->fromY) * u;
-    } else if (f < SLIDE_FRAMES + LAND_FRAMES) {
-        float k = sinf(3.14159f * (float)(f - SLIDE_FRAMES) / LAND_FRAMES);
-        *sy = 1 - 0.12f * k; *sx = 1 + 0.08f * k;
+// Movers that have landed on the board this phase: note when, once each.
+static void note_landings(const BoardAnim *a) {
+    for (int i = 0; i < a->nMovers; i++) {
+        const Mover *m = &a->movers[i];
+        if (!m->done) continue;
+        uint32_t at = m->start + m->dur;
+        bool known = false;
+        for (int k = 0; k < MAX_LANDS && !known; k++) known = lands[k].id == m->tile.id && lands[k].frame == at;
+        if (known) continue;
+        lands[nextLand] = (Land){m->tile.id, at};
+        nextLand = (nextLand + 1) % MAX_LANDS;
     }
 }
-
-// The tile is in the cell at (x, y) this frame.
-static Track *track_place(uint16_t id, float x, float y, uint32_t now) {
-    Track *e = track_get(id, now);
-    if (!e) return NULL;
-    if (e->x == -1000) { e->x = e->fromX = x; e->y = e->fromY = y; }
-    else if (e->x != x || e->y != y) {
-        float cx, cy, sx, sy;
-        track_pos(e, now, &cx, &cy, &sx, &sy);
-        e->fromX = cx; e->fromY = cy; e->x = x; e->y = y; e->moved = now;
-    }
-    e->seen = now;
-    return e;
-}
-
-static void ghost_add(Tile t, float x0, float y0, float x1, float y1, uint32_t start, uint32_t frames) {
-    for (int k = 0; k < MAX_GHOSTS; k++)
-        if (!ghosts[k].frames) { ghosts[k] = (Ghost){t, x0, y0, x1, y1, start, frames}; return; }
-}
-
-// A new move's events: merged tiles fly into their target, which pops in; tossed tiles fly off.
-static void read_day_log(const Session *s, uint32_t now) {
-    if (s->dayLogSeq == lastLogSeq) return;
-    lastLogSeq = s->dayLogSeq;
-    for (int i = 0; i < s->dayLog.n; i++) {
-        const Event *ev = &s->dayLog.e[i];
-        float ax = (float)cell_x(ev->ax), ay = (float)cell_y(ev->ay);
-        if (ev->type == EV_CONSUME) ghost_add(ev->tile, ax, ay, (float)cell_x(ev->bx), (float)cell_y(ev->by), now, FLY_FRAMES);
-        else if (ev->type == EV_REMOVE && ev->value == 0)
-            ghost_add(ev->tile, ax, ay, ax + ev->bx * CELLPX * 1.5f, ay + ev->by * CELLPX * 1.5f, now, TOSS_FRAMES);
-        else if (ev->type == EV_REMOVE) ghost_add(ev->tile, ax, ay, ax, ay, now, TOSS_FRAMES);
-        else if ((ev->type == EV_MERGE || ev->type == EV_UPGRADED) && ev->tile.id) {
-            Track *e = track_get(ev->tile.id, now);
-            if (e) { if (e->x == -1000) { e->x = e->fromX = ax; e->y = e->fromY = ay; } e->pop = now + (ev->type == EV_MERGE ? FLY_FRAMES : 0); }
-        }
+// The landing squash of tile `id` now: sx, sy around its bottom centre.
+static void land_squash(uint16_t id, uint32_t now, float *sx, float *sy) {
+    *sx = *sy = 1;
+    for (int k = 0; k < MAX_LANDS; k++) {
+        if (lands[k].id != id || now < lands[k].frame || now - lands[k].frame >= LAND_FRAMES) continue;
+        float q = sinf(3.14159f * (float)(now - lands[k].frame) / LAND_FRAMES);
+        *sy = 1 - 0.12f * q; *sx = 1 + 0.08f * q;
+        return;
     }
 }
 
 // One tile with its top-left at (x, y), squashed by (sx, sy) around its bottom centre, faded by alpha.
-static void draw_tile(const Session *s, Tile t, const Track *e, float x, float y, float sx, float sy, float alpha) {
+// pt: when its merge pop and swipe started (frame numbers, 0 = none).
+static void draw_tile(const Session *s, Tile t, PuppetTimes pt, float x, float y, float sx, float sy, float alpha) {
     uint32_t now = s->frameCount;
     if (!t.id) return;
     if (t.kind == K_SENTRY) {
@@ -275,7 +235,6 @@ static void draw_tile(const Session *s, Tile t, const Track *e, float x, float y
             puppet_yarn(&p, t.id, now, s->idleFull);
             puppet_draw(&RIG_YARN, &p, x + CELLPX / 2 * (1 - sx), y + CELLPX * (1 - sy), sx, sy, alpha);
         } else {
-            PuppetTimes pt = {e ? e->pop : 0, e ? e->shot : 0};
             puppet_cat(&p, t.tier, t.id, now, &pt, s->idleFull);
             puppet_draw(puppet_tower_rig(t.tier), &p, x + CELLPX / 2 * (1 - sx), y + CELLPX * (1 - sy), sx, sy, alpha);
         }
@@ -283,8 +242,8 @@ static void draw_tile(const Session *s, Tile t, const Track *e, float x, float y
     }
     int idx = tile_sprite(t);
     if (idx < 0) return;
-    if (e && e->pop && now >= e->pop && now - e->pop < 16) {   // the merge pop, for pieces that are not puppets yet
-        float k = 0.2f + 0.8f * ease_out_back((float)(now - e->pop) / 16);
+    if (pt.pop && now >= pt.pop && now - pt.pop < POP_FRAMES) {
+        float k = 0.2f + 0.8f * ease_out_back((float)(now - pt.pop) / POP_FRAMES);
         sx *= k; sy *= k;
     }
     C2D_ImageTint tint;
@@ -292,19 +251,27 @@ static void draw_tile(const Session *s, Tile t, const Track *e, float x, float y
     C2D_DrawImageAt(C2D_SpriteSheetGetImage(sheet, (size_t)idx), x + CELLPX / 2 * (1 - sx), y + CELLPX * (1 - sy), Z,
                     alpha < 1 ? &tint : NULL, SCALE * sx, SCALE * sy);
 }
-
-static void draw_ghosts(const Session *s) {
-    uint32_t now = s->frameCount;
-    for (int k = 0; k < MAX_GHOSTS; k++) {
-        Ghost *gh = &ghosts[k];
-        if (!gh->frames) continue;
-        if (now < gh->start) continue;
-        float u = (float)(now - gh->start) / (float)gh->frames;
-        if (u >= 1) { gh->frames = 0; continue; }
-        float e = ease_out_cubic(u), sc = 1 - 0.6f * u;
-        float x = gh->x0 + (gh->x1 - gh->x0) * e + CELLPX / 2 * (1 - sc), y = gh->y0 + (gh->y1 - gh->y0) * e + CELLPX / 2 * (1 - sc);
-        draw_tile(s, gh->t, NULL, x, y - CELLPX / 2 * (1 - sc), sc, sc, 1 - u * u);
+static PuppetTimes times_of(const Session *s, uint16_t id, uint32_t shot) {
+    return (PuppetTimes){boardanim_pop_frame(&s->anim, id), shot};
+}
+// A tile resting in a cell of the shown board (or the iceberg lane), with its landing squash.
+static void draw_cell_tile(const Session *s, Tile t, int c, int r, uint32_t shot) {
+    float sx, sy;
+    land_squash(t.id, s->frameCount, &sx, &sy);
+    draw_tile(s, t, times_of(s, t.id, shot), (float)cell_x(c), (float)cell_y(r), sx, sy, 1);
+}
+// Tiles in flight, on the GBA's curves (boardanim_mover_pos).
+static void draw_movers(const Session *s) {
+    const BoardAnim *a = &s->anim;
+    if (!a->animating) return;
+    for (int i = 0; i < a->nMovers; i++) {
+        int x, y;
+        if (!boardanim_mover_pos(&a->movers[i], a->phaseT, &x, &y)) continue;
+        draw_tile(s, a->movers[i].tile, times_of(s, a->movers[i].tile.id, 0), (float)x, (float)y, 1, 1, 1);
     }
+}
+static Tile shown_at(const BoardAnim *a, int x, int y) {
+    return y == WALL_ROW ? a->next[x] : y == WATER_ROW ? a->water[x] : a->board[y][x];
 }
 
 static void add_shots(const Session *s) {
@@ -314,8 +281,8 @@ static void add_shots(const Session *s) {
         const CEvent *c = &s->frameEvents[i];
         if (c->type != CE_SHOT || c->x < 0 || c->x >= BW || c->y < 0 || c->y >= BH || c->value < 0 || c->value >= BW) continue;
         if (c->kind == K_SENTRY) {   // the Tower Cat swipes (not again until most of the last swipe is done)
-            Track *e = track_get(s->g.board[c->y][c->x].id, s->frameCount);
-            if (e && (!e->shot || s->frameCount - e->shot > 10)) e->shot = s->frameCount;
+            uint32_t *w = &swipe[c->y][c->x];
+            if (!*w || s->frameCount - *w > 10) *w = s->frameCount;
         }
         for (int k = 0; k < MAX_SHOTS; k++) {
             if (shots[k].kind != 0xFF) continue;
@@ -329,18 +296,16 @@ static void add_shots(const Session *s) {
 
 void fieldview_draw(const Session *s) {
     const Game *g = &s->g;
+    const BoardAnim *a = &s->anim;
     if (tbuf) C2D_TextBufClear(tbuf);
     const int sea = (int)((s->frameCount / 30) & 1);
     const int shoreY = FY0 + BH * CELLPX;
     const int boardR = cell_x(BW);
     const uint32_t now = s->frameCount;
-    // Coming back from another screen (or a new run): forget every tile's motion, don't replay an old move.
-    if (now != lastDrawn + 1) {
-        memset(track, 0, sizeof track); memset(ghosts, 0, sizeof ghosts);
-        lastLogSeq = s->dayLogSeq;
-    }
+    // Coming back from another screen (or a new run): forget old landings and swipes.
+    if (now != lastDrawn + 1) { memset(lands, 0, sizeof lands); memset(swipe, 0, sizeof swipe); }
     lastDrawn = now;
-    read_day_log(s, now);
+    note_landings(a);
     add_shots(s);
 
     // 1. stone side strips, beside the wall and the board
@@ -354,29 +319,25 @@ void fieldview_draw(const Session *s) {
     // 2. rug checkerboard
     for (int r = 0; r < BH; r++)
         for (int c = 0; c < BW; c++) sprite(RUG[(r + c) & 1], (float)cell_x(c), (float)cell_y(r));
-    // 3. board tiles (the held one is drawn lifted, later)
+    // 3. board tiles as shown (the held one is drawn lifted, later)
     const bool day = g->phase == PH_DAY || g->phase == PH_PLACE;
     const bool held = s->grabbed && g->phase == PH_DAY;
     for (int r = 0; r < BH; r++)
         for (int c = 0; c < BW; c++) {
-            Tile t = g->board[r][c];
-            if (!t.id) continue;
-            Track *e = track_place(t.id, (float)cell_x(c), (float)cell_y(r), now);
-            if (held && c == s->cx && r == s->cy) continue;
-            float x = (float)cell_x(c), y = (float)cell_y(r), sx = 1, sy = 1;
-            if (e) track_pos(e, now, &x, &y, &sx, &sy);
-            draw_tile(s, t, e, x, y, sx, sy, 1);
+            Tile t = a->board[r][c];
+            if (!t.id || (held && c == s->cx && r == s->cy)) continue;
+            uint32_t w = swipe[r][c];
+            draw_cell_tile(s, t, c, r, w && now >= w && now - w < PUPPET_SWIPE_FRAMES ? w : 0);
         }
-    draw_ghosts(s);
     // 4. wall slots; windows and doors show the waiting tile through the top of the strip
     for (int c = 0; c < BW; c++) {
         int w = g->wall[c] <= W_DOOR ? g->wall[c] : W_WALL;
-        if (g->next[c].id) track_place(g->next[c].id, (float)cell_x(c), (float)cell_y(WALL_ROW), now);   // it slides out from here
-        if (w != W_WALL && g->next[c].kind == K_SENTRY && g->next[c].id) {
+        Tile n = a->next[c];
+        if (w != W_WALL && n.kind == K_SENTRY && n.id) {
             const float k = (float)WALLH / CELLPX;   // a puppet peeks through whole, a little smaller
-            draw_tile(s, g->next[c], NULL, (float)cell_x(c) + CELLPX / 2 * (1 - k), (float)cell_y(WALL_ROW), k, k, 1);
+            draw_tile(s, n, times_of(s, n.id, 0), (float)cell_x(c) + CELLPX / 2 * (1 - k), (float)cell_y(WALL_ROW), k, k, 1);
         } else if (w != W_WALL) {
-            int idx = tile_sprite(g->next[c]);
+            int idx = tile_sprite(n);
             if (idx >= 0) sprite_top(idx, (float)cell_x(c), (float)cell_y(WALL_ROW), 2 * WALLH);
         }
         sprite(WALL[w], (float)cell_x(c), (float)cell_y(WALL_ROW));
@@ -385,14 +346,12 @@ void fieldview_draw(const Session *s) {
     for (int c = 0; c < BW; c++) sprite(field_field_shore_idx, (float)cell_x(c), (float)shoreY);
     // 7. icebergs
     for (int c = 0; c < BW; c++) {
-        Tile t = g->water[c];
-        if (!t.id) continue;
-        Track *e = track_place(t.id, (float)cell_x(c), (float)cell_y(WATER_ROW), now);
-        if (held && c == s->cx && s->cy == WATER_ROW) continue;
-        float x = (float)cell_x(c), y = (float)cell_y(WATER_ROW), sx = 1, sy = 1;
-        if (e) track_pos(e, now, &x, &y, &sx, &sy);
-        draw_tile(s, t, e, x, y, sx, sy, 1);
+        Tile t = a->water[c];
+        if (!t.id || (held && c == s->cx && s->cy == WATER_ROW)) continue;
+        draw_cell_tile(s, t, c, WATER_ROW, 0);
     }
+    // 7b. tiles in flight, over the wall and the shore
+    draw_movers(s);
     // 10. cursor: a white outline, 2 px
     if (day) {
         int h = s->cy == WALL_ROW ? WALLH : CELLPX;
@@ -400,17 +359,17 @@ void fieldview_draw(const Session *s) {
     }
     // 11. the held tile, lifted 4 px
     if (held) {
-        Tile t = *game_tile_at(g, s->cx, s->cy);
-        draw_tile(s, t, track_get(t.id, now), (float)cell_x(s->cx), (float)(cell_y(s->cy) - 4), 1, 1, 1);
+        Tile t = shown_at(a, s->cx, s->cy);
+        draw_tile(s, t, times_of(s, t.id, 0), (float)cell_x(s->cx), (float)(cell_y(s->cy) - 4), 1, 1, 1);
     }
-    // 12. B-hold range view (by day only: `inspecting` can outlive the day)
-    if (s->inspecting && g->phase == PH_DAY && !s->grabbed) {
+    // 12. B-hold range view (by day only: `inspecting` can outlive the day; not while a move plays, as on the GBA)
+    if (s->inspecting && g->phase == PH_DAY && !s->grabbed && !a->animating) {
         int8_t xs[BW * BH], ys[BW * BH];
         int n = game_range(g, s->cx, s->cy, xs, ys);
         for (int i = 0; i < n; i++) rect((float)cell_x(xs[i]), (float)cell_y(ys[i]), CELLPX, CELLPX, C2D_Color32(255, 220, 0, 102));
     }
     // 12b. B-hold merge partners, tonight's mice peeking up each lane, the Rat King's lane
-    draw_merge_marks(s);
+    if (!a->animating) draw_merge_marks(s);
     draw_peeks(s);
     draw_boss_arrow(s);
     // 13. night tint over everything but the mice and shots

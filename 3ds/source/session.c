@@ -1,6 +1,7 @@
 // Game flow ported from the GBA's source/main.c (day_input, start_night, night_update, play_frame, start_game,
-// the pause menu, the title menu, record_run, rank_for). No drawing, sound playback, coach tips or animations:
-// those come from the app. Sounds are queued in s->sfx, messages go to s->msg.
+// the pause menu, the title menu, record_run, rank_for). No drawing, sound playback or coach tips: those come from
+// the app. Sounds are queued in s->sfx, messages go to s->msg. The board's playback (s->anim, boardanim.c) runs here
+// as the GBA's start_animation / update_animation calls do, and day input waits for it.
 #include "session.h"
 #include "sfx.h"
 #include "texts.h"
@@ -14,6 +15,16 @@ static void say(Session *s, const char *t) { snprintf(s->msg, sizeof s->msg, "%s
 static void sfx(Session *s, int id) { if (s->nSfx < (int)sizeof s->sfx) s->sfx[s->nSfx++] = (uint8_t)id; }
 // The GBA's save_write(): the file says whether a run is in progress, so the title offers Continue.
 static void save_point(Session *s) { s->hasGame = s->g.phase != PH_OVER; s->wantSave = true; }
+
+// The playback's sounds and message for this call go out through the session's own queue and message.
+static void anim_out(Session *s) {
+    for (int i = 0; i < s->anim.nSfx; i++) sfx(s, s->anim.sfx[i]);
+    if (s->anim.msg[0]) say(s, s->anim.msg);
+    s->anim.nSfx = 0; s->anim.msg[0] = 0;
+}
+// The GBA's start_animation: play dayLog's events from the screen as it is now.
+static void anim_start(Session *s) { boardanim_start(&s->anim, &s->g, &s->dayLog, s->frameCount); anim_out(s); }
+static void anim_sync(Session *s) { boardanim_sync(&s->anim, &s->g); }
 
 int session_rank(const Session *s, int day) {
     int better = 0;
@@ -39,6 +50,7 @@ static void record_run(Session *s, int day) {
 
 static void enter_title(Session *s) {
     s->screen = SCR_TITLE;
+    anim_sync(s);
     s->titleSel = s->hasGame ? TI_CONTINUE : TI_NEW;
 }
 
@@ -69,6 +81,7 @@ static void start_game(Session *s, bool fresh, uint32_t seed) {
     s->lastEvent = fresh ? EVT_NONE : s->g.event;   // a continued game doesn't re-announce its event
     s->msg[0] = 0; s->msgTimer = 0;
     s->dayLog.n = 0;
+    anim_sync(s);   // (the GBA's opening drop of a new board is not played here)
     save_point(s);
 }
 void session_new_game(Session *s, uint32_t seed) { start_game(s, true, seed); }
@@ -103,6 +116,7 @@ static void day_input(Session *s, const Input *in) {
                 game_open_cache(g, s->cx, s->cy, &s->dayLog) == OK) {
                 s->dayLogSeq++;
                 s->canUndo = false;
+                anim_start(s);
                 save_point(s);
             }
             return;
@@ -118,6 +132,12 @@ static void day_input(Session *s, const Input *in) {
             sfx(s, SFX_SWAP);
             s->firstMoveDone = 1;
             s->canUndo = true;
+            // A plain swap (nothing matched) can be played backwards on undo.
+            s->undoSimple = s->dayLog.n > 0 && s->dayLog.e[0].type == EV_SWAP;
+            for (int i = 0; i < s->dayLog.n; i++)
+                if (s->dayLog.e[i].type != EV_SWAP && s->dayLog.e[i].type != EV_STEP_END) s->undoSimple = false;
+            if (s->undoSimple) s->undoSwap = s->dayLog.e[0];
+            anim_start(s);
             if (dir == D_LEFT && s->cx > 0) s->cx--;
             if (dir == D_RIGHT && s->cx < BW - 1) s->cx++;
             if (dir == D_UP && s->cy > WALL_ROW && !(s->cy == 0 && g->wall[s->cx] != W_DOOR)) s->cy--;
@@ -145,6 +165,14 @@ static void day_input(Session *s, const Input *in) {
             s->canUndo = false;
             s->cx = s->undoCx; s->cy = s->undoCy;
             s->confirmEnd = false;
+            if (s->undoSimple) {
+                // Play the swap backwards, then show the restored game.
+                Event e = s->undoSwap;
+                e.ax = s->undoSwap.bx; e.ay = s->undoSwap.by; e.bx = s->undoSwap.ax; e.by = s->undoSwap.ay;
+                s->dayLog.e[0] = e; s->dayLog.n = 1;
+                s->dayLogSeq++;
+                anim_start(s);
+            } else anim_sync(s);
             say(s, "Move undone.");
             sfx(s, SFX_UNDO);
             save_point(s);
@@ -221,6 +249,10 @@ static void night_update(Session *s, const Input *in) {
                         say(s, t); s->msgTimer = 360;
                     } else if (game_is_boss_day(g->day + 1)) { say(s, "Rat King tomorrow night!"); s->msgTimer = 360; }
                 }
+                if (g->phase == PH_DAY && g->event == EVT_QUAKE) {   // the board shook at dawn
+                    boardanim_start_shuffle(&s->anim, g, s->frameCount);
+                    anim_out(s);
+                } else anim_sync(s);
                 s->tookDamage = false;
                 s->cx = 3; s->cy = 3;
                 save_point(s);
@@ -246,6 +278,7 @@ static void perk_phase(Session *s, const Input *in) {
         s->perkSel = 0;
         s->canUndo = false;
         if (g->phase == PH_PLACE) { s->cx = 3; s->cy = g->pending.kind == K_ICEBERG ? WATER_ROW : 3; }
+        else anim_start(s);
         save_point(s);
     }
 }
@@ -266,6 +299,7 @@ static void place_phase(Session *s, const Input *in) {
         s->dayLogSeq++;
         sfx(s, SFX_BUILD);
         say(s, "Placed!");
+        anim_start(s);
         save_point(s);
     }
 }
@@ -296,8 +330,8 @@ static void play_frame(Session *s, const Input *in) {
     Game *g = &s->g;
     if (s->msgTimer > 0) s->msgTimer--;
     if (g->phase == PH_OVER) { game_over_phase(s, in); return; }
-    if (g->phase == PH_PERK) { perk_phase(s, in); return; }
-    if (g->phase == PH_PLACE) { place_phase(s, in); return; }
+    if (g->phase == PH_PERK && !s->anim.animating) { perk_phase(s, in); return; }
+    if (g->phase == PH_PLACE && !s->anim.animating) { place_phase(s, in); return; }
     if (g->event != s->lastEvent) {
         if (g->event) announce_event(s);
         else {
@@ -306,7 +340,9 @@ static void play_frame(Session *s, const Input *in) {
         s->lastEvent = g->event;
     }
     if (in->pressed & BTN_START) { sfx(s, SFX_MENU); s->screen = SCR_PAUSE; s->grabbed = false; return; }
-    if (g->phase == PH_DAY) day_input(s, in);
+    boardanim_step(&s->anim, g, &s->dayLog, s->frameCount);   // the GBA's update_animation
+    anim_out(s);
+    if (g->phase == PH_DAY) { if (!s->anim.animating) day_input(s, in); }   // day input waits for the playback
     else if (g->phase == PH_NIGHT) night_update(s, in);
 }
 

@@ -18,6 +18,8 @@ static void frame(Session *s, uint16_t pressed, uint8_t touch) {
 static void press(Session *s, uint16_t b) { frame(s, b, TA_NONE); }
 static void tap(Session *s, uint8_t t) { frame(s, 0, t); }
 static void idle(Session *s) { frame(s, 0, TA_NONE); }
+// Day input waits while a move plays on the board (as on the GBA): wait it out.
+static void settle(Session *s) { for (int i = 0; i < 300 && s->anim.animating; i++) idle(s); }
 
 // A board where a swap of (1,1) and (2,1) matches nothing, 10 moves, day phase, cursor on (1,1).
 static void quiet_day(Session *s, int moves) {
@@ -28,6 +30,7 @@ static void quiet_day(Session *s, int moves) {
         for (int x = 0; x < BW; x++) s->g.board[y][x] = (Tile){(uint16_t)(1000 + y * BW + x), (uint8_t)((x + 2 * y) % 5), 0};
     s->g.moves = (int16_t)moves;
     s->cx = 1; s->cy = 1;
+    boardanim_sync(&s->anim, &s->g);
 }
 static void push_right(Session *s) { press(s, BTN_A); press(s, BTN_RIGHT); }
 
@@ -47,11 +50,13 @@ static void test_undo_restores(void) {
     Game before = S.g;
     press(&S, BTN_RIGHT);
     CHECK(memcmp(&before, &S.g, sizeof before) != 0, "push changed the game");
+    settle(&S);
     press(&S, BTN_L);
     CHECK(memcmp(&before, &S.g, sizeof before) == 0, "undo restores the game exactly");
     CHECK(!S.canUndo, "undo used up");
     CHECK(strcmp(S.msg, "Move undone.") == 0, "undo message");
     CHECK(S.cx == 1 && S.cy == 1, "cursor back");
+    settle(&S);
     press(&S, BTN_L);
     CHECK(strcmp(S.msg, "Nothing to undo.") == 0, "second undo message");
 }
@@ -123,8 +128,10 @@ static void test_touch_matches_buttons(void) {
     tap(&S, TA_UNDO);
     CHECK(S.grabbed && S.g.moves == 10 && S.msg[0] == 0, "undo ignored while holding");
     press(&S, BTN_RIGHT);
+    settle(&S);
     tap(&S, TA_UNDO);
     CHECK(S.g.moves == 10 && !S.canUndo && strcmp(S.msg, "Move undone.") == 0, "touch undo undoes");
+    settle(&S);
     tap(&S, TA_UNDO);
     CHECK(strcmp(S.msg, "Nothing to undo.") == 0, "touch undo with nothing");
     // Night needs two taps.
@@ -151,6 +158,7 @@ static void test_saves_at_gba_points(void) {
     CHECK(!S.wantSave, "cursor moves don't save");
     quiet_day(&S, 10);
     push_right(&S); CHECK(S.wantSave, "push saves");
+    settle(&S);
     S.wantSave = false;
     press(&S, BTN_L); CHECK(S.wantSave, "undo saves");
     // Open a chest.

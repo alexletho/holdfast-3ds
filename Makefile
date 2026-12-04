@@ -35,7 +35,7 @@ test:
 test3ds:
 	mkdir -p build
 	cc -std=c99 -O2 -DHOLDFAST_3DS -Isource source/game.c tests/test_game.c -o build/test_game3ds && ./build/test_game3ds
-	cc -std=c99 -O2 -DHOLDFAST_3DS -DSAVE3DS_TEST_HOOKS -Isource -I3ds/source source/game.c source/texts.c 3ds/source/session.c 3ds/source/save3ds.c 3ds/source/dash_text.c 3ds/source/rig.c 3ds/source/puppet.c tests/scenarios.c tests/test_session.c tests/test_save3ds.c tests/test_dash.c tests/test_rig.c tests/test3ds_main.c -o build/test3ds && ./build/test3ds
+	cc -std=c99 -O2 -DHOLDFAST_3DS -DSAVE3DS_TEST_HOOKS -Isource -I3ds/source source/game.c source/texts.c 3ds/source/session.c 3ds/source/boardanim.c 3ds/source/save3ds.c 3ds/source/dash_text.c 3ds/source/rig.c 3ds/source/puppet.c tests/scenarios.c tests/test_session.c tests/test_save3ds.c tests/test_dash.c tests/test_rig.c tests/test_boardanim.c tests/test3ds_main.c -o build/test3ds && ./build/test3ds
 
 balance:
 	cc -std=c99 -O2 -Isource tests/balance.c -o build/balance && ./build/balance 200

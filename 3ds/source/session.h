@@ -7,6 +7,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include "game.h"
+#include "boardanim.h"
 
 enum { BTN_A = 1, BTN_B = 2, BTN_SELECT = 4, BTN_START = 8, BTN_RIGHT = 16, BTN_LEFT = 32, BTN_UP = 64, BTN_DOWN = 128,
        BTN_R = 256, BTN_L = 512 };
@@ -31,11 +32,13 @@ typedef struct {
     int8_t cx, cy;              // cursor: row -1 = wall (WALL_ROW), BH = water (WATER_ROW)
     bool grabbed, confirmEnd, inspecting, canUndo, tookDamage, overRecorded;
     Game undoGame; int8_t undoCx, undoCy;
+    bool undoSimple; Event undoSwap;   // the last move was a plain swap: undo plays it backwards
     uint8_t speed;              // 1, 2 or 4
     int autoNight, idleFrames;
     char msg[192]; int msgTimer;   // long enough for an event announcement (name, text and how long it lasts)
     EventLog dayLog;            // last day action's events (Milestone 2 animates them)
-    uint32_t dayLogSeq;         // goes up each time dayLog is refilled, so the field animates each action once
+    uint32_t dayLogSeq;         // goes up each time dayLog is refilled
+    BoardAnim anim;             // the board on screen, playing dayLog's events back (day input waits for it)
     CEvent frameEvents[FRAME_EVENTS]; int nFrameEvents;   // this frame's combat events, all speed steps
     uint8_t sfx[16]; int nSfx;  // sounds requested this frame
     bool wantSave;              // set at the GBA's save points; the app writes the file and clears it

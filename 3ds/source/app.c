@@ -186,7 +186,7 @@ int main(void) {
         script_frame_ending();
         C3D_FrameEnd(0);
 
-        script_after_frame(&sess.g);
+        if (script_after_frame(&sess.g)) boardanim_sync(&sess.anim, &sess.g);   // a set: token changed the board: show it
         if (script_wants_quit()) break;
     }
 

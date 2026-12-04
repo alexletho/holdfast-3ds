@@ -131,25 +131,26 @@ void script_frame_ending(void) {
     shotState = SHOT_DRAWN;
 }
 
-void script_after_frame(Game *g) {
-    if (!active || quit) return;
+bool script_after_frame(Game *g) {
+    bool changed = false;
+    if (!active || quit) return false;
     pressed = 0;
     if (shotState == SHOT_DRAWN) {
         // A buffer swap between the note and C3D_FrameEnd would make the note ambiguous: shoot the next frame then.
         bool same = gfxGetFramebuffer(GFX_TOP, GFX_LEFT, NULL, NULL) == shotTop &&
                     gfxGetFramebuffer(GFX_BOTTOM, GFX_LEFT, NULL, NULL) == shotBot;
         shotState = same ? SHOT_READY : SHOT_ARMED;
-        return;
+        return changed;
     }
-    if (shotState != SHOT_NONE) return;   // waiting for the shot frame to be drawn or saved
-    if (releaseNext) { releaseNext = false; return; }   // a key is released for a frame before the next token
-    if (waitFrames > 0) { waitFrames--; return; }
+    if (shotState != SHOT_NONE) return changed;   // waiting for the shot frame to be drawn or saved
+    if (releaseNext) { releaseNext = false; return changed; }   // a key is released for a frame before the next token
+    if (waitFrames > 0) { waitFrames--; return changed; }
     while (pos < nTokens) {
         const char *t = tokens[pos++];
-        if (t[0] == 'w' && t[1] >= '0' && t[1] <= '9') { waitFrames = atoi(t + 1); return; }
-        if (!strncmp(t, "shot:", 5)) { shotName = t + 5; shotState = SHOT_ARMED; return; }
-        if (!strcmp(t, "quit")) { quit = true; return; }
-        if (!strcmp(t, "set:mixed")) { scen_mixed(g); continue; }
+        if (t[0] == 'w' && t[1] >= '0' && t[1] <= '9') { waitFrames = atoi(t + 1); return changed; }
+        if (!strncmp(t, "shot:", 5)) { shotName = t + 5; shotState = SHOT_ARMED; return changed; }
+        if (!strcmp(t, "quit")) { quit = true; return changed; }
+        if (!strcmp(t, "set:mixed")) { scen_mixed(g); changed = true; continue; }
         if (!strcmp(t, "set:mice")) { scen_mice(g); continue; }
         if (!strcmp(t, "set:endnight")) { scen_endnight(g); continue; }
         if (!strcmp(t, "set:boss")) { scen_boss(g); continue; }
@@ -159,13 +160,14 @@ void script_after_frame(Game *g) {
         if (!strncmp(t, "set:hearts=", 11)) { scen_hearts(g, atoi(t + 11)); continue; }
         if (!strncmp(t, "set:event=", 10)) { g->event = (uint8_t)atoi(t + 10); continue; }
         uint32_t k = key_token(t);
-        if (k) { pressed = k; releaseNext = true; return; }
+        if (k) { pressed = k; releaseNext = true; return changed; }
         // H<key> holds a key down until R<key> lets it go (e.g. HB w20 shot:x RB): a key name is never H or R + key.
         if ((t[0] == 'H' || t[0] == 'R') && (k = key_token(t + 1)) != 0) {
             if (t[0] == 'H') held |= k; else held &= ~k;
-            return;
+            return changed;
         }
     }
     quit = true;   // ran out of tokens
+    return changed;
 }
 #endif
