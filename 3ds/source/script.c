@@ -153,6 +153,7 @@ void script_after_frame(Game *g) {
         if (!strcmp(t, "set:mice")) { scen_mice(g); continue; }
         if (!strcmp(t, "set:endnight")) { scen_endnight(g); continue; }
         if (!strcmp(t, "set:boss")) { scen_boss(g); continue; }
+        if (!strcmp(t, "set:crowd")) { scen_crowd(g); continue; }
         if (!strncmp(t, "set:day=", 8)) { g->day = (int16_t)atoi(t + 8); continue; }
         if (!strncmp(t, "set:moves=", 10)) { g->moves = (int16_t)atoi(t + 10); continue; }
         if (!strncmp(t, "set:hearts=", 11)) { scen_hearts(g, atoi(t + 11)); continue; }

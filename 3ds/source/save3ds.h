@@ -7,7 +7,7 @@
 #include "session.h"
 
 #define SAVE3DS_MAGIC 0x44334648u   // "HF3D"
-#define SAVE3DS_VERSION 1
+#define SAVE3DS_VERSION 2   // 2: 240 mice in Game. Version 1 (milestone 1, 96 mice) still loads.
 #define SAVE3DS_PATH "sdmc:/3ds/Holdfast/save.dat"
 enum { SAVE_OK, SAVE_MISSING, SAVE_DAMAGED };
 

@@ -556,6 +556,8 @@ static void plan_wave(Game *g) {
     g->nextSpawn = 0;
 }
 
+typedef char mouse_indexes_fit_in_a_byte[MAX_ENEMIES <= 255 ? 1 : -1];
+
 static bool spawn_enemy(Game *g, int type, int col, int32_t y) {
     if (g->nEnemies >= MAX_ENEMIES) return false;
     Enemy *e = &g->enemies[g->nEnemies++];

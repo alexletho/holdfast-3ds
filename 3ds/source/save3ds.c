@@ -1,5 +1,6 @@
 #include "save3ds.h"
 #include <errno.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -11,6 +12,15 @@
 #define TAIL_BYTES (2 + 5 * 2)
 #define BODY_BYTES (HEADER_BYTES + SETTINGS_BYTES + TAIL_BYTES + sizeof(Game))
 #define FILE_BYTES (BODY_BYTES + 4)
+
+// Version 1 (milestone 1) had room for 96 mice. Game is otherwise the same, and the extra mice shift what
+// follows the enemies array by a multiple of 4 bytes (Game's alignment), so the rest keeps its layout.
+#define V1_ENEMIES 96
+#define V1_GROWTH ((MAX_ENEMIES - V1_ENEMIES) * sizeof(Enemy))
+#define V1_GAME_BYTES (sizeof(Game) - V1_GROWTH)
+#define V1_FILE_BYTES (FILE_BYTES - V1_GROWTH)
+#define ENEMIES_END(n) (offsetof(Game, enemies) + (n) * sizeof(Enemy))
+typedef char v1_layout_shift_keeps_alignment[MAX_ENEMIES >= V1_ENEMIES && V1_GROWTH % 4 == 0 ? 1 : -1];
 #define PATH_MAX_LEN 256
 
 static unsigned char buf[FILE_BYTES];
@@ -97,15 +107,17 @@ static int parse_file(const char *file, Session *out) {
     size_t got = fread(buf, 1, FILE_BYTES, f);
     int extra = fgetc(f);
     fclose(f);
-    if (got != FILE_BYTES || extra != EOF) return SAVE_DAMAGED;
+    bool v1 = got == V1_FILE_BYTES && V1_FILE_BYTES != FILE_BYTES;
+    if ((got != FILE_BYTES && !v1) || extra != EOF) return SAVE_DAMAGED;
 
     uint32_t magic, sum;
     uint16_t version, gameSize;
     const unsigned char *p = take(buf, &magic, 4);
     p = take(p, &version, 2); p = take(p, &gameSize, 2);
-    if (magic != SAVE3DS_MAGIC || version != SAVE3DS_VERSION || gameSize != sizeof(Game)) return SAVE_DAMAGED;
-    take(buf + BODY_BYTES, &sum, 4);
-    if (sum != sum_bytes(buf, BODY_BYTES)) return SAVE_DAMAGED;
+    if (magic != SAVE3DS_MAGIC) return SAVE_DAMAGED;
+    if (v1 ? version != 1 || gameSize != V1_GAME_BYTES : version != SAVE3DS_VERSION || gameSize != sizeof(Game)) return SAVE_DAMAGED;
+    take(buf + got - 4, &sum, 4);
+    if (sum != sum_bytes(buf, got - 4)) return SAVE_DAMAGED;
 
     unsigned char settings[SETTINGS_BYTES];
     p = take(p, settings, sizeof settings);
@@ -115,7 +127,11 @@ static int parse_file(const char *file, Session *out) {
     tmp.tipsOff = settings[0]; tmp.firstMoveDone = settings[1]; tmp.soundOff = settings[2]; tmp.musicOff = settings[3];
     tmp.hasGame = settings[4] != 0;
     p = take(p, &tmp.seen, 2); p = take(p, tmp.runs, sizeof tmp.runs);
-    take(p, &tmp.g, sizeof(Game));
+    if (v1) {   // the mice it had, then room for more, then the rest of Game as it was
+        memset(&tmp.g, 0, sizeof(Game));
+        memcpy(&tmp.g, p, ENEMIES_END(V1_ENEMIES));
+        memcpy((unsigned char *)&tmp.g + ENEMIES_END(MAX_ENEMIES), p + ENEMIES_END(V1_ENEMIES), V1_GAME_BYTES - ENEMIES_END(V1_ENEMIES));
+    } else take(p, &tmp.g, sizeof(Game));
     if (!game_in_range(&tmp.g)) return SAVE_DAMAGED;
     *out = tmp;
     return SAVE_OK;

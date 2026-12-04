@@ -103,11 +103,15 @@ static void test_save_damaged_and_missing(void) {
 
     // Right checksum, wrong header fields: the header checks themselves must reject.
     save3ds_write(P, &A); n = slurp(P);
-    uint16_t v = 2;
+    uint16_t v = SAVE3DS_VERSION + 1;
     memcpy(bytes + 4, &v, 2); fix_sum(n); spit(P, n);
     make_session(&B);
-    CHECK(save3ds_read(P, &B) == SAVE_DAMAGED, "version 2");
-    CHECK(is_defaults(&B), "version 2 leaves defaults");
+    CHECK(save3ds_read(P, &B) == SAVE_DAMAGED, "a newer version");
+    CHECK(is_defaults(&B), "a newer version leaves defaults");
+    v = 1;   // a version 1 header on a file of this build's size
+    save3ds_write(P, &A); n = slurp(P);
+    memcpy(bytes + 4, &v, 2); fix_sum(n); spit(P, n);
+    CHECK(save3ds_read(P, &B) == SAVE_DAMAGED, "version 1 header on a version 2 body");
 
     save3ds_write(P, &A); n = slurp(P);
     uint16_t sz = (uint16_t)(sizeof(Game) + 1);
@@ -234,6 +238,44 @@ static void test_save_no_overwrite_rename(void) {
     CHECK(!exists(PTMP), "no .tmp left behind");
 }
 
+// The 3DS holds 240 mice at once (the GBA 96). A save from milestone 1 (96 mice, version 1) still loads:
+// tests/fixtures/save3ds_m1.dat was written by that build, mid-night, with the values checked here.
+static void test_save_upgrades_m1(void) {
+    CHECK(MAX_ENEMIES == 240, "the 3DS build holds 240 mice");
+    make_session(&B);
+    CHECK(save3ds_read("tests/fixtures/save3ds_m1.dat", &B) == SAVE_OK, "milestone 1 save loads");
+    const Game *g = &B.g;
+    CHECK(B.tipsOff == 1 && B.soundOff == 1 && B.seen == 0x1234 && B.runs[0] == 50 && B.runs[4] == 46, "m1 settings and runs");
+    CHECK(g->day == 42 && g->hearts == 13 && g->maxHearts == 20 && g->phase == PH_NIGHT, "m1 day, hearts, phase");
+    CHECK(g->nEnemies == 3, "m1 mice count");
+    for (int i = 0; i < 3; i++)
+        CHECK(g->enemies[i].y == (i + 2) * 65536 && g->enemies[i].id == 700 + i && g->enemies[i].col == i, "m1 mice");
+    CHECK(g->enemies[95].id == 999 && g->enemies[96].id == 0 && g->enemies[MAX_ENEMIES - 1].id == 0, "m1 slots past 96 start empty");
+    CHECK(g->nPlan == 5 && g->nextSpawn == 2 && g->plan[4].frame == 40 && g->plan[4].col == 4, "m1 plan");
+    CHECK(g->nightFrames == 1234 && g->cooldown[2][3] == 17 && g->perks[P_EXTRA_MOVES] == 2, "m1 night state");
+    CHECK(g->rng == 0xC0FFEE && g->nextEnemyId == 703 && g->miceBeaten == 321 && g->kingsBeaten == 5, "m1 counters");
+    CHECK(g->bossLane == 3 && g->bountyPct == 10 && g->deepWater == 1, "m1 fields at the end of Game");
+
+    // Saved again, it is a version 2 file that holds all 240 mice.
+    B.g.nEnemies = MAX_ENEMIES;
+    for (int i = 0; i < MAX_ENEMIES; i++) B.g.enemies[i] = (Enemy){65536, 512, 512, (uint16_t)(3000 + i), E_GRUNT, (uint8_t)(i % BW), 0, 0};
+    CHECK(save3ds_write(P, &B), "write 240 mice");
+    size_t n = slurp(P);
+    uint16_t v; memcpy(&v, bytes + 4, 2);
+    CHECK(v == 2, "written as version 2");
+    make_session(&D);
+    CHECK(save3ds_read(P, &D) == SAVE_OK, "240 mice load back");
+    CHECK(D.g.nEnemies == MAX_ENEMIES && D.g.enemies[MAX_ENEMIES - 1].id == 3000 + MAX_ENEMIES - 1 && D.g.deepWater == 1, "all 240 mice kept");
+
+    // The milestone 1 file with a byte changed fails its checksum.
+    FILE *f = fopen("tests/fixtures/save3ds_m1.dat", "rb");
+    n = f ? fread(bytes, 1, sizeof bytes, f) : 0;
+    if (f) fclose(f);
+    bytes[100] ^= 1; spit(P, n);
+    make_session(&B);
+    CHECK(save3ds_read(P, &B) == SAVE_DAMAGED, "damaged m1 save is refused");
+}
+
 int test_save3ds_run(void) {
     test_save_round_trip();
     test_save_damaged_and_missing();
@@ -243,6 +285,7 @@ int test_save3ds_run(void) {
     test_save_write_failure();
     test_save_counts_checked();
     test_save_no_overwrite_rename();
+    test_save_upgrades_m1();
     remove(P); remove(PTMP);
     return failures;
 }

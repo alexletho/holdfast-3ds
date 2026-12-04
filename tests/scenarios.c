@@ -17,6 +17,15 @@ void scen_mice(Game *g) {
     }
 }
 
+void scen_crowd(Game *g) {
+    g->nEnemies = 0; g->nPlan = 0; g->nextSpawn = 0;
+    for (int i = 0; i < MAX_ENEMIES; i++) {
+        Enemy *e = &g->enemies[g->nEnemies++];
+        int32_t y = (int32_t)(65536 + (int64_t)(i / BW) * 8 * 65536 / (MAX_ENEMIES / BW + 1));   // rows 1..9, lane by lane
+        *e = (Enemy){y, 200 * 256, 200 * 256, (uint16_t)(4000 + i), (uint8_t)(i % 3), (uint8_t)(i % BW), 0, 0};
+    }
+}
+
 void scen_endnight(Game *g) {
     g->nPlan = 0; g->nextSpawn = 0; g->nEnemies = 0;
 }

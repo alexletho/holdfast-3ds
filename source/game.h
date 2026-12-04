@@ -12,10 +12,21 @@
 #define BH 5
 #define WALL_ROW (-1)
 #define MAX_TIER 4
-#define MAX_ENEMIES 96          // alive at once; more wait out at sea until there is room
+// Mice alive at once; more wait out at sea until there is room. The GBA's 96 keeps a busy night inside its
+// 128 hardware sprites and its CPU; the 3DS (built with HOLDFAST_3DS) draws each mouse as one citro2d sprite
+// and holds 240. Mouse indexes are stored in bytes, so 255 at most.
+#ifdef HOLDFAST_3DS
+#define MAX_ENEMIES 240
+#else
+#define MAX_ENEMIES 96
+#endif
 #define MAX_PLAN 512            // mice per night: 2.5 x day + 3 keeps growing up to day ~200
 #define MAX_EVENTS 256
+#ifdef HOLDFAST_3DS
+#define MAX_CEVENTS 256         // combat events in one step: more mice, more of them
+#else
 #define MAX_CEVENTS 96
+#endif
 #define FPS 60
 #define WEEK 7
 
