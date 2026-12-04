@@ -575,6 +575,31 @@ static void test_tower_range(void) {
     }
 }
 
+// A Rat King that bursts on a crowded field: the mice that don't fit wait at sea, none are lost.
+static void test_burst_on_full_field(void) {
+    static Game g;
+    static CombatLog cl;
+    game_new(&g, 99);
+    g.day = 42;   // bursts into 30 mice
+    for (int y = 0; y < BH; y++) for (int x = 0; x < BW; x++) { g.board[y][x].tier = 0; g.board[y][x].kind = K_CACHE; g.cooldown[y][x] = 0; }
+    g.phase = PH_NIGHT; g.nPlan = 0; g.nextSpawn = 0; g.nEnemies = 0; g.event = EVT_NONE;
+    int32_t hp = 1000 * 256;
+    for (int i = 0; i < MAX_ENEMIES - 6; i++)   // 90 tough mice far from the wall
+        g.enemies[g.nEnemies++] = (Enemy){5 * Q16, hp, hp, (uint16_t)(1000 + i), E_GRUNT, (uint8_t)(i % BW), 0, 0};
+    g.enemies[g.nEnemies++] = (Enemy){3 * Q16, 0, 9 * 256, 900, E_BOSS, 2, 0, 0};   // a King about to die
+    game_step_night(&g, &cl);
+    CHECK(g.nEnemies == MAX_ENEMIES, "the burst fills the field");
+    CHECK(g.nPlan - g.nextSpawn == 30 - 6, "the other 24 burst mice wait at sea");
+    for (int i = g.nextSpawn; i < g.nPlan; i++)
+        CHECK(g.plan[i].type == E_GRUNT && g.plan[i].col == 2, "waiting mice are Mice in the King's lane");
+    for (int i = 0; i < g.nEnemies; i++) if (g.enemies[i].maxhp == hp) g.enemies[i].hp = 0;   // clear the 90
+    game_step_night(&g, &cl);
+    game_step_night(&g, &cl);
+    CHECK(g.nextSpawn == g.nPlan, "the waiting mice come in once there is room");
+    CHECK(g.nEnemies == 30, "all 30 burst mice are on the field");
+    CHECK(g.phase == PH_NIGHT, "the night goes on");
+}
+
 // Bonus and event changes: no windows at the start, Archer Cats hit one mouse (Piercing Shots retired), Deep Pockets and
 // Bounty Week at 8/10/12 %, icebergs I-III as rewards.
 static int hits_on(const Game *g, int id) {
@@ -751,6 +776,7 @@ int main(void) {
     test_toss_from_edges();
     test_icebergs();
     test_bonus_changes();
+    test_burst_on_full_field();
     test_new_events_and_deep_water();
     int days[40], sum = 0;
     for (int i = 0; i < 40; i++) { days[i] = greedy_bot((uint32_t)(i + 1) * 7919u); sum += days[i]; }

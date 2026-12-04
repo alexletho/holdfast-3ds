@@ -556,8 +556,8 @@ static void plan_wave(Game *g) {
     g->nextSpawn = 0;
 }
 
-static void spawn_enemy(Game *g, int type, int col, int32_t y) {
-    if (g->nEnemies >= MAX_ENEMIES) return;
+static bool spawn_enemy(Game *g, int type, int col, int32_t y) {
+    if (g->nEnemies >= MAX_ENEMIES) return false;
     Enemy *e = &g->enemies[g->nEnemies++];
     memset(e, 0, sizeof *e);
     e->type = (uint8_t)type;
@@ -565,15 +565,25 @@ static void spawn_enemy(Game *g, int type, int col, int32_t y) {
     e->y = y;
     e->hp = e->maxhp = enemy_hp(type, g->day);
     e->id = g->nextEnemyId++;
+    return true;
+}
+
+// Puts a mouse at the front of tonight's queue: it waits at sea and comes in as soon as there is room.
+static void queue_spawn(Game *g, int type, int col) {
+    if (g->nPlan >= MAX_PLAN) return;   // out of reach: a boss night's plan is far below MAX_PLAN
+    memmove(&g->plan[g->nextSpawn + 1], &g->plan[g->nextSpawn], (size_t)(g->nPlan - g->nextSpawn) * sizeof g->plan[0]);
+    g->plan[g->nextSpawn] = (Spawn){(uint16_t)g->nightFrames, (uint8_t)type, (uint8_t)col};
+    g->nPlan++;
 }
 
 // A dead Rat King bursts into plain Mice right where it fell. Each is flung a
 // little way in a random direction (up to ~0.36 cells), which spreads them along its column.
+// If the field is full, the rest wait at sea in the King's lane and come in when there is room.
 static void boss_burst(Game *g, int col, int32_t y) {
     for (int k = 0; k < boss_split(g->day); k++) {
         int32_t dy = (rnd_int(g, 73) - 36) * Q16 / 100;
         int32_t by = y + dy < Q16 / 10 ? Q16 / 10 : y + dy;
-        spawn_enemy(g, E_GRUNT, col, by);
+        if (!spawn_enemy(g, E_GRUNT, col, by)) queue_spawn(g, E_GRUNT, col);
     }
 }
 
