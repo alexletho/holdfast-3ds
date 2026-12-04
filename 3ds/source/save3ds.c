@@ -12,6 +12,7 @@
 #define TAIL_BYTES (2 + 5 * 2)
 #define BODY_BYTES (HEADER_BYTES + SETTINGS_BYTES + TAIL_BYTES + sizeof(Game))
 #define FILE_BYTES (BODY_BYTES + 4)
+typedef char file_bytes_match[FILE_BYTES == SAVE3DS_FILE_BYTES ? 1 : -1];
 
 // Version 1 (milestone 1) had room for 96 mice. Game is otherwise the same, and the extra mice shift what
 // follows the enemies array by a multiple of 4 bytes (Game's alignment), so the rest keeps its layout.
@@ -62,24 +63,33 @@ static bool make_parents(const char *path) {
     return true;
 }
 
-bool save3ds_write(const char *path, const Session *s) {
-    char tmp[PATH_MAX_LEN];
-    if (snprintf(tmp, sizeof tmp, "%s.tmp", path) >= (int)sizeof tmp) return false;
+size_t save3ds_encode(const Session *s, unsigned char *out) {
     uint32_t magic = SAVE3DS_MAGIC, sum;
     uint16_t version = SAVE3DS_VERSION, gameSize = (uint16_t)sizeof(Game);
     unsigned char settings[SETTINGS_BYTES] = {s->tipsOff, s->firstMoveDone, s->soundOff, s->musicOff, s->hasGame ? 1 : 0};
-    unsigned char *p = buf;
+    unsigned char *p = out;
     p = put(p, &magic, 4); p = put(p, &version, 2); p = put(p, &gameSize, 2);
     p = put(p, settings, sizeof settings);
     p = put(p, &s->seen, 2); p = put(p, s->runs, sizeof s->runs);
     p = put(p, &s->g, sizeof(Game));
-    sum = sum_bytes(buf, BODY_BYTES);
+    sum = sum_bytes(out, BODY_BYTES);
     put(p, &sum, 4);
+    return FILE_BYTES;
+}
 
+bool save3ds_write(const char *path, const Session *s) {
+    static unsigned char out[FILE_BYTES];   // not on the stack; the app's writer thread uses its own buffers
+    size_t n = save3ds_encode(s, out);
+    return save3ds_write_bytes(path, out, n);
+}
+
+bool save3ds_write_bytes(const char *path, const unsigned char *bytes, size_t n) {
+    char tmp[PATH_MAX_LEN];
+    if (snprintf(tmp, sizeof tmp, "%s.tmp", path) >= (int)sizeof tmp) return false;
     if (!make_parents(path)) return false;
     FILE *f = fopen(tmp, "wb");
     if (!f) return false;
-    bool ok = fwrite(buf, 1, FILE_BYTES, f) == FILE_BYTES;
+    bool ok = fwrite(bytes, 1, n, f) == n;
     if (fclose(f) != 0) ok = false;
     if (!ok) { remove(tmp); return false; }
     if (RENAME(tmp, path) == 0) return true;

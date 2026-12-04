@@ -56,8 +56,80 @@ static Input read_input(uint32_t heldKeys, uint16_t stick) {
     return in;
 }
 
+// Saves go to the SD card on a background thread, so a slow card never stalls a frame. The frame loop encodes the
+// session into one of two buffers (a snapshot) and signals the writer. The writer takes the newest waiting buffer
+// and writes it; a request that arrives while one is being written replaces the one still waiting, so the newest
+// wins. The buffer the writer is writing is never the one the loop encodes into. saveLock guards the hand-over.
+static unsigned char saveBuf[2][SAVE3DS_FILE_BYTES];
+static LightLock saveLock;
+static LightEvent saveEvent;
+static Thread saveThread;
+static int saveWriting = -1;   // buffer the writer is writing, or -1 (under saveLock)
+static int saveWaiting = -1;   // buffer holding a snapshot nobody has taken yet, or -1 (under saveLock)
+static bool saveStop;          // the writer finishes what is waiting, then ends (under saveLock)
+static int saveFailed;         // set by the writer, cleared by the frame loop (atomic)
+
+static void save_thread(void *arg) {
+    (void)arg;
+    for (;;) {
+        LightEvent_Wait(&saveEvent);
+        for (;;) {
+            LightLock_Lock(&saveLock);
+            int idx = saveWaiting;
+            bool stop = saveStop;
+            saveWaiting = -1;
+            saveWriting = idx;
+            LightLock_Unlock(&saveLock);
+            if (idx < 0) {
+                if (stop) return;
+                break;
+            }
+            if (!save3ds_write_bytes(SAVE3DS_PATH, saveBuf[idx], SAVE3DS_FILE_BYTES))
+                __atomic_store_n(&saveFailed, 1, __ATOMIC_SEQ_CST);
+            LightLock_Lock(&saveLock);
+            saveWriting = -1;
+            LightLock_Unlock(&saveLock);
+        }
+    }
+}
+
+static void save_start(void) {
+    LightLock_Init(&saveLock);
+    LightEvent_Init(&saveEvent, RESET_ONESHOT);
+    s32 prio = 0x30;
+    svcGetThreadPriority(&prio, CUR_THREAD_HANDLE);
+    saveThread = threadCreate(save_thread, NULL, 16 * 1024, prio < 0x3F ? prio + 1 : prio, -1, false);   // below the main thread
+}
+
+// Encodes the session now and hands it to the writer (or writes it here if the thread could not start).
 static void save(void) {
-    if (save3ds_write(SAVE3DS_PATH, &sess)) return;
+    if (!saveThread) {
+        if (!save3ds_write(SAVE3DS_PATH, &sess)) __atomic_store_n(&saveFailed, 1, __ATOMIC_SEQ_CST);
+        return;
+    }
+    LightLock_Lock(&saveLock);
+    int idx = saveWriting == 0 ? 1 : 0;   // never the buffer being written; may replace the one waiting
+    save3ds_encode(&sess, saveBuf[idx]);
+    saveWaiting = idx;
+    LightLock_Unlock(&saveLock);
+    LightEvent_Signal(&saveEvent);
+}
+
+// Before exit: the writer finishes any waiting save, then is joined.
+static void save_finish(void) {
+    if (!saveThread) return;
+    LightLock_Lock(&saveLock);
+    saveStop = true;
+    LightLock_Unlock(&saveLock);
+    LightEvent_Signal(&saveEvent);
+    threadJoin(saveThread, U64_MAX);
+    threadFree(saveThread);
+    saveThread = NULL;
+}
+
+// A failed background write shows the same message the old synchronous save did.
+static void save_report_failure(void) {
+    if (!__atomic_exchange_n(&saveFailed, 0, __ATOMIC_SEQ_CST)) return;
     snprintf(sess.msg, sizeof sess.msg, "Could not save to the SD card");
     sess.msgTimer = 150;
 }
@@ -86,6 +158,7 @@ int main(void) {
     save3ds_read(SAVE3DS_PATH, &sess);   // settings, best runs and the run in progress; defaults if none
     session_title(&sess);
     script_init();
+    save_start();
 
     // HOME -> close ends aptMainLoop (as does the script's quit).
     while (aptMainLoop()) {
@@ -97,6 +170,7 @@ int main(void) {
             in.touch = dash_hit(&sess, tp.px, tp.py);
         }
         session_frame(&sess, &in);
+        save_report_failure();
         if (!sess.soundOff) for (int i = 0; i < sess.nSfx; i++) audio_sfx(sess.sfx[i]);
         if (sess.wantSave) { sess.wantSave = false; save(); }   // the session's save points
 
@@ -119,6 +193,7 @@ int main(void) {
     // Quitting never writes the live game (mid-night, mid-reward): Continue resumes at the last save point, as on
     // the GBA. Only a save point still pending is written.
     if (sess.wantSave) { sess.wantSave = false; save(); }
+    save_finish();   // the pending save is on the card before romfsExit and before script mode reports done
     script_finish();   // script mode: done.txt, after the last file write
     audio_exit();
     menus_exit();

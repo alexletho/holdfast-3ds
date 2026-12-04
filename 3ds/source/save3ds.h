@@ -4,6 +4,7 @@
 #define HOLDFAST_SAVE3DS_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include "session.h"
 
 #define SAVE3DS_MAGIC 0x44334648u   // "HF3D"
@@ -11,6 +12,14 @@
 #define SAVE3DS_PATH "sdmc:/3ds/Holdfast/save.dat"
 enum { SAVE_OK, SAVE_MISSING, SAVE_DAMAGED };
 
+// Size of a save file: header 8, settings 5, seen and runs 12, Game, checksum 4.
+#define SAVE3DS_FILE_BYTES (8 + 5 + 12 + sizeof(Game) + 4)
+
+// Writes the file's bytes (SAVE3DS_FILE_BYTES) into out, a snapshot of s, and returns that count. No I/O.
+size_t save3ds_encode(const Session *s, unsigned char *out);
+// Creates the parent folders, writes path.tmp (n bytes), then renames it over path. Safe on any thread.
+bool save3ds_write_bytes(const char *path, const unsigned char *bytes, size_t n);
+// encode + write_bytes.
 // Creates the parent folders, writes path.tmp, then renames it over path.
 bool save3ds_write(const char *path, const Session *s);
 // Fills settings, runs, hasGame and g. Anything but SAVE_OK leaves the session at session_init defaults.

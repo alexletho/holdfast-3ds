@@ -276,7 +276,34 @@ static void test_save_upgrades_m1(void) {
     CHECK(save3ds_read(P, &B) == SAVE_DAMAGED, "damaged m1 save is refused");
 }
 
+// save3ds_write is encode + write_bytes: the app encodes on the main thread and a writer thread does the I/O.
+static unsigned char encoded[SAVE3DS_FILE_BYTES + 16];
+static void test_save_encode_matches_write(void) {
+    make_session(&A);
+    remove(P); remove(PTMP);
+    CHECK(save3ds_write(P, &A), "write");
+    size_t n = slurp(P);
+    memset(encoded, 0xEE, sizeof encoded);
+    CHECK(save3ds_encode(&A, encoded) == SAVE3DS_FILE_BYTES, "encode returns the file size");
+    CHECK(n == SAVE3DS_FILE_BYTES, "the file is SAVE3DS_FILE_BYTES long");
+    CHECK(memcmp(encoded, bytes, SAVE3DS_FILE_BYTES) == 0, "encoded bytes equal the written file");
+    CHECK(encoded[SAVE3DS_FILE_BYTES] == 0xEE, "encode writes no more than SAVE3DS_FILE_BYTES");
+}
+
+static void test_save_encode_is_a_snapshot(void) {
+    make_session(&A);
+    remove(P); remove(PTMP);
+    int oldDay = A.g.day;
+    save3ds_encode(&A, encoded);
+    A.g.day = oldDay + 5;   // the game moves on before the writer runs
+    CHECK(save3ds_write_bytes(P, encoded, SAVE3DS_FILE_BYTES), "write_bytes");
+    make_session(&B);
+    CHECK(save3ds_read(P, &B) == SAVE_OK && B.g.day == oldDay, "the file holds the day at encode time");
+}
+
 int test_save3ds_run(void) {
+    test_save_encode_matches_write();
+    test_save_encode_is_a_snapshot();
     test_save_round_trip();
     test_save_damaged_and_missing();
     test_save_atomic();
