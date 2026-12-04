@@ -1,5 +1,6 @@
 // Host-side tests for the 3DS save file.
 #include "save3ds.h"
+#include <errno.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -181,6 +182,58 @@ static void test_save_write_failure(void) {
     rmdir("build/t_save_isdir");
 }
 
+// A save whose checksum is right but whose counts would index past Game's arrays is damaged, not loaded.
+static void test_save_counts_checked(void) {
+    for (int k = 0; k < 10; k++) {
+        make_session(&A);
+        Game *g = &A.g;
+        switch (k) {
+        case 0: g->phase = PH_OVER + 1; break;
+        case 1: g->nEnemies = MAX_ENEMIES + 1; break;
+        case 2: g->nPlan = MAX_PLAN + 1; break;
+        case 3: g->nextSpawn = (uint16_t)(g->nPlan + 1); break;
+        case 4: g->nOffered = 4; break;
+        case 5: g->event = EVT_COUNT; break;
+        case 6: g->bossLane = BW + 1; break;
+        case 7: g->nEnemies = 1; g->enemies[0].type = E_COUNT; break;
+        case 8: g->nEnemies = 1; g->enemies[0].col = BW; break;
+        case 9: g->nPlan = 2; g->nextSpawn = 0; g->plan[1].col = BW; break;
+        }
+        CHECK(save3ds_write(P, &A), "write a save with a bad count");
+        make_session(&B);
+        CHECK(save3ds_read(P, &B) == SAVE_DAMAGED, "a count out of range is damaged");
+        CHECK(is_defaults(&B), "a bad count leaves defaults");
+    }
+    // The limits themselves are fine.
+    make_session(&A);
+    A.g.phase = PH_OVER; A.g.nPlan = MAX_PLAN; A.g.nextSpawn = MAX_PLAN; A.g.nOffered = 3; A.g.event = EVT_COUNT - 1; A.g.bossLane = BW;
+    CHECK(save3ds_write(P, &A), "write a save at the limits");
+    CHECK(save3ds_read(P, &B) == SAVE_OK, "counts at their limits load");
+}
+
+// The 3DS's rename won't replace an existing file. A host rename that behaves the same way takes the remove-and-retry
+// path: two writes in a row and a read must still work and leave no .tmp.
+static int noOverwriteCalls, noOverwriteRefused;
+static int no_overwrite_rename(const char *from, const char *to) {
+    noOverwriteCalls++;
+    if (exists(to)) { noOverwriteRefused++; errno = EEXIST; return -1; }
+    return rename(from, to);
+}
+static void test_save_no_overwrite_rename(void) {
+    make_session(&A);
+    remove(P); remove(PTMP);
+    save3ds_rename = no_overwrite_rename;
+    noOverwriteCalls = noOverwriteRefused = 0;
+    CHECK(save3ds_write(P, &A), "first write (no file yet)");
+    A.runs[0] = 77;
+    CHECK(save3ds_write(P, &A), "second write over the file");
+    save3ds_rename = rename;
+    CHECK(noOverwriteRefused == 1 && noOverwriteCalls == 3, "the second write was refused once, then retried");
+    session_init(&B);
+    CHECK(save3ds_read(P, &B) == SAVE_OK && B.runs[0] == 77, "the second write is what reads back");
+    CHECK(!exists(PTMP), "no .tmp left behind");
+}
+
 int test_save3ds_run(void) {
     test_save_round_trip();
     test_save_damaged_and_missing();
@@ -188,6 +241,8 @@ int test_save3ds_run(void) {
     test_save_tmp_fallback();
     test_save_makes_parent_folders();
     test_save_write_failure();
+    test_save_counts_checked();
+    test_save_no_overwrite_rename();
     remove(P); remove(PTMP);
     return failures;
 }

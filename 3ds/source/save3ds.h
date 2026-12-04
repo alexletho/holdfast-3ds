@@ -17,4 +17,10 @@ bool save3ds_write(const char *path, const Session *s);
 // If path is missing but a complete path.tmp exists (power cut during a save), that is used.
 int save3ds_read(const char *path, Session *s);
 
+#ifdef SAVE3DS_TEST_HOOKS
+// Host tests only (make test3ds): the rename save3ds_write uses, so a test can act like the 3DS's, which won't
+// replace an existing file. Defaults to rename. Not in the 3DS build.
+extern int (*save3ds_rename)(const char *from, const char *to);
+#endif
+
 #endif

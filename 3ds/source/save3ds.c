@@ -15,6 +15,13 @@
 
 static unsigned char buf[FILE_BYTES];
 
+#ifdef SAVE3DS_TEST_HOOKS
+int (*save3ds_rename)(const char *from, const char *to) = rename;
+#define RENAME save3ds_rename
+#else
+#define RENAME rename
+#endif
+
 // The GBA's sum_bytes (source/main.c).
 static uint32_t sum_bytes(const unsigned char *p, size_t n) {
     uint32_t sum = 0x1234;
@@ -65,12 +72,22 @@ bool save3ds_write(const char *path, const Session *s) {
     bool ok = fwrite(buf, 1, FILE_BYTES, f) == FILE_BYTES;
     if (fclose(f) != 0) ok = false;
     if (!ok) { remove(tmp); return false; }
-    if (rename(tmp, path) == 0) return true;
+    if (RENAME(tmp, path) == 0) return true;
     // The 3DS's rename fails when the target exists: remove it and try once more.
     bool removed = remove(path) == 0;
-    if (rename(tmp, path) == 0) return true;
+    if (RENAME(tmp, path) == 0) return true;
     if (!removed) remove(tmp);   // else the .tmp is the only copy; read falls back to it
     return false;
+}
+
+// The loaded run's counts and indexes stay inside Game's arrays (and the name tables): anything else is damage
+// that a checksum happened to miss, or a file from a different build.
+static bool game_in_range(const Game *g) {
+    if (g->phase > PH_OVER || g->nEnemies > MAX_ENEMIES || g->nPlan > MAX_PLAN || g->nextSpawn > g->nPlan ||
+        g->nOffered > 3 || g->event >= EVT_COUNT || g->bossLane > BW) return false;
+    for (int i = 0; i < g->nEnemies; i++) if (g->enemies[i].type >= E_COUNT || g->enemies[i].col >= BW) return false;
+    for (int i = 0; i < g->nPlan; i++) if (g->plan[i].type >= E_COUNT || g->plan[i].col >= BW) return false;
+    return true;
 }
 
 // SAVE_OK (parsed into out), SAVE_MISSING or SAVE_DAMAGED. out is untouched unless SAVE_OK.
@@ -93,12 +110,13 @@ static int parse_file(const char *file, Session *out) {
     unsigned char settings[SETTINGS_BYTES];
     p = take(p, settings, sizeof settings);
     if (settings[4] > 1) return SAVE_DAMAGED;
-    Session tmp;
+    static Session tmp;   // about 18 KB: kept off the 3DS's 32 KB main stack
     session_init(&tmp);
     tmp.tipsOff = settings[0]; tmp.firstMoveDone = settings[1]; tmp.soundOff = settings[2]; tmp.musicOff = settings[3];
     tmp.hasGame = settings[4] != 0;
     p = take(p, &tmp.seen, 2); p = take(p, tmp.runs, sizeof tmp.runs);
     take(p, &tmp.g, sizeof(Game));
+    if (!game_in_range(&tmp.g)) return SAVE_DAMAGED;
     *out = tmp;
     return SAVE_OK;
 }
