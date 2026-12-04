@@ -7,6 +7,8 @@ w10 shot:info_peeks
 set:mixed w2 L w4 L w4 L w4 HB w20 shot:info_merge RB w10
 # info_event: a new weekly event (Fog) announced with its text; fog hides the peeks.
 set:event=1 w10 shot:info_event
+# info_fog: once the announcement is gone, fog still shows "Next in the wall" (it hides only tonight's mice).
+w600 shot:info_fog
 set:event=0 w10
 # info_arrow*: day 7, the Rat King's lane arrow (it blinks fast: one of the three shots catches it lit).
 set:day=5 RT w4 RT w2 set:endnight w60
