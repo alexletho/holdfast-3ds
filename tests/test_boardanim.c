@@ -142,7 +142,7 @@ static void test_boardanim_shuffle(void) {
     CHECK(delays, "delays 12 + (n * 7) % 30, 14-frame flights, lifting off their old cells");
     CHECK(A.board[0][0].id == row[0].id, "a tile stays on its old cell until it starts");
     for (int f = 1; f <= 57; f++) { boardanim_step(&A, &G, &L, 300 + (uint32_t)f); CHECK(A.animating, "shuffling"); }
-    CHECK(A.quake == 0, "the shake is over");
+    CHECK(A.quake == 40, "boardanim_step leaves the countdown to the caller");
     boardanim_step(&A, &G, &L, 358);
     CHECK(!A.animating && shows(&A, &G), "done in 58 frames, on the game's board");
 }
@@ -238,6 +238,33 @@ static void test_session_undo_plays_back(void) {
     CHECK(!memcmp(S.anim.board, S.g.board, sizeof S.anim.board), "then the screen shows the restored game");
 }
 
+// One frame base with the drawing: the app draws each session_frame's result with the counted-up frameCount, and
+// a mover is drawn at t = phaseT - delay. So frameCount - start == t on every frame: a mover is first drawn at
+// t == 0 on frame `start`, and a pop is first drawn on its frame.
+static void test_session_frames_match_drawing(void) {
+    session_init(&S);
+    session_new_game(&S, 1);
+    merge_board(&S.g);
+    boardanim_sync(&S.anim, &S.g);
+    S.cx = 2; S.cy = 1;
+    press(&S, BTN_A); press(&S, BTN_UP);
+    CHECK(S.anim.animating && S.anim.movers[0].start == S.frameCount && S.anim.phaseT == 0, "the swap is drawn at t == 0 on its start frame");
+    uint16_t merged = 0;
+    for (int i = 0; i < S.dayLog.n; i++) if (S.dayLog.e[i].type == EV_MERGE) merged = S.dayLog.e[i].tile.id;
+    bool same = true, popSeen = false;
+    for (int f = 0; f < 200 && S.anim.animating; f++) {
+        for (int i = 0; i < S.anim.nMovers; i++) {
+            const Mover *m = &S.anim.movers[i];
+            if ((int32_t)(S.frameCount - m->start) != S.anim.phaseT - m->delay) same = false;
+        }
+        uint32_t pop = boardanim_pop_frame(&S.anim, merged);
+        if (pop && !popSeen && pop == S.frameCount) { popSeen = true; CHECK(S.anim.phaseT == 12, "the pop is first drawn 12 frames into the merge"); }
+        idle(&S);
+    }
+    CHECK(same, "every frame: frameCount - start == phaseT - delay");
+    CHECK(popSeen, "the pop's frame is a frame that gets drawn");
+}
+
 // The move's sounds and messages reach the session's queue.
 static void test_session_passes_sounds(void) {
     session_init(&S);
@@ -265,7 +292,13 @@ static void test_session_dawn_quake(void) {
     scen_endnight(&S.g);
     for (int i = 0; i < 1000 && S.g.phase == PH_NIGHT; i++) idle(&S);
     CHECK(S.g.phase == PH_DAY && S.anim.animating && S.anim.phaseLen == 58, "dawn shuffles");
-    CHECK(S.anim.quake >= 39 && strcmp(S.msg, "Earthquake!") == 0, "the quake shakes and is named");
+    CHECK(S.anim.quake == 40 && strcmp(S.msg, "Earthquake!") == 0, "the quake shakes (drawn at 40 first) and is named");
+    // It counts down every frame, also where the playback doesn't step (the GBA's main loop): here, paused.
+    press(&S, BTN_START);
+    CHECK(S.screen == SCR_PAUSE && S.anim.quake == 39, "pausing: one frame less");
+    idle(&S); idle(&S);
+    CHECK(S.anim.quake == 37 && S.anim.phaseT == 0, "paused: the shake counts down, the playback waits");
+    press(&S, BTN_START);
     while (S.anim.animating) idle(&S);
     CHECK(!memcmp(S.anim.board, S.g.board, sizeof S.anim.board), "then the screen shows the shuffled board");
 }
@@ -280,6 +313,7 @@ int test_boardanim_run(void) {
     test_boardanim_wall_and_upgrade();
     test_session_input_waits();
     test_session_undo_plays_back();
+    test_session_frames_match_drawing();
     test_session_passes_sounds();
     test_session_dawn_quake();
     return failures;

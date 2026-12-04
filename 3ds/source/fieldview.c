@@ -193,7 +193,7 @@ static void draw_shots(void) {
 // Cat last swiped (by cell: the board doesn't move at night).
 #define LAND_FRAMES 8
 #define POP_FRAMES 16   // the pop of pieces that are not puppets yet
-#define MAX_LANDS 32
+#define MAX_LANDS BA_MOVERS   // a whole board can land in one phase (the Earthquake)
 typedef struct { uint16_t id; uint32_t frame; } Land;
 static Land lands[MAX_LANDS];
 static int nextLand;

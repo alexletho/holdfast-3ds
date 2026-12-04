@@ -22,8 +22,11 @@ static void anim_out(Session *s) {
     if (s->anim.msg[0]) say(s, s->anim.msg);
     s->anim.nSfx = 0; s->anim.msg[0] = 0;
 }
+// The frame number the app draws this session_frame's result with (frameCount counts up at session_frame's end):
+// boardanim's frames are in these numbers, so a mover's start is the frame fieldview first draws it at t == 0.
+static uint32_t draw_frame(const Session *s) { return s->frameCount + 1; }
 // The GBA's start_animation: play dayLog's events from the screen as it is now.
-static void anim_start(Session *s) { boardanim_start(&s->anim, &s->g, &s->dayLog, s->frameCount); anim_out(s); }
+static void anim_start(Session *s) { boardanim_start(&s->anim, &s->g, &s->dayLog, draw_frame(s)); anim_out(s); }
 static void anim_sync(Session *s) { boardanim_sync(&s->anim, &s->g); }
 
 int session_rank(const Session *s, int day) {
@@ -250,7 +253,7 @@ static void night_update(Session *s, const Input *in) {
                     } else if (game_is_boss_day(g->day + 1)) { say(s, "Rat King tomorrow night!"); s->msgTimer = 360; }
                 }
                 if (g->phase == PH_DAY && g->event == EVT_QUAKE) {   // the board shook at dawn
-                    boardanim_start_shuffle(&s->anim, g, s->frameCount);
+                    boardanim_start_shuffle(&s->anim, g, draw_frame(s));
                     anim_out(s);
                 } else anim_sync(s);
                 s->tookDamage = false;
@@ -340,7 +343,7 @@ static void play_frame(Session *s, const Input *in) {
         s->lastEvent = g->event;
     }
     if (in->pressed & BTN_START) { sfx(s, SFX_MENU); s->screen = SCR_PAUSE; s->grabbed = false; return; }
-    boardanim_step(&s->anim, g, &s->dayLog, s->frameCount);   // the GBA's update_animation
+    boardanim_step(&s->anim, g, &s->dayLog, draw_frame(s));   // the GBA's update_animation
     anim_out(s);
     if (g->phase == PH_DAY) { if (!s->anim.animating) day_input(s, in); }   // day input waits for the playback
     else if (g->phase == PH_NIGHT) night_update(s, in);
@@ -418,6 +421,9 @@ void session_frame(Session *s, const Input *inp) {
     Input in = *inp;
     s->nSfx = 0;
     s->nFrameEvents = 0;
+    // The Earthquake's shake counts down every frame, whatever the screen (the GBA's main loop does it after drawing:
+    // a quake set during a frame is drawn at full strength first).
+    if (s->anim.quake > 0) s->anim.quake--;
     // Touch buttons act like the matching GBA key press.
     if (s->screen == SCR_PLAY) {
         if (in.touch == TA_UNDO) in.pressed |= BTN_L;

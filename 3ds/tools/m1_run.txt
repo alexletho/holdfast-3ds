@@ -2,9 +2,10 @@
 # the selected title item), so run it with --fresh:  3ds/tools/emu_run.sh --fresh 3ds/tools/m1_run.txt build/3ds_m1
 w30 shot:title
 A w20
-A R w4 A D w4 A L w4
+# Day input waits while a move plays on the board (as on the GBA): each press comes after the last move's playback.
+A R w40 A D w40 A L w40
 w10 shot:day
-LT w10 shot:undo
+LT w20 shot:undo
 RT w4 RT w2 set:mice w5 shot:night
 A A w45 set:endnight w60 shot:dawn
 set:day=7 RT w4 RT w2 set:mixed set:boss A A w80 shot:perk

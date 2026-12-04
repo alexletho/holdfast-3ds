@@ -227,7 +227,6 @@ void boardanim_start_shuffle(BoardAnim *a, const Game *g, uint32_t frame) {
 
 void boardanim_step(BoardAnim *a, const Game *g, const EventLog *log, uint32_t frame) {
     clear_out(a);
-    if (a->quake > 0) a->quake--;
     if (!a->animating) return;
     a->phaseT++;
     if (a->phaseT >= a->phaseLen) {

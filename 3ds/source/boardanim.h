@@ -6,9 +6,12 @@
 // cell_x/cell_y give it (the wall row's slot is at cell_y(WALL_ROW), the iceberg lane at cell_y(WATER_ROW)).
 // A tile tossed off the map flies to just past the screen edge (BA_SCREEN_W/BA_SCREEN_H).
 //
-// Frames: `frame` is the caller's frame counter (Session.frameCount). boardanim_start/start_shuffle are called on
-// the frame the move happened, boardanim_step once on every later frame (also when nothing is playing: it counts
-// the Earthquake down). Mover.start and PopMark.frame are in the same frame numbers.
+// Frames: `frame` is the number of the frame that will be drawn with the result: the frame counter the drawing
+// reads (the session passes Session.frameCount + 1, as session_frame counts up at its end and the app then draws).
+// boardanim_start/start_shuffle are called on the frame the move happened, boardanim_step once on every later
+// frame while playing. Mover.start is then the frame on which the mover is first drawn at t == 0 (phaseT == delay),
+// and PopMark.frame the first frame drawn with the pop. `quake` is set here but counted down by the caller, once
+// every frame (the GBA's main loop), not by boardanim_step.
 #ifndef HOLDFAST_BOARDANIM_H
 #define HOLDFAST_BOARDANIM_H
 
@@ -35,7 +38,7 @@ typedef struct { uint16_t id; uint32_t frame; } PopMark;   // a merged/upgraded 
 typedef struct {
     Tile board[BH][BW], next[BW], water[BW];   // what the screen shows (the GBA's disp, dispNext, dispWater)
     Mover movers[BA_MOVERS]; int nMovers; struct { int8_t x, y; Tile t; } writes[BA_MOVERS]; int nWrites;
-    int phaseLen, phaseT, evPos; bool animating; uint8_t quake;   // quake: frames of Earthquake left
+    int phaseLen, phaseT, evPos; bool animating; uint8_t quake;   // quake: frames of Earthquake left (the caller counts it down)
     PopMark pops[BA_POPS]; int nPops;          // the newest BA_POPS pops, oldest first
     uint8_t sfx[8]; int nSfx; char msg[32];    // the last call's sounds and message, for the session to pass on
 } BoardAnim;
