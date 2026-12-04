@@ -111,7 +111,7 @@ static void title_bottom(void) {
 static void sample_bottom(const Session *s) {
     char t[96];
     text("Art sample", 160, 14, 0.9f, INK, C2D_AlignCenter, 0);
-    text("Tower, Gun and Archer Cats I-IV, Yarn, Mouse", 160, 48, SMALL, DIM, C2D_AlignCenter, 0);
+    text("Tower, Gun, Archer and Ice Cats I-IV, Yarn, Mouse", 160, 48, SMALL, DIM, C2D_AlignCenter, 0);
     text(s->idleFull ? "Idle: full (breathing, tail, ears)" : "Idle: blinking only", 160, 80, BODY, INK, C2D_AlignCenter, 0);
     snprintf(t, sizeof t, "Mice walking: %d", s->sampleCrowd ? MAX_ENEMIES + 3 : 3);
     text(t, 160, 108, BODY, INK, C2D_AlignCenter, 0);

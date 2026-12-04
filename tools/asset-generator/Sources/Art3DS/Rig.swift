@@ -133,7 +133,7 @@ func previewSheet(_ rigs: [RigSpec], perRow: Int, cellUnits: CGFloat = 130, scal
         ctx.scaleBy(x: scale, y: scale)
         ctx.translateBy(x: (cellUnits - 100) / 2, y: (cellUnits - 100) / 2)
         var pen = Pen(ctx: ctx); pen.line = 4.5
-        for p in rig.parts where p.role != "EYES_SHUT" && p.role != "MUZZLE" { p.draw(pen) }   // the rest pose
+        for p in rig.parts where p.role != "EYES_SHUT" && p.role != "MUZZLE" && p.role != "PUFF" { p.draw(pen) }   // the rest pose
         ctx.restoreGState()
     }
     let data = ctx.data!.assumingMemoryBound(to: UInt8.self)

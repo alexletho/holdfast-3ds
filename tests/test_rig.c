@@ -82,17 +82,18 @@ static void test_rig_tables(void) {
     CHECK(rig_for_tile((Tile){0, K_SENTRY, 1}) == NULL, "no rig for an empty tile");
     CHECK(rig_for_tile((Tile){3, K_SENTRY, 0}) != NULL, "the Yarn has a rig");
     CHECK(rig_for_enemy(E_GRUNT) != NULL, "the Mouse has a rig");
-    const int kinds[3] = {K_SENTRY, K_LAUNCHER, K_LANCER};
-    for (int k = 0; k < 3; k++)
+    const int kinds[4] = {K_SENTRY, K_LAUNCHER, K_LANCER, K_FROST};
+    for (int k = 0; k < 4; k++)
         for (int tier = 1; tier <= 4; tier++) {
             const Rig *r = rig_for_tile((Tile){5, (uint8_t)kinds[k], (uint8_t)tier});
-            CHECK(r != NULL, "Tower, Gun and Archer Cats I-IV have rigs");
+            CHECK(r != NULL, "Tower, Gun, Archer and Ice Cats I-IV have rigs");
             if (!r) continue;
             CHECK(has_role(r, ROLE_EYES) && has_role(r, ROLE_EYES_SHUT), "a cat has open and shut eyes");
             CHECK(has_role(r, ROLE_GUN) == (kinds[k] == K_LAUNCHER) && has_role(r, ROLE_MUZZLE) == (kinds[k] == K_LAUNCHER),
                   "only Gun Cats hold a popgun");
             CHECK(has_role(r, ROLE_BOW) == (kinds[k] == K_LANCER) && has_role(r, ROLE_STRING_U) == (kinds[k] == K_LANCER) && has_role(r, ROLE_STRING_L) == (kinds[k] == K_LANCER), "only Archer Cats hold a bow and its string");
-            for (int j = 0; j < 3; j++)
+            CHECK(has_role(r, ROLE_PUFF) == (kinds[k] == K_FROST), "only Ice Cats have a frost puff");
+            for (int j = 0; j < 4; j++)
                 CHECK(j == k || r != rig_for_tile((Tile){5, (uint8_t)kinds[j], (uint8_t)tier}), "each family has its own rig");
             bool seen[64] = {false};
             for (int i = 0; i < r->n; i++) {
@@ -153,6 +154,50 @@ static void test_archer_shot(void) {
     for (int tier = 1; tier <= 4; tier++) CHECK(rig_for_tile((Tile){57, K_LANCER, (uint8_t)tier}) != NULL, "Archer I-IV have rigs");
 }
 
+// The Ice Cat's shot: a frost puff in front of the mouth grows 0.3 -> 1.1 and fades over 12 frames while the head
+// tips forward 0.1 rad. Full idle adds a shiver (body dx within 0.3 px at 10 Hz, its own phase); blink-only has none.
+static void test_ice_shot_and_shiver(void) {
+    Pose p;
+    Tile ice = {91, K_FROST, 3};
+    puppet_tile(&p, ice, 900, &(PuppetTimes){0}, false);
+    CHECK(p.role[ROLE_PUFF].hidden, "no frost puff at rest");
+    PuppetTimes t = {.shot = 900};
+    puppet_tile(&p, ice, 903, &t, false);
+    CHECK(!p.role[ROLE_PUFF].hidden, "the puff shows at shot + 3");
+    CHECK(p.role[ROLE_PUFF].sx > 0.3f && p.role[ROLE_PUFF].sx < 1.1f && near(p.role[ROLE_PUFF].sx, p.role[ROLE_PUFF].sy), "and is growing");
+    float early = p.role[ROLE_PUFF].sx, a3 = p.role[ROLE_PUFF].alpha;
+    CHECK(p.role[ROLE_HEAD].angle > 0.05f, "the head tips forward");
+    puppet_tile(&p, ice, 910, &t, false);
+    CHECK(p.role[ROLE_PUFF].sx > early && p.role[ROLE_PUFF].alpha < a3, "it grows and fades");
+    puppet_tile(&p, ice, 912, &t, false);
+    CHECK(p.role[ROLE_PUFF].hidden, "the puff is gone after 12 frames");
+    puppet_tile(&p, ice, 900 + PUPPET_SHOT_FRAMES, &t, false);
+    CHECK(near(p.role[ROLE_HEAD].angle, 0), "the head is level when the shot ends");
+
+    float lo = 0, hi = 0;
+    int moved = 0;
+    for (uint32_t f = 0; f < 120; f++) {
+        puppet_tile(&p, ice, f, &(PuppetTimes){0}, false);
+        CHECK(near(p.role[ROLE_BODY].dx, 0), "blink-only idle: no shiver");
+        puppet_tile(&p, ice, f, &(PuppetTimes){0}, true);
+        float dx = p.role[ROLE_BODY].dx;
+        if (dx < lo) lo = dx;
+        if (dx > hi) hi = dx;
+        moved += fabsf(dx) > 0.05f;
+    }
+    CHECK(lo >= -0.3001f && hi <= 0.3001f && (hi - lo) > 0.2f, "full idle: the body shivers within +-0.3 px");
+    CHECK(moved > 60, "and keeps shivering");
+    // Its own phase from the seed: two Ice Cats are not in step.
+    int differ = 0;
+    for (uint32_t f = 0; f < 6; f++) {
+        Pose q;
+        puppet_tile(&p, ice, f, &(PuppetTimes){0}, true);
+        puppet_tile(&q, (Tile){92, K_FROST, 3}, f, &(PuppetTimes){0}, true);
+        differ += !near(p.role[ROLE_BODY].dx, q.role[ROLE_BODY].dx);
+    }
+    CHECK(differ > 0, "different seeds shiver out of step");
+}
+
 // Animations: the cat blinks now and then (eyes or shut eyes, never both), a merge pop ends at rest,
 // blink-only idle keeps everything but the eyes still.
 static void test_cat_anim(void) {
@@ -211,6 +256,7 @@ int test_rig_run(void) {
     test_cat_anim();
     test_gun_shot();
     test_archer_shot();
+    test_ice_shot_and_shiver();
     test_mouse_anim();
     return failures;
 }

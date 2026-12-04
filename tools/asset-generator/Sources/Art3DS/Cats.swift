@@ -146,12 +146,13 @@ func catRig(_ kind: Kind, _ tier: Int) -> RigSpec {
     case .sentry: return catRig(towerCat, tier)
     case .launcher: return catRig(gunCat, tier)
     case .lancer: return catRig(archerCat, tier)
+    case .frost: return catRig(iceCat, tier)
     default: fatalError("no cat drawn yet for \(kind)")
     }
 }
 
 /// The families drawn so far.
-let catKinds: [Kind] = [.sentry, .launcher, .lancer]
+let catKinds: [Kind] = [.sentry, .launcher, .lancer, .frost]
 
 // MARK: - Tower Cat: an orange cat; a scarf, a castle-turret hat, a gold turret
 
@@ -389,5 +390,105 @@ private let archerCat = CatFamily(
         var parts: [PartSpec] = []
         if tier >= 2 { parts.append(catPart("scarf", "SCARF", "body", (50, 67)) { p in archerScarf(tier, p) }) }
         parts.append(catPart("hat", "HAT", "head", (50, 33)) { p in archerCap(tier, p) })
+        return parts
+    })
+
+// MARK: - Ice Cat: a fluffy white cat with pale-blue shading and scalloped cheeks and chest, in blue earmuffs; II a knitted
+// scarf, III a snowflake headband, IV a gold snowflake, gold trim and glow. Its shot blows a frost puff.
+
+private let iceFur = RGB(0xF2F8FF), iceShade = RGB(0xA9CDEB), iceBlue = RGB(0x3E86DA), iceDeep = RGB(0x2D63B8), frostPale = RGB(0xDDF3FF)
+
+/// A fur tuft: a round bump whose outline breaks the silhouette; the inside edge is covered again by `cover`.
+private func tufts(_ p: Pen, _ cs: [(CGFloat, CGFloat, CGFloat)]) {
+    for (x, y, r) in cs { p.shade(Pen.circle(x, y, r), iceFur, gloss: false, lineWidth: 3) }
+}
+
+/// A snowflake: six arms with a pair of side branches each, ink-edged so it reads on fur and on the card.
+private func snowflake(_ p: Pen, _ x: CGFloat, _ y: CGFloat, _ r: CGFloat, _ c: RGB, edge: CGFloat = 2.2) {
+    var arms: [(CGFloat, CGFloat, CGFloat, CGFloat)] = []
+    for i in 0..<6 {
+        let a = CGFloat(i) * .pi / 3 + .pi / 2
+        let ex = x + r * cos(a), ey = y + r * sin(a)
+        arms.append((x, y, ex, ey))
+        for sgn in [-1.0, 1.0] as [CGFloat] {
+            let mx = x + r * 0.62 * cos(a), my = y + r * 0.62 * sin(a), b = a + sgn * 0.9
+            arms.append((mx, my, mx + r * 0.38 * cos(b), my + r * 0.38 * sin(b)))
+        }
+    }
+    for (x0, y0, x1, y1) in arms { line(p, x0, y0, x1, y1, .ink, 1.6 + edge) }
+    for (x0, y0, x1, y1) in arms { line(p, x0, y0, x1, y1, c, 1.6) }
+    p.fill(Pen.circle(x, y, 1.9), c)
+}
+
+/// The earmuffs: a blue band over the head to a cup on each cheek side; IV has gold cup rims and band studs. III adds
+/// the snowflake headband across the forehead.
+private func earmuffs(_ tier: Int, _ p: Pen) {
+    let trim = tier >= 4 ? gold : iceBlue.lighter(0.4)
+    let band = CGMutablePath(); band.move(to: CGPoint(x: 21, y: 47))   // a wide arch over the ears
+    band.addCurve(to: CGPoint(x: 79, y: 47), control1: CGPoint(x: 17, y: -2), control2: CGPoint(x: 83, y: -2))
+    p.stroke(band, .ink, width: 8.5)
+    p.stroke(band, iceBlue, width: 5)
+    if tier >= 3 {   // the headband, across the forehead below the muffs' band
+        let hb = CGMutablePath(); hb.move(to: CGPoint(x: 26.5, y: 36)); hb.addQuadCurve(to: CGPoint(x: 73.5, y: 36), control: CGPoint(x: 50, y: 29))
+        let bandCol = tier >= 4 ? RGB(0xFFE08A) : RGB(0x7FD0F5)
+        p.stroke(hb, .ink, width: 8)
+        p.stroke(hb, bandCol, width: 4.6)
+        snowflake(p, 50, 32, 9.5, tier >= 4 ? gold : .white)
+    }
+    for x in [22.0, 78.0] as [CGFloat] {
+        p.shade(Pen.ellipse(x, 49, 7.8, 10), iceBlue, lineWidth: 3.5)
+        p.shade(Pen.ellipse(x + (x < 50 ? 1.2 : -1.2), 49, 4.2, 6.2), tier >= 4 ? RGB(0xFFF2C0) : frostPale, outline: false, gloss: false)
+        if tier >= 4 { p.stroke(Pen.ellipse(x, 49, 7.8, 10), gold, width: 1.6) }
+    }
+}
+
+/// The knitted scarf: a band with knit ribs, a tail hanging at the cat's right (IV: gold stripes).
+private func knitScarf(_ tier: Int, _ p: Pen) {
+    let c = tier >= 4 ? RGB(0x2D63B8) : iceBlue
+    p.shade(Pen.poly([(58, 69), (67, 81), (60.5, 83.5), (53, 71)]), c.darker(0.1), gloss: false, lineWidth: 3)
+    for (x0, y0, x1, y1) in [(58.5, 76, 63.5, 78.5), (56.5, 73, 61.5, 75.5)] as [(CGFloat, CGFloat, CGFloat, CGFloat)] { line(p, x0, y0, x1, y1, tier >= 4 ? gold : .white, 1.8) }
+    p.shade(Pen.rect(33, 62.5, 34, 8.5, r: 4.25), c, lineWidth: 3.5)
+    for x in [38.0, 44.0, 50.0, 56.0, 62.0] as [CGFloat] { line(p, x, 64.2, x - 1.2, 69.4, tier >= 4 ? gold : frostPale, 1.7) }   // the knit ribs
+}
+
+/// The frost puff blown in front of the mouth: a bold cloud with a bright rim and frost crystals, about 30 units
+/// across (a bit over half the head at scale 1.1), kept below the eyes so the face stays clear.
+private func frostPuff(_ p: Pen) {
+    let bumps: [(CGFloat, CGFloat, CGFloat)] = [(50, 68, 10.5), (39, 67, 8), (61, 67, 8), (44, 60, 7.5), (56, 60, 7.5), (32, 71, 5.5), (68, 71, 5.5), (50, 76, 7.5)]
+    for (x, y, r) in bumps { p.fill(Pen.circle(x, y, r + 4), .ink) }                   // a heavy ink rim, so it holds at game size
+    for (x, y, r) in bumps { p.fill(Pen.circle(x, y, r), .white) }
+    for (x, y, r) in bumps { p.fill(Pen.circle(x + r * 0.18, y + r * 0.3, r * 0.62), RGB(0xBFE8FF)) }   // pale-blue shading low in each puff
+    snowflake(p, 42, 66, 7, RGB(0x2F9BE8), edge: 1.6)
+    snowflake(p, 58, 71, 5.5, RGB(0x2F9BE8), edge: 1.5)
+}
+
+private let iceCat = CatFamily(
+    name: "ice", kind: .frost, fur: iceFur, stripe: iceShade,
+    // A big fluffy tail curling up on the right, with a pale-blue tip.
+    tail: ((66, 84), { p in
+        p.limb([(64, 84), (88, 86), (85, 62)], iceFur, width: 13)
+        p.shade(Pen.circle(85, 62, 7.2), iceShade.lighter(0.25), gloss: false, lineWidth: 3)
+    }),
+    bodyMarks: { p in   // a pale-blue shadow under the chin, and a scalloped, fluffy chest ruff
+        p.fill(Pen.ellipse(50, 84, 15, 5.5), iceShade.alpha(0.5))
+        tufts(p, [(27.5, 78, 4.8), (28.5, 85.5, 4.8), (72.5, 78, 4.8), (71.5, 85.5, 4.8), (43, 90, 4.2), (57, 90, 4.2)])
+        p.fill(Pen.blob([(32, 84), (31, 74), (37, 64), (50, 61.5), (63, 64), (69, 74), (68, 84), (50, 89)]), iceFur)   // covers the tufts' inner edges
+        p.fill(Pen.ellipse(50, 78, 11, 9.5), RGB(0xFFFFFF))
+        for (x0, y0, x1, y1) in [(34, 73, 38, 72), (66, 73, 62, 72)] as [(CGFloat, CGFloat, CGFloat, CGFloat)] { line(p, x0, y0, x1, y1, iceShade, 2.2) }
+    },
+    headMarks: { p in   // scalloped cheek fluff and a few pale-blue shading strokes on the brow
+        tufts(p, [(24.5, 44, 4.4), (23.5, 51, 4.6), (25.5, 58, 4.8), (31, 63.5, 4.6), (75.5, 44, 4.4), (76.5, 51, 4.6), (74.5, 58, 4.8), (69, 63.5, 4.6),
+                  (41, 66, 4.2), (59, 66, 4.2)])
+        p.fill(Pen.blob([(50, 26), (65, 29), (72, 41), (71, 53), (63, 62), (50, 64.5), (37, 62), (29, 53), (28, 41), (35, 29)]), iceFur)   // covers the tufts' inner edges
+        for (x0, y0, x1, y1) in [(50, 28, 50, 33), (44.5, 29, 45.5, 33), (55.5, 29, 54.5, 33)] as [(CGFloat, CGFloat, CGFloat, CGFloat)] { line(p, x0, y0, x1, y1, iceShade, 2.6) }
+        p.fill(Pen.ellipse(50, 63, 17, 3.2), iceShade.alpha(0.5))
+    },
+    arms: (Arm(pts: [(39, 70), (37, 79), (39, 86)], paw: (39, 88)), Arm(pts: [(61, 70), (61, 79), (61, 86)], paw: (61, 88))),
+    held: { _ in [] },
+    front: { tier in
+        var parts: [PartSpec] = []
+        if tier >= 2 { parts.append(catPart("scarf", "SCARF", "body", (50, 67)) { p in knitScarf(tier, p) }) }
+        parts.append(catPart("hat", "HAT", "head", (50, 33)) { p in earmuffs(tier, p) })
+        parts.append(catPart("puff", "PUFF", "head", (50, 68)) { p in frostPuff(p) })
         return parts
     })

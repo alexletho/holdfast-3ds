@@ -420,6 +420,13 @@ void fieldview_draw_sample(const Session *s) {
         puppet_tile(&p, archer, now, &gt, s->idleFull);   // the Archer Cat, at game size only (Task 11 rebuilds this gallery)
         puppet_draw(rig_for_tile(archer), &p, 250.0f + 36 * i, 206, 1, 1, 1);
     }
+    for (int i = 0; i < 4; i++) {   // the Ice Cat, at game size only, over the big Gun Cats (Task 11 rebuilds this gallery)
+        uint32_t k = (now + (uint32_t)i * 30) % 120;
+        Tile ice = {(uint16_t)(409 + i * 23), K_FROST, (uint8_t)(i + 1)};
+        PuppetTimes it = {.pop = s->samplePop, .shot = k < PUPPET_SHOT_FRAMES && now > k ? now - k : 0};
+        puppet_tile(&p, ice, now, &it, s->idleFull);
+        puppet_draw(rig_for_tile(ice), &p, 250.0f + 36 * i, 110, 1, 1, 1);
+    }
     Tile yarn = {7, K_SENTRY, 0};
     puppet_tile(&p, yarn, now, NULL, s->idleFull);
     puppet_draw(rig_for_tile(yarn), &p, 18, 162, 2, 2, 1);

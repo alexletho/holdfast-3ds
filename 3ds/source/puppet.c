@@ -18,17 +18,20 @@ static void blink(Pose *p, uint32_t seed, uint32_t frame) {
     p->role[ROLE_EYES_SHUT].hidden = !shut;
 }
 
-// A cat at rest: it blinks; with full idle it breathes, sways its tail, twitches an ear and its glow pulses.
-static void cat_idle(Pose *p, uint32_t seed, uint32_t frame, bool fullIdle) {
+// A cat at rest: it blinks; with full idle it breathes, sways its tail, twitches an ear and its glow pulses (the Ice
+// Cat also shivers).
+static void cat_idle(Pose *p, uint32_t seed, uint32_t frame, bool fullIdle, bool ice) {
     pose_rest(p);
     blink(p, seed, frame);
     p->role[ROLE_MUZZLE].hidden = true;
+    p->role[ROLE_PUFF].hidden = true;
     if (fullIdle) {
         float b = wave(frame, seed, 160);
         p->role[ROLE_BODY].sy = 1 + 0.03f * b;
         p->role[ROLE_BODY].sx = 1 - 0.015f * b;
         p->role[ROLE_HEAD].angle = 0.035f * wave(frame, seed * 3, 220);
         p->role[ROLE_TAIL].angle = 0.22f * wave(frame, seed * 7, 90);
+        if (ice) p->role[ROLE_BODY].dx = 0.3f * wave(frame, hash(seed ^ 0x1CE5u), 6);   // the Ice Cat shivers: 10 Hz, its own phase
         p->role[ROLE_GLOW].alpha = 0.8f + 0.2f * wave(frame, seed, 120);
         // An ear twitch every few seconds.
         uint32_t period = 240 + hash(seed * 5) % 200, k = (frame + hash(seed)) % period;
@@ -102,6 +105,24 @@ static void archer_shot(Pose *p, uint32_t frame, const PuppetTimes *t) {
     p->role[ROLE_HEAD].angle += 0.03f * paw;
 }
 
+// The Ice Cat's shot: it blows a frost puff in front of its mouth that grows from 0.3 to 1.1 and fades over 12 frames
+// (big and bright at once, so it reads at game size), and its head tips forward 0.1 rad and back.
+static void ice_shot(Pose *p, uint32_t frame, const PuppetTimes *t) {
+    if (!t->shot || frame < t->shot || frame - t->shot >= PUPPET_SHOT_FRAMES) return;
+    uint32_t k = frame - t->shot;
+    float f = (float)k, tip;
+    if (f < 4) tip = ease_out_cubic(f / 4);
+    else if (f < 8) tip = 1;
+    else tip = 1 - ease_in_out((f - 8) / (PUPPET_SHOT_FRAMES - 8));
+    p->role[ROLE_HEAD].angle += 0.1f * tip;
+    if (k < 12) {
+        PartPose *m = &p->role[ROLE_PUFF];
+        m->hidden = false;
+        m->sx = m->sy = 0.3f + 0.8f * ease_out_cubic(f / 11);
+        m->alpha = k < 4 ? 1 : 1 - clamp01((f - 4) / 8) * 0.6f;
+    }
+}
+
 // The merge pop: the cat springs up from small with a wobble on a growing card, then its level stars pop in.
 static void cat_pop(Pose *p, uint32_t frame, const PuppetTimes *t) {
     if (!t->pop || frame < t->pop || frame - t->pop >= PUPPET_POP_FRAMES) return;
@@ -136,10 +157,11 @@ void puppet_tile(Pose *p, Tile t, uint32_t frame, const PuppetTimes *pt, bool fu
         else pose_rest(p);
         return;
     }
-    cat_idle(p, t.id, frame, fullIdle);
+    cat_idle(p, t.id, frame, fullIdle, t.kind == K_FROST);
     if (t.kind == K_SENTRY) tower_shot(p, frame, pt);
     else if (t.kind == K_LAUNCHER) gun_shot(p, frame, pt);
     else if (t.kind == K_LANCER) archer_shot(p, frame, pt);
+    else if (t.kind == K_FROST) ice_shot(p, frame, pt);
     cat_pop(p, frame, pt);
 }
 
