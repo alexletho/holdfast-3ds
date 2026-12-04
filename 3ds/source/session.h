@@ -18,6 +18,11 @@ enum { SCR_TITLE, SCR_PLAY, SCR_PAUSE, SCR_HELP };
 // Title and pause menu items. A touch button's action is TA_TITLE0 + item on both screens.
 enum { TI_CONTINUE, TI_NEW, TI_HELP, TI_TIPS, TI_SOUND, TI_MUSIC, TITLE_ITEMS };
 enum { PI_RESUME, PI_HELP, PI_MUSIC, PI_TIPS, PI_TITLE, PAUSE_ITEMS };
+// The title and pause menus are drawn as a grid of this many columns, in item order (dash_text.c's menu_grid);
+// the title is navigated the same way: UP/DOWN move a row, LEFT/RIGHT a column.
+#define TITLE_COLS 2
+// Circle Pad positions within this distance of the centre (about 156 at full tilt) steer nowhere.
+#define STICK_DEADZONE 40
 #define FRAME_EVENTS (4 * MAX_CEVENTS)
 
 typedef struct {
@@ -46,5 +51,8 @@ void session_new_game(Session *s, uint32_t seed);    // GBA start_game(true)
 void session_continue(Session *s);                   // GBA start_game(false): uses s->g as loaded
 void session_frame(Session *s, const Input *in);     // one 1/60 s frame of game flow
 int  session_rank(const Session *s, int day);        // GBA rank_for
+// The Circle Pad as one direction bit (BTN_UP/DOWN/LEFT/RIGHT) or 0: only its dominant axis, past STICK_DEADZONE,
+// so an off-axis push never steers two ways at once. dy grows upward, as hidCircleRead reports it.
+uint16_t input_stick_dirs(int dx, int dy);
 
 #endif

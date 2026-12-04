@@ -324,6 +324,59 @@ static void test_layout(void) {
     CHECK(cell_x(6) + CELLPX <= 312, "board fits");
 }
 
+// The Circle Pad steers in one direction at a time: the dominant axis past the deadzone.
+static void test_stick_dirs(void) {
+    CHECK(input_stick_dirs(0, 0) == 0, "centred stick: nothing");
+    CHECK(input_stick_dirs(STICK_DEADZONE - 1, 0) == 0 && input_stick_dirs(0, -(STICK_DEADZONE - 1)) == 0, "inside the deadzone");
+    CHECK(input_stick_dirs(STICK_DEADZONE, 0) == BTN_RIGHT, "right");
+    CHECK(input_stick_dirs(-STICK_DEADZONE, 0) == BTN_LEFT, "left");
+    CHECK(input_stick_dirs(0, STICK_DEADZONE) == BTN_UP, "up (the Circle Pad's y grows upward)");
+    CHECK(input_stick_dirs(0, -STICK_DEADZONE) == BTN_DOWN, "down");
+    CHECK(input_stick_dirs(120, 90) == BTN_RIGHT, "diagonal, mostly right: right only");
+    CHECK(input_stick_dirs(-60, -140) == BTN_DOWN, "diagonal, mostly down: down only");
+    CHECK(input_stick_dirs(-100, 110) == BTN_UP, "diagonal, mostly up: up only");
+    for (int dx = -156; dx <= 156; dx += 12)
+        for (int dy = -156; dy <= 156; dy += 12) {
+            uint16_t d = input_stick_dirs(dx, dy);
+            CHECK(d == 0 || d == BTN_UP || d == BTN_DOWN || d == BTN_LEFT || d == BTN_RIGHT, "never two directions");
+        }
+}
+
+// The title menu is drawn as a grid of TITLE_COLS columns, in item order: UP/DOWN move a row, LEFT/RIGHT a column.
+static void test_title_grid_nav(void) {
+    session_init(&S);
+    S.hasGame = true; session_title(&S);
+    CHECK(S.titleSel == TI_CONTINUE, "starts on Continue");
+    press(&S, BTN_DOWN); CHECK(S.titleSel == TI_CONTINUE + TITLE_COLS, "DOWN moves one row");
+    press(&S, BTN_DOWN); CHECK(S.titleSel == TI_CONTINUE + 2 * TITLE_COLS, "DOWN again");
+    press(&S, BTN_DOWN); CHECK(S.titleSel == TI_CONTINUE + 2 * TITLE_COLS, "DOWN stops at the last row");
+    press(&S, BTN_RIGHT); CHECK(S.titleSel == TI_CONTINUE + 2 * TITLE_COLS + 1, "RIGHT moves one column");
+    press(&S, BTN_RIGHT); CHECK(S.titleSel == TI_CONTINUE + 2 * TITLE_COLS + 1, "RIGHT stops at the row's end");
+    press(&S, BTN_UP); CHECK(S.titleSel == TI_CONTINUE + TITLE_COLS + 1, "UP moves one row");
+    press(&S, BTN_LEFT); CHECK(S.titleSel == TI_CONTINUE + TITLE_COLS, "LEFT moves one column");
+    press(&S, BTN_LEFT); CHECK(S.titleSel == TI_CONTINUE + TITLE_COLS, "LEFT stops at the row's start");
+    press(&S, BTN_UP); CHECK(S.titleSel == TI_CONTINUE, "UP to Continue with a run");
+    press(&S, BTN_UP); CHECK(S.titleSel == TI_CONTINUE, "UP stops at the top");
+    // Without a run, Continue is skipped.
+    session_init(&S);
+    CHECK(S.titleSel == TI_NEW, "starts on New game");
+    press(&S, BTN_LEFT); CHECK(S.titleSel == TI_NEW, "LEFT can't reach Continue without a run");
+    press(&S, BTN_UP); CHECK(S.titleSel == TI_NEW, "UP can't reach Continue without a run");
+    S.titleSel = TI_HELP;
+    press(&S, BTN_UP); CHECK(S.titleSel == TI_NEW, "UP from under Continue skips to New game");
+    S.titleSel = TI_TIPS;
+    press(&S, BTN_UP); CHECK(S.titleSel == TI_NEW, "UP from under New game");
+    for (int i = 0; i < TITLE_ITEMS; i++) {
+        uint16_t dirs[4] = {BTN_UP, BTN_DOWN, BTN_LEFT, BTN_RIGHT};
+        for (int d = 0; d < 4; d++) {
+            session_init(&S);
+            S.titleSel = (uint8_t)(i < TI_NEW ? TI_NEW : i);
+            press(&S, dirs[d]);
+            CHECK(S.titleSel >= TI_NEW && S.titleSel < TITLE_ITEMS, "selection stays on an item it may use");
+        }
+    }
+}
+
 int test_session_run(void) {
     test_push_uses_a_move();
     test_undo_restores();
@@ -342,5 +395,7 @@ int test_session_run(void) {
     test_settings_toggles_save();
     test_rank();
     test_layout();
+    test_stick_dirs();
+    test_title_grid_nav();
     return failures;
 }

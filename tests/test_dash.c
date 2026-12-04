@@ -170,7 +170,23 @@ static void test_no_menu_while_rewarding(void) {
     CHECK(n == 1 && b[0].action == TA_MENU, "game over keeps its Title button");
 }
 
+// The title buttons form the grid the session navigates: item i + TITLE_COLS is right below item i, and the
+// items of a row sit side by side, left to right.
+static void test_title_grid_matches_nav(void) {
+    TouchButton b[DASH_MAX_BUTTONS];
+    session_init(&S);
+    int n = dash_buttons(&S, b, DASH_MAX_BUTTONS);
+    CHECK(n == TITLE_ITEMS, "one button per title item");
+    for (int i = 0; i < n; i++) {
+        CHECK(b[i].action == TA_TITLE0 + i, "buttons in item order");
+        if (i + TITLE_COLS < n) CHECK(b[i + TITLE_COLS].x == b[i].x && b[i + TITLE_COLS].y > b[i].y, "DOWN's item is right below");
+        if (i % TITLE_COLS < TITLE_COLS - 1 && i + 1 < n) CHECK(b[i + 1].y == b[i].y && b[i + 1].x > b[i].x, "RIGHT's item is beside it");
+        if (i % TITLE_COLS == 0) CHECK(i == 0 || b[i].y > b[i - 1].y, "a new row starts every TITLE_COLS items");
+    }
+}
+
 int test_dash_run(void) {
+    test_title_grid_matches_nav();
     test_no_menu_while_rewarding();
     test_enabled_and_banner();
     test_dash_buttons_day_night();

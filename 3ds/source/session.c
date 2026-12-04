@@ -21,6 +21,12 @@ int session_rank(const Session *s, int day) {
     for (int i = 0; i < 5; i++) if (s->runs[i] > day) better++;
     return better + 1;
 }
+uint16_t input_stick_dirs(int dx, int dy) {
+    int ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy;
+    if (ax >= ay) return ax < STICK_DEADZONE ? 0 : dx > 0 ? BTN_RIGHT : BTN_LEFT;
+    return ay < STICK_DEADZONE ? 0 : dy > 0 ? BTN_UP : BTN_DOWN;
+}
+
 static void record_run(Session *s, int day) {
     for (int i = 0; i < 5; i++) {
         if (day > s->runs[i]) {
@@ -330,8 +336,14 @@ static void title_activate(Session *s, int item, const Input *in) {
 static void title_frame(Session *s, const Input *in) {
     int minSel = s->hasGame ? TI_CONTINUE : TI_NEW;
     uint16_t R = in->repeated | in->pressed;
-    if ((R & BTN_UP) && s->titleSel > minSel) { s->titleSel--; sfx(s, SFX_CURSOR); }
-    if ((R & BTN_DOWN) && s->titleSel < TITLE_ITEMS - 1) { s->titleSel++; sfx(s, SFX_CURSOR); }
+    // The items sit in a grid of TITLE_COLS columns (as drawn): UP/DOWN move a row, LEFT/RIGHT a column, never onto
+    // Continue without a run (UP from under it lands on New game, the first item left).
+    int sel = s->titleSel;
+    if ((R & BTN_UP) && sel - TITLE_COLS >= 0) sel = sel - TITLE_COLS < minSel ? minSel : sel - TITLE_COLS;
+    if ((R & BTN_DOWN) && sel + TITLE_COLS < TITLE_ITEMS) sel += TITLE_COLS;
+    if ((R & BTN_LEFT) && sel % TITLE_COLS > 0 && sel - 1 >= minSel) sel--;
+    else if ((R & BTN_RIGHT) && sel % TITLE_COLS < TITLE_COLS - 1 && sel + 1 < TITLE_ITEMS) sel++;
+    if (sel != s->titleSel) { s->titleSel = (uint8_t)sel; sfx(s, SFX_CURSOR); }
     if (in->touch >= TA_TITLE0 && in->touch - TA_TITLE0 < TITLE_ITEMS && in->touch - TA_TITLE0 >= minSel) {
         s->titleSel = (uint8_t)(in->touch - TA_TITLE0);
         title_activate(s, s->titleSel, in);

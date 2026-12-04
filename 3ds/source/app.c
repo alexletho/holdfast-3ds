@@ -20,23 +20,32 @@
 
 static Session sess;
 
-// The 3DS keys as the GBA-style button bits. The D-pad and the Circle Pad both steer.
+// The 3DS keys as the GBA-style button bits. The D-pad steers here; the Circle Pad is read apart (read_stick).
 static uint16_t buttons(uint32_t k) {
     static const struct { uint32_t key; uint16_t bit; } map[] = {
         {KEY_A, BTN_A}, {KEY_B, BTN_B}, {KEY_SELECT, BTN_SELECT}, {KEY_START, BTN_START},
-        {KEY_DRIGHT | KEY_CPAD_RIGHT, BTN_RIGHT}, {KEY_DLEFT | KEY_CPAD_LEFT, BTN_LEFT},
-        {KEY_DUP | KEY_CPAD_UP, BTN_UP}, {KEY_DDOWN | KEY_CPAD_DOWN, BTN_DOWN}, {KEY_R, BTN_R}, {KEY_L, BTN_L},
+        {KEY_DRIGHT, BTN_RIGHT}, {KEY_DLEFT, BTN_LEFT}, {KEY_DUP, BTN_UP}, {KEY_DDOWN, BTN_DOWN}, {KEY_R, BTN_R}, {KEY_L, BTN_L},
     };
     uint16_t b = 0;
     for (size_t i = 0; i < sizeof map / sizeof map[0]; i++) if (k & map[i].key) b |= map[i].bit;
     return b;
 }
 
-// This frame's Input from the held keys: new presses, and held directions auto-repeating (the GBA's input_update).
-static Input read_input(uint32_t heldKeys) {
+// The Circle Pad as one direction: its dominant axis past the deadzone, so a diagonal push never steers two ways
+// (libctru's KEY_CPAD_* bits are per axis and would). The script build steers with its own keys only.
+static uint16_t read_stick(void) {
+    if (script_active()) return 0;
+    circlePosition cp;
+    hidCircleRead(&cp);
+    return input_stick_dirs(cp.dx, cp.dy);
+}
+
+// This frame's Input from the held keys and the stick: new presses, and held directions auto-repeating (the GBA's
+// input_update; the stick repeats the same way as the D-pad).
+static Input read_input(uint32_t heldKeys, uint16_t stick) {
     static uint16_t prev;
     static int repTimer;
-    uint16_t now = buttons(heldKeys);
+    uint16_t now = buttons(heldKeys) | stick;
     Input in = {(uint16_t)(now & ~prev), now, (uint16_t)(now & ~prev), TA_NONE};
     uint16_t dirs = now & DIRS;
     if (dirs && (dirs & prev)) {
@@ -53,6 +62,7 @@ static void save(void) {
 }
 
 int main(void) {
+    osSetSpeedupEnable(true);   // New 3DS: 804 MHz and the L2 cache; does nothing on an Old 3DS
     romfsInit();
     gfxInitDefault();
     C3D_Init(C3D_DEFAULT_CMDBUF_SIZE);
@@ -78,7 +88,7 @@ int main(void) {
     // HOME -> close ends aptMainLoop (as does the script's quit).
     while (aptMainLoop()) {
         hidScanInput();
-        Input in = read_input(script_keys(hidKeysHeld()));
+        Input in = read_input(script_keys(hidKeysHeld()), read_stick());
         if (!script_active() && (hidKeysDown() & KEY_TOUCH)) {   // a tap on a bottom-screen button
             touchPosition tp;
             hidTouchRead(&tp);

@@ -13,11 +13,13 @@ static void put(TouchButton *out, int *n, int max, int x, int y, int w, int h, u
     out[(*n)++] = (TouchButton){(int16_t)x, (int16_t)y, (int16_t)w, (int16_t)h, action};
 }
 
-// `items` buttons in two columns under y0, in item order; the action is TA_TITLE0 + index.
+// `items` buttons in TITLE_COLS columns under y0, in item order; the action is TA_TITLE0 + index. The session's
+// title navigation walks the same grid.
 static void menu_grid(TouchButton *out, int *n, int max, int items, int y0) {
-    int w = (SCR_W - 2 * MARGIN - GAP) / 2;
+    int w = (SCR_W - 2 * MARGIN - (TITLE_COLS - 1) * GAP) / TITLE_COLS;
     for (int i = 0; i < items; i++)
-        put(out, n, max, MARGIN + (i % 2) * (w + GAP), y0 + (i / 2) * (BTN_H + GAP), w, BTN_H, (uint8_t)(TA_TITLE0 + i));
+        put(out, n, max, MARGIN + (i % TITLE_COLS) * (w + GAP), y0 + (i / TITLE_COLS) * (BTN_H + GAP), w, BTN_H,
+            (uint8_t)(TA_TITLE0 + i));
 }
 
 int dash_buttons(const Session *s, TouchButton *out, int max) {
