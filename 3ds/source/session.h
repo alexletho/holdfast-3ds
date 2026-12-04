@@ -33,7 +33,7 @@ typedef struct {
     Game undoGame; int8_t undoCx, undoCy;
     uint8_t speed;              // 1, 2 or 4
     int autoNight, idleFrames;
-    char msg[64]; int msgTimer;
+    char msg[192]; int msgTimer;   // long enough for an event announcement (name, text and how long it lasts)
     EventLog dayLog;            // last day action's events (Milestone 2 animates them)
     CEvent frameEvents[FRAME_EVENTS]; int nFrameEvents;   // this frame's combat events, all speed steps
     uint8_t sfx[16]; int nSfx;  // sounds requested this frame

@@ -1,6 +1,7 @@
 // Host-side tests for the 3DS game flow (Session): driven only through session_frame.
 #include "session.h"
 #include "layout.h"
+#include "texts.h"
 #include "../tests/scenarios.h"
 #include <stdio.h>
 #include <string.h>
@@ -59,7 +60,7 @@ static void test_r_twice_starts_night(void) {
     quiet_day(&S, 10);
     press(&S, BTN_R);
     CHECK(S.confirmEnd, "first R asks");
-    CHECK(strcmp(S.msg, "R again to start the night") == 0, "confirm message");
+    CHECK(strcmp(S.msg, "R or tap again to start the night") == 0, "confirm message (R or the touch button)");
     CHECK(S.g.phase == PH_DAY, "still day");
     press(&S, BTN_R);
     CHECK(S.g.phase == PH_NIGHT, "second R starts the night");
@@ -129,6 +130,7 @@ static void test_touch_matches_buttons(void) {
     // Night needs two taps.
     tap(&S, TA_NIGHT);
     CHECK(S.confirmEnd && S.g.phase == PH_DAY, "first night tap asks");
+    CHECK(strcmp(S.msg, "R or tap again to start the night") == 0, "the tap's confirm message names the tap too");
     tap(&S, TA_NIGHT);
     CHECK(S.g.phase == PH_NIGHT, "second night tap starts it");
     // Speed buttons: night only.
@@ -377,6 +379,50 @@ static void test_title_grid_nav(void) {
     }
 }
 
+// The GBA announces a new weekly event even with tips off (coach_force): name, text and how long it lasts.
+static void test_event_start_announced(void) {
+    for (int tips = 0; tips < 2; tips++) {
+        quiet_day(&S, 10);
+        S.tipsOff = (uint8_t)tips;
+        S.g.day = 9;
+        S.g.event = EVT_FOG;   // as maybe_start_event does at dawn
+        idle(&S);
+        CHECK(strstr(S.msg, EVENT_NAME[EVT_FOG]) != NULL, "event start: the message names the event");
+        CHECK(strstr(S.msg, EVENT_TEXT[EVT_FOG]) != NULL, "event start: the message has the event's text");
+        CHECK(strstr(S.msg, "day 14") != NULL, "event start: until the boss on day 14");
+        CHECK(S.msgTimer >= 300, "event start: a long message");
+    }
+    quiet_day(&S, 10);
+    S.g.event = EVT_BOUNTY; S.g.bountyPct = 12;
+    idle(&S);
+    CHECK(strstr(S.msg, "Bounty Week") && strstr(S.msg, "12% more"), "Bounty Week says its own percentage");
+    // Its end is announced as before.
+    S.g.event = EVT_NONE;
+    idle(&S);
+    CHECK(strcmp(S.msg, "Bounty Week is over") == 0, "event end message");
+}
+
+// A banner from the night (the speed) doesn't carry over onto the reward screen: the GBA shows none there.
+static void test_reward_drops_night_banner(void) {
+    quiet_day(&S, 0);
+    S.g.day = 7;
+    press(&S, BTN_R);
+    CHECK(S.g.phase == PH_NIGHT, "boss night");
+    scen_mixed(&S.g);
+    scen_boss(&S.g);
+    S.g.hearts = S.g.maxHearts = 30000;
+    press(&S, BTN_A); press(&S, BTN_A);   // Speed 4x
+    for (int i = 0; i < 5000 && S.g.phase == PH_NIGHT; i++) { S.msgTimer = 150; idle(&S); }
+    CHECK(S.g.phase == PH_PERK, "the boss night ends in a reward");
+    CHECK(S.msgTimer == 0, "no stale speed banner on the reward screen");
+    // Dawn after an ordinary night keeps its message.
+    quiet_day(&S, 0);
+    press(&S, BTN_R);
+    scen_endnight(&S.g);
+    for (int i = 0; i < 1000 && S.g.phase == PH_NIGHT; i++) idle(&S);
+    CHECK(S.g.phase == PH_DAY && S.msgTimer > 0 && strstr(S.msg, "moves"), "dawn message kept");
+}
+
 int test_session_run(void) {
     test_push_uses_a_move();
     test_undo_restores();
@@ -397,5 +443,7 @@ int test_session_run(void) {
     test_layout();
     test_stick_dirs();
     test_title_grid_nav();
+    test_event_start_announced();
+    test_reward_drops_night_banner();
     return failures;
 }

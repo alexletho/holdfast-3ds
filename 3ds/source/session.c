@@ -167,7 +167,7 @@ static void day_input(Session *s, const Input *in) {
     }
     if (P & BTN_R) {
         if (s->confirmEnd || g->moves == 0) { start_night(s); return; }
-        else { s->confirmEnd = true; say(s, "R again to start the night"); sfx(s, SFX_MENU); }
+        else { s->confirmEnd = true; say(s, "R or tap again to start the night"); sfx(s, SFX_MENU); }
     }
     // (The GBA's first-launch hint after 150 idle frames is left to Milestone 4.)
     // Out of moves (nothing to cash in): night falls by itself.
@@ -207,7 +207,8 @@ static void night_update(Session *s, const Input *in) {
             else if (c->type == CE_BURST) { if (c->value == 1) sfx(s, SFX_BOSS_DIE); }
             else if (c->type == CE_NIGHT_OVER) {
                 sfx(s, g->phase == PH_PERK ? SFX_REWARD : SFX_DAWN);
-                if (g->phase == PH_PERK) s->perkSel = 0;
+                // The reward screen shows no message on the GBA: drop a night banner (the speed) still showing.
+                if (g->phase == PH_PERK) { s->perkSel = 0; s->msgTimer = 0; }
                 if (g->phase == PH_DAY) {
                     char t[64];
                     snprintf(t, sizeof t, "%s%d moves", g->lastDayMoves >= 10 + 2 * g->perks[P_EXTRA_MOVES] ? "Perfect! +" : "Dawn: +", g->lastDayMoves);
@@ -275,6 +276,18 @@ static void game_over_phase(Session *s, const Input *in) {
     if (in->pressed & (BTN_A | BTN_START)) { s->overRecorded = false; enter_title(s); }
 }
 
+// A new weekly event: the GBA's coach box for it (coach_force, shown even with tips off), as one long message.
+static void announce_event(Session *s) {
+    const Game *g = &s->g;
+    int e = g->event < EVT_COUNT ? g->event : EVT_NONE;
+    char body[96];
+    if (e == EVT_BOUNTY) snprintf(body, sizeof body, "Chests pay %d%% more and you get 1 extra move each day.", game_bounty_pct(g));
+    else snprintf(body, sizeof body, "%s", EVENT_TEXT[e]);
+    snprintf(s->msg, sizeof s->msg, "This week: %s. %s Lasts until the boss on day %d is beaten.", EVENT_NAME[e], body,
+             (g->day + WEEK - 1) / WEEK * WEEK);
+    s->msgTimer = 600;
+}
+
 static void play_frame(Session *s, const Input *in) {
     Game *g = &s->g;
     if (s->msgTimer > 0) s->msgTimer--;
@@ -282,7 +295,8 @@ static void play_frame(Session *s, const Input *in) {
     if (g->phase == PH_PERK) { perk_phase(s, in); return; }
     if (g->phase == PH_PLACE) { place_phase(s, in); return; }
     if (g->event != s->lastEvent) {
-        if (!g->event) {
+        if (g->event) announce_event(s);
+        else {
             char t[64]; snprintf(t, sizeof t, "%s is over", EVENT_NAME[s->lastEvent]); say(s, t);
         }
         s->lastEvent = g->event;
