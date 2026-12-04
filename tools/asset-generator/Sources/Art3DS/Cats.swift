@@ -77,6 +77,7 @@ private struct CatFamily {
     let arms: (left: Arm, right: Arm)
     let held: (Int) -> [PartSpec]        // by tier: in front of the body, behind the paws (a prop held in them)
     let front: (Int) -> [PartSpec]       // by tier: last, in front of everything (scarf, headgear, effects)
+    var sleepy = false                   // half-closed eyes (the Iceberg Cat)
 }
 
 private func catRig(_ f: CatFamily, _ tier: Int) -> RigSpec {
@@ -88,6 +89,13 @@ private func catRig(_ f: CatFamily, _ tier: Int) -> RigSpec {
     for i in 0..<tier {
         parts.append(PartSpec(name: "star\(i + 1)", role: "STAR\(i + 1)", parent: "card", pivot: (50 + CGFloat(i) * 15 - CGFloat(tier - 1) * 7.5, 91)) { p in star(tier, i, p) })
     }
+    parts += catBody(f, tier)
+    return RigSpec(name: "\(f.name)\(tier)", pxPerUnit: 0.64, parts: parts)
+}
+
+/// The cat itself, tail to headgear: shared by the carded cats and the Iceberg Cat.
+private func catBody(_ f: CatFamily, _ tier: Int) -> [PartSpec] {
+    var parts: [PartSpec] = []
     parts.append(catPart("tail", "TAIL", "body", f.tail.pivot, f.tail.draw))
     parts.append(catPart("body", "BODY", nil, (50, 88)) { p in
         p.shade(Pen.blob([(30, 90), (27, 74), (35, 61), (50, 57), (65, 61), (73, 74), (70, 90)]), f.fur)
@@ -124,6 +132,15 @@ private func catRig(_ f: CatFamily, _ tier: Int) -> RigSpec {
     })
     parts.append(catPart("eyes", "EYES", "head", (50, 45)) { p in
         for x in [41.5, 58.5] as [CGFloat] {
+            if f.sleepy {   // half shut: the lower half of the eye under a heavy lid
+                p.ctx.saveGState(); p.ctx.clip(to: CGRect(x: 0, y: 45, width: 100, height: 30))
+                p.fill(Pen.ellipse(x, 45, 5.4, 6.6), .ink)
+                p.ctx.restoreGState()
+                p.fill(Pen.circle(x - 1.5, 47.8, 1.5), .white)
+                let lid = CGMutablePath(); lid.move(to: CGPoint(x: x - 6, y: 44.5)); lid.addQuadCurve(to: CGPoint(x: x + 6, y: 44.5), control: CGPoint(x: x, y: 46.5))
+                p.stroke(lid, width: 2.6)
+                continue
+            }
             p.fill(Pen.ellipse(x, 45, 5.4, 6.6), .ink)
             p.fill(Pen.circle(x - 1.8, 42.2, 2.2), .white)
             p.fill(Pen.circle(x + 1.6, 48, 1.1), .white)
@@ -136,7 +153,7 @@ private func catRig(_ f: CatFamily, _ tier: Int) -> RigSpec {
         }
     })
     parts += f.front(tier)
-    return RigSpec(name: "\(f.name)\(tier)", pxPerUnit: 0.64, parts: parts)
+    return parts
 }
 
 /// The cat of family `kind` at level `tier` (1...4).
@@ -492,3 +509,83 @@ private let iceCat = CatFamily(
         parts.append(catPart("puff", "PUFF", "head", (50, 68)) { p in frostPuff(p) })
         return parts
     })
+
+
+// MARK: - Iceberg Cat: a small sleepy cat on an iceberg in the sea row (no card; it sits on the water). The berg grows
+// and gets bluer from I to IV; II-III add peaks, IV a gold crown and glow. The berg is the root part (ROLE_ITEM), the
+// cat rides it, so the idle bob moves both.
+
+private let bergFur = RGB(0xC5D0E0), bergStripe = RGB(0x8F9DB8)
+private let bergTint: [RGB] = [RGB(0xF0F9FF), RGB(0xD3EBFB), RGB(0xADD6F4), RGB(0x84BDEE)]
+private let catScale: CGFloat = 0.7, seatY: CGFloat = 62
+
+/// Where a point of the carded cat's drawing lands when it sits on the berg (feet at the seat).
+private func seated(_ x: CGFloat, _ y: CGFloat) -> (CGFloat, CGFloat) { (50 + (x - 50) * catScale, seatY + (y - 83) * catScale) }
+
+private func bergHalfWidth(_ tier: Int) -> CGFloat { [27, 32, 37, 42][tier - 1] }
+
+private func berg(_ tier: Int, _ p: Pen) {
+    let hw = bergHalfWidth(tier), tint = bergTint[tier - 1]
+    let l = 50 - hw, r = 50 + hw
+    p.stroke(Pen.ellipse(50, 80, hw + 7, 5), RGB.white.alpha(0.6), width: 3)                                    // the ripple
+    p.shade(Pen.blob([(l + 4, 76), (l + 9, 86), (r - 9, 86), (r - 4, 76)]), tint.darker(0.12).alpha(0.7), gloss: false)   // under the water
+    let peak = CGFloat([0, 9, 14, 19][tier - 1])
+    var top: [(CGFloat, CGFloat)] = [(l, 78), (l + 2, 69)]
+    if tier >= 2 { top += [(l + 5, 63 - peak * 0.5), (l + 11, 62 - peak), (l + 17, 63 - peak * 0.3)] }
+    top += [(l + 18, seatY), (r - 18, seatY)]
+    if tier >= 3 { top += [(r - 15, 64 - peak * 0.3), (r - 8, 63 - peak * 0.7), (r - 3, 68 - peak * 0.3)] }
+    top += [(r - 1, 72), (r, 78)]
+    p.shade(Pen.poly(top), tint, lineWidth: 3.5)
+    p.fill(Pen.poly([(l + 4, 78), (l + 6, 71), (l + 14, 68), (l + 16, 78)]), RGB.white.alpha(0.55))              // a lit facet
+    p.fill(Pen.poly([(r - 18, 78), (r - 14, 70), (r - 5, 71), (r - 2, 78)]), tint.darker(0.18).alpha(0.8))      // a shaded facet
+}
+
+private func crown(_ p: Pen) {
+    p.shade(Pen.poly([(38, 27), (36.5, 12), (44, 19.5), (50, 10), (56, 19.5), (63.5, 12), (62, 27)]), gold, lineWidth: 3)
+    p.dots([(38.5, 13.5), (50, 11.5), (61.5, 13.5)], r: 2.2, RGB(0xE2453C))
+    p.fill(Pen.rect(38.5, 23, 23, 2.4, r: 1), RGB(0xE0A033))
+}
+
+private let bergCat = CatFamily(
+    name: "berg", kind: .frost, fur: bergFur, stripe: bergStripe,
+    tail: ((66, 84), { p in
+        p.limb([(64, 84), (86, 86), (84, 68)], bergFur, width: 9)
+        p.shade(Pen.circle(84, 67, 5), bergStripe, gloss: false, lineWidth: 3)
+    }),
+    bodyMarks: { p in
+        for (x0, y0, x1, y1) in [(30.5, 72, 36, 70.5), (30, 78, 35.5, 77), (69.5, 72, 64, 70.5), (70, 78, 64.5, 77)] as [(CGFloat, CGFloat, CGFloat, CGFloat)] {
+            line(p, x0, y0, x1, y1, bergStripe, 3)
+        }
+    },
+    headMarks: { p in
+        for (x0, y0, x1, y1) in [(50, 27, 50, 33.5), (44, 28.5, 45, 33.5), (56, 28.5, 55, 33.5)] as [(CGFloat, CGFloat, CGFloat, CGFloat)] {
+            line(p, x0, y0, x1, y1, bergStripe, 3)
+        }
+    },
+    arms: (Arm(pts: [(39, 70), (37, 79), (39, 86)], paw: (39, 88)), Arm(pts: [(61, 70), (61, 79), (61, 86)], paw: (61, 88))),
+    held: { _ in [] },
+    front: { tier in tier >= 4 ? [catPart("hat", "HAT", "head", (50, 33)) { p in crown(p) }] : [] },
+    sleepy: true)
+
+func icebergRig(_ tier: Int) -> RigSpec {
+    precondition((1...4).contains(tier), "iceberg levels are 1...4")
+    var parts: [PartSpec] = []
+    if tier >= 4 { parts.append(PartSpec(name: "glow", role: "GLOW", parent: nil, pivot: (50, 50)) { p in radialGlow(p, 50, 50, 66, gold, 0.75) }) }
+    parts.append(PartSpec(name: "berg", role: "ITEM", parent: nil, pivot: (50, 80)) { p in berg(tier, p) })
+    for i in 0..<tier {
+        let x = 50 + CGFloat(i) * 15 - CGFloat(tier - 1) * 7.5
+        parts.append(PartSpec(name: "star\(i + 1)", role: "STAR\(i + 1)", parent: nil, pivot: (x, 91)) { p in star(tier, i, p) })
+    }
+    // The carded cat's parts, shrunk onto the seat; the body rides the berg.
+    for c in catBody(bergCat, tier) {
+        let (px, py) = seated(c.pivot.0, c.pivot.1)
+        parts.append(PartSpec(name: c.name, role: c.role, parent: c.parent ?? "berg", pivot: (px, py)) { p in
+            p.ctx.saveGState(); p.ctx.translateBy(x: 50, y: seatY); p.ctx.scaleBy(x: catScale, y: catScale); p.ctx.translateBy(x: -50, y: -83)
+            c.draw(p)
+            p.ctx.restoreGState()
+        })
+    }
+    return RigSpec(name: "berg\(tier)", pxPerUnit: 0.64, parts: parts)
+}
+
+let icebergRigs: [RigSpec] = (1...4).map { icebergRig($0) }

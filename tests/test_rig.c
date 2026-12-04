@@ -371,6 +371,62 @@ static void test_raw_idle(void) {
     CHECK(near(p.role[ROLE_ITEM].sx, q.role[ROLE_ITEM].sx), "the coin turns once in 3 s");
 }
 
+// Iceberg Cats I-IV: a small sleepy cat on a berg in the sea row. Each has its own rig (a cat's head and blinking eyes
+// on a ROLE_ITEM berg, its level's stars, no card; only IV has a crown and a glow). Blink-only idle keeps the berg
+// still; full idle bobs berg and cat together, dy within +-0.8 px, once in 4 s, out of step between icebergs.
+static void test_iceberg_rigs(void) {
+    const Rig *seen[4];
+    for (int tier = 1; tier <= 4; tier++) {
+        const Rig *r = rig_for_tile((Tile){9, K_ICEBERG, (uint8_t)tier});
+        CHECK(r != NULL, "icebergs I-IV have rigs");
+        if (!r) continue;
+        seen[tier - 1] = r;
+        CHECK(has_role(r, ROLE_ITEM) && has_role(r, ROLE_BODY) && has_role(r, ROLE_HEAD), "an iceberg cat has a berg, a body and a head");
+        CHECK(has_role(r, ROLE_EYES) && has_role(r, ROLE_EYES_SHUT), "the iceberg cat blinks");
+        CHECK(!has_role(r, ROLE_CARD), "no card: it sits on the water");
+        CHECK(has_role(r, ROLE_STAR1 + tier - 1) && (tier == 4 || !has_role(r, ROLE_STAR1 + tier)), "an iceberg has its level's stars");
+        CHECK(has_role(r, ROLE_GLOW) == (tier == 4) && has_role(r, ROLE_HAT) == (tier == 4), "only the level IV berg has a crown and a glow");
+        CHECK(!has_role(r, ROLE_GUN) && !has_role(r, ROLE_PUFF) && !has_role(r, ROLE_BOW), "no weapons");
+        for (int c = 0; c < 4; c++)
+            CHECK(r != rig_for_tile((Tile){9, (uint8_t)c, (uint8_t)tier}), "an iceberg cat is no other family's cat");
+        bool order[64] = {false};
+        for (int q = 0; q < r->n; q++) {
+            CHECK(r->parts[q].parent < q, "parents are listed before children");
+            CHECK(r->parts[q].sprite < PARTS_COUNT, "every sprite is in the parts atlas");
+            CHECK(r->order[q] < r->n && !order[r->order[q]], "the draw order lists each part once");
+            if (r->order[q] < 64) order[r->order[q]] = true;
+        }
+    }
+    for (int i = 0; i < 4; i++) for (int j = 0; j < i; j++) CHECK(seen[i] != seen[j], "each level has its own rig");
+    CHECK(rig_for_tile((Tile){0, K_ICEBERG, 2}) == NULL, "no rig for an empty tile");
+
+    Pose p, q;
+    float lo = 9, hi = -9;
+    int shut = 0, both = 0, differ = 0;
+    for (uint32_t f = 0; f < 600; f++) {
+        puppet_tile(&p, (Tile){21, K_ICEBERG, 3}, f, &(PuppetTimes){0}, false);
+        CHECK(near(p.role[ROLE_ITEM].dy, 0) && near(p.role[ROLE_BODY].dy, 0) && near(p.role[ROLE_BODY].sy, 1) &&
+              near(p.role[ROLE_TAIL].angle, 0), "blink-only idle: berg and cat keep still");
+        shut += !p.role[ROLE_EYES_SHUT].hidden;
+        both += p.role[ROLE_EYES].hidden == p.role[ROLE_EYES_SHUT].hidden;
+        puppet_tile(&p, (Tile){21, K_ICEBERG, 3}, f, &(PuppetTimes){0}, true);
+        float d = p.role[ROLE_ITEM].dy;
+        if (d < lo) lo = d;
+        if (d > hi) hi = d;
+        CHECK(near(p.role[ROLE_BODY].dy, 0) && near(p.role[ROLE_HEAD].dy, 0), "the cat rides its berg (a child part), no extra shift");
+        puppet_tile(&q, (Tile){22, K_ICEBERG, 3}, f, &(PuppetTimes){0}, true);
+        differ += !near(p.role[ROLE_ITEM].dy, q.role[ROLE_ITEM].dy);
+    }
+    CHECK(both == 0 && shut > 5 && shut < 120, "the iceberg cat blinks like the others");
+    CHECK(lo < -0.7f && lo >= -0.801f && hi > 0.7f && hi <= 0.801f, "full idle bobs the berg +-0.8 px");
+    CHECK(differ > 200, "icebergs bob out of step");
+    puppet_tile(&p, (Tile){21, K_ICEBERG, 2}, 77, &(PuppetTimes){0}, true);
+    puppet_tile(&q, (Tile){21, K_ICEBERG, 2}, 77 + 240, &(PuppetTimes){0}, true);
+    CHECK(near(p.role[ROLE_ITEM].dy, q.role[ROLE_ITEM].dy), "the bob's period is 4 s");
+    puppet_tile(&p, (Tile){21, K_ICEBERG, 4}, 1002, &(PuppetTimes){.pop = 1000}, false);
+    CHECK(p.role[ROLE_STAR4].hidden, "a merge pop holds the stars back");
+}
+
 int test_rig_run(void) {
     test_rest();
     test_turn_and_scale();
@@ -387,5 +443,6 @@ int test_rig_run(void) {
     test_chest_pop();
     test_chest_idle();
     test_raw_idle();
+    test_iceberg_rigs();
     return failures;
 }

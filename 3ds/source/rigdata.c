@@ -2,163 +2,163 @@
 #include "rigdata.h"
 
 static const RigPart TOWER1_PARTS[] = {
-    {250 /* tower1_card */, -1, ROLE_CARD, 16.00f, 30.72f, -0.25f, -14.97f},
-    {256 /* tower1_star1 */, 0, ROLE_STAR1, 16.00f, 29.12f, -0.25f, -0.37f},
-    {249 /* tower1_body */, -1, ROLE_BODY, 16.00f, 26.56f, 0.00f, -4.56f},
-    {247 /* tower1_arm_l */, 2, ROLE_PAW_L, 12.48f, 20.80f, -0.23f, 2.45f},
-    {248 /* tower1_arm_r */, 2, ROLE_PAW_R, 19.52f, 20.80f, -0.02f, 2.45f},
-    {255 /* tower1_head */, 2, ROLE_HEAD, 16.00f, 18.88f, -0.25f, -6.13f},
-    {253 /* tower1_eyes */, 5, ROLE_EYES, 16.00f, 12.80f, -0.25f, -0.05f},
-    {254 /* tower1_eyes_shut */, 5, ROLE_EYES_SHUT, 16.00f, 12.80f, -0.25f, 0.20f},
-    {257 /* tower1_tail */, 2, ROLE_TAIL, 21.12f, 25.28f, 2.63f, -3.28f},
-    {251 /* tower1_ear_l */, 5, ROLE_EAR_L, 11.52f, 8.96f, -0.52f, -1.71f},
-    {252 /* tower1_ear_r */, 5, ROLE_EAR_R, 20.48f, 8.96f, 0.52f, -1.71f},
+    {302 /* tower1_card */, -1, ROLE_CARD, 16.00f, 30.72f, -0.25f, -14.97f},
+    {308 /* tower1_star1 */, 0, ROLE_STAR1, 16.00f, 29.12f, -0.25f, -0.37f},
+    {301 /* tower1_body */, -1, ROLE_BODY, 16.00f, 26.56f, 0.00f, -4.56f},
+    {299 /* tower1_arm_l */, 2, ROLE_PAW_L, 12.48f, 20.80f, -0.23f, 2.45f},
+    {300 /* tower1_arm_r */, 2, ROLE_PAW_R, 19.52f, 20.80f, -0.02f, 2.45f},
+    {307 /* tower1_head */, 2, ROLE_HEAD, 16.00f, 18.88f, -0.25f, -6.13f},
+    {305 /* tower1_eyes */, 5, ROLE_EYES, 16.00f, 12.80f, -0.25f, -0.05f},
+    {306 /* tower1_eyes_shut */, 5, ROLE_EYES_SHUT, 16.00f, 12.80f, -0.25f, 0.20f},
+    {309 /* tower1_tail */, 2, ROLE_TAIL, 21.12f, 25.28f, 2.63f, -3.28f},
+    {303 /* tower1_ear_l */, 5, ROLE_EAR_L, 11.52f, 8.96f, -0.52f, -1.71f},
+    {304 /* tower1_ear_r */, 5, ROLE_EAR_R, 20.48f, 8.96f, 0.52f, -1.71f},
 };
 static const uint8_t TOWER1_ORDER[] = {0, 1, 8, 2, 3, 4, 9, 10, 5, 6, 7};
 const Rig RIG_TOWER1 = {TOWER1_PARTS, TOWER1_ORDER, 11};
 
 static const RigPart TOWER2_PARTS[] = {
-    {261 /* tower2_card */, -1, ROLE_CARD, 16.00f, 30.72f, -0.25f, -14.97f},
-    {268 /* tower2_star1 */, 0, ROLE_STAR1, 13.60f, 29.12f, -0.35f, -0.37f},
-    {269 /* tower2_star2 */, 0, ROLE_STAR2, 18.40f, 29.12f, -0.15f, -0.37f},
-    {260 /* tower2_body */, -1, ROLE_BODY, 16.00f, 26.56f, 0.00f, -4.56f},
-    {258 /* tower2_arm_l */, 3, ROLE_PAW_L, 12.48f, 20.80f, -0.23f, 2.45f},
-    {259 /* tower2_arm_r */, 3, ROLE_PAW_R, 19.52f, 20.80f, -0.02f, 2.45f},
-    {266 /* tower2_head */, 3, ROLE_HEAD, 16.00f, 18.88f, -0.25f, -6.13f},
-    {264 /* tower2_eyes */, 6, ROLE_EYES, 16.00f, 12.80f, -0.25f, -0.05f},
-    {265 /* tower2_eyes_shut */, 6, ROLE_EYES_SHUT, 16.00f, 12.80f, -0.25f, 0.20f},
-    {267 /* tower2_scarf */, 3, ROLE_SCARF, 16.00f, 19.84f, -0.25f, 1.66f},
-    {270 /* tower2_tail */, 3, ROLE_TAIL, 21.12f, 25.28f, 2.63f, -3.28f},
-    {262 /* tower2_ear_l */, 6, ROLE_EAR_L, 11.52f, 8.96f, -0.52f, -1.71f},
-    {263 /* tower2_ear_r */, 6, ROLE_EAR_R, 20.48f, 8.96f, 0.52f, -1.71f},
+    {313 /* tower2_card */, -1, ROLE_CARD, 16.00f, 30.72f, -0.25f, -14.97f},
+    {320 /* tower2_star1 */, 0, ROLE_STAR1, 13.60f, 29.12f, -0.35f, -0.37f},
+    {321 /* tower2_star2 */, 0, ROLE_STAR2, 18.40f, 29.12f, -0.15f, -0.37f},
+    {312 /* tower2_body */, -1, ROLE_BODY, 16.00f, 26.56f, 0.00f, -4.56f},
+    {310 /* tower2_arm_l */, 3, ROLE_PAW_L, 12.48f, 20.80f, -0.23f, 2.45f},
+    {311 /* tower2_arm_r */, 3, ROLE_PAW_R, 19.52f, 20.80f, -0.02f, 2.45f},
+    {318 /* tower2_head */, 3, ROLE_HEAD, 16.00f, 18.88f, -0.25f, -6.13f},
+    {316 /* tower2_eyes */, 6, ROLE_EYES, 16.00f, 12.80f, -0.25f, -0.05f},
+    {317 /* tower2_eyes_shut */, 6, ROLE_EYES_SHUT, 16.00f, 12.80f, -0.25f, 0.20f},
+    {319 /* tower2_scarf */, 3, ROLE_SCARF, 16.00f, 19.84f, -0.25f, 1.66f},
+    {322 /* tower2_tail */, 3, ROLE_TAIL, 21.12f, 25.28f, 2.63f, -3.28f},
+    {314 /* tower2_ear_l */, 6, ROLE_EAR_L, 11.52f, 8.96f, -0.52f, -1.71f},
+    {315 /* tower2_ear_r */, 6, ROLE_EAR_R, 20.48f, 8.96f, 0.52f, -1.71f},
 };
 static const uint8_t TOWER2_ORDER[] = {0, 1, 2, 10, 3, 4, 5, 11, 12, 6, 7, 8, 9};
 const Rig RIG_TOWER2 = {TOWER2_PARTS, TOWER2_ORDER, 13};
 
 static const RigPart TOWER3_PARTS[] = {
-    {274 /* tower3_card */, -1, ROLE_CARD, 16.00f, 30.72f, -0.25f, -14.97f},
-    {282 /* tower3_star1 */, 0, ROLE_STAR1, 11.20f, 29.12f, -0.20f, -0.37f},
-    {283 /* tower3_star2 */, 0, ROLE_STAR2, 16.00f, 29.12f, -0.25f, -0.37f},
-    {284 /* tower3_star3 */, 0, ROLE_STAR3, 20.80f, 29.12f, -0.05f, -0.37f},
-    {273 /* tower3_body */, -1, ROLE_BODY, 16.00f, 26.56f, 0.00f, -4.56f},
-    {271 /* tower3_arm_l */, 4, ROLE_PAW_L, 12.48f, 20.80f, -0.23f, 2.45f},
-    {272 /* tower3_arm_r */, 4, ROLE_PAW_R, 19.52f, 20.80f, -0.02f, 2.45f},
-    {280 /* tower3_head */, 4, ROLE_HEAD, 16.00f, 18.88f, -0.25f, -6.13f},
-    {277 /* tower3_eyes */, 7, ROLE_EYES, 16.00f, 12.80f, -0.25f, -0.05f},
-    {278 /* tower3_eyes_shut */, 7, ROLE_EYES_SHUT, 16.00f, 12.80f, -0.25f, 0.20f},
-    {281 /* tower3_scarf */, 4, ROLE_SCARF, 16.00f, 19.84f, -0.25f, 1.66f},
-    {279 /* tower3_hat */, 7, ROLE_HAT, 16.00f, 8.96f, -0.25f, -3.96f},
-    {285 /* tower3_tail */, 4, ROLE_TAIL, 21.12f, 25.28f, 2.63f, -3.28f},
-    {275 /* tower3_ear_l */, 7, ROLE_EAR_L, 11.52f, 8.96f, -0.52f, -1.71f},
-    {276 /* tower3_ear_r */, 7, ROLE_EAR_R, 20.48f, 8.96f, 0.52f, -1.71f},
+    {326 /* tower3_card */, -1, ROLE_CARD, 16.00f, 30.72f, -0.25f, -14.97f},
+    {334 /* tower3_star1 */, 0, ROLE_STAR1, 11.20f, 29.12f, -0.20f, -0.37f},
+    {335 /* tower3_star2 */, 0, ROLE_STAR2, 16.00f, 29.12f, -0.25f, -0.37f},
+    {336 /* tower3_star3 */, 0, ROLE_STAR3, 20.80f, 29.12f, -0.05f, -0.37f},
+    {325 /* tower3_body */, -1, ROLE_BODY, 16.00f, 26.56f, 0.00f, -4.56f},
+    {323 /* tower3_arm_l */, 4, ROLE_PAW_L, 12.48f, 20.80f, -0.23f, 2.45f},
+    {324 /* tower3_arm_r */, 4, ROLE_PAW_R, 19.52f, 20.80f, -0.02f, 2.45f},
+    {332 /* tower3_head */, 4, ROLE_HEAD, 16.00f, 18.88f, -0.25f, -6.13f},
+    {329 /* tower3_eyes */, 7, ROLE_EYES, 16.00f, 12.80f, -0.25f, -0.05f},
+    {330 /* tower3_eyes_shut */, 7, ROLE_EYES_SHUT, 16.00f, 12.80f, -0.25f, 0.20f},
+    {333 /* tower3_scarf */, 4, ROLE_SCARF, 16.00f, 19.84f, -0.25f, 1.66f},
+    {331 /* tower3_hat */, 7, ROLE_HAT, 16.00f, 8.96f, -0.25f, -3.96f},
+    {337 /* tower3_tail */, 4, ROLE_TAIL, 21.12f, 25.28f, 2.63f, -3.28f},
+    {327 /* tower3_ear_l */, 7, ROLE_EAR_L, 11.52f, 8.96f, -0.52f, -1.71f},
+    {328 /* tower3_ear_r */, 7, ROLE_EAR_R, 20.48f, 8.96f, 0.52f, -1.71f},
 };
 static const uint8_t TOWER3_ORDER[] = {0, 1, 2, 3, 12, 4, 5, 6, 13, 14, 7, 8, 9, 10, 11};
 const Rig RIG_TOWER3 = {TOWER3_PARTS, TOWER3_ORDER, 15};
 
 static const RigPart TOWER4_PARTS[] = {
-    {294 /* tower4_glow */, -1, ROLE_GLOW, 16.00f, 16.00f, -0.25f, -0.25f},
-    {289 /* tower4_card */, -1, ROLE_CARD, 16.00f, 30.72f, -0.25f, -14.97f},
-    {298 /* tower4_star1 */, 1, ROLE_STAR1, 8.80f, 29.12f, -0.05f, -0.37f},
-    {299 /* tower4_star2 */, 1, ROLE_STAR2, 13.60f, 29.12f, -0.35f, -0.37f},
-    {300 /* tower4_star3 */, 1, ROLE_STAR3, 18.40f, 29.12f, -0.15f, -0.37f},
-    {301 /* tower4_star4 */, 1, ROLE_STAR4, 23.20f, 29.12f, -0.20f, -0.37f},
-    {288 /* tower4_body */, -1, ROLE_BODY, 16.00f, 26.56f, 0.00f, -4.56f},
-    {286 /* tower4_arm_l */, 6, ROLE_PAW_L, 12.48f, 20.80f, -0.23f, 2.45f},
-    {287 /* tower4_arm_r */, 6, ROLE_PAW_R, 19.52f, 20.80f, -0.02f, 2.45f},
-    {296 /* tower4_head */, 6, ROLE_HEAD, 16.00f, 18.88f, -0.25f, -6.13f},
-    {292 /* tower4_eyes */, 9, ROLE_EYES, 16.00f, 12.80f, -0.25f, -0.05f},
-    {293 /* tower4_eyes_shut */, 9, ROLE_EYES_SHUT, 16.00f, 12.80f, -0.25f, 0.20f},
-    {297 /* tower4_scarf */, 6, ROLE_SCARF, 16.00f, 19.84f, -0.25f, 1.66f},
-    {295 /* tower4_hat */, 9, ROLE_HAT, 16.00f, 8.96f, -0.25f, -3.96f},
-    {302 /* tower4_tail */, 6, ROLE_TAIL, 21.12f, 25.28f, 2.63f, -3.28f},
-    {290 /* tower4_ear_l */, 9, ROLE_EAR_L, 11.52f, 8.96f, -0.52f, -1.71f},
-    {291 /* tower4_ear_r */, 9, ROLE_EAR_R, 20.48f, 8.96f, 0.52f, -1.71f},
+    {346 /* tower4_glow */, -1, ROLE_GLOW, 16.00f, 16.00f, -0.25f, -0.25f},
+    {341 /* tower4_card */, -1, ROLE_CARD, 16.00f, 30.72f, -0.25f, -14.97f},
+    {350 /* tower4_star1 */, 1, ROLE_STAR1, 8.80f, 29.12f, -0.05f, -0.37f},
+    {351 /* tower4_star2 */, 1, ROLE_STAR2, 13.60f, 29.12f, -0.35f, -0.37f},
+    {352 /* tower4_star3 */, 1, ROLE_STAR3, 18.40f, 29.12f, -0.15f, -0.37f},
+    {353 /* tower4_star4 */, 1, ROLE_STAR4, 23.20f, 29.12f, -0.20f, -0.37f},
+    {340 /* tower4_body */, -1, ROLE_BODY, 16.00f, 26.56f, 0.00f, -4.56f},
+    {338 /* tower4_arm_l */, 6, ROLE_PAW_L, 12.48f, 20.80f, -0.23f, 2.45f},
+    {339 /* tower4_arm_r */, 6, ROLE_PAW_R, 19.52f, 20.80f, -0.02f, 2.45f},
+    {348 /* tower4_head */, 6, ROLE_HEAD, 16.00f, 18.88f, -0.25f, -6.13f},
+    {344 /* tower4_eyes */, 9, ROLE_EYES, 16.00f, 12.80f, -0.25f, -0.05f},
+    {345 /* tower4_eyes_shut */, 9, ROLE_EYES_SHUT, 16.00f, 12.80f, -0.25f, 0.20f},
+    {349 /* tower4_scarf */, 6, ROLE_SCARF, 16.00f, 19.84f, -0.25f, 1.66f},
+    {347 /* tower4_hat */, 9, ROLE_HAT, 16.00f, 8.96f, -0.25f, -3.96f},
+    {354 /* tower4_tail */, 6, ROLE_TAIL, 21.12f, 25.28f, 2.63f, -3.28f},
+    {342 /* tower4_ear_l */, 9, ROLE_EAR_L, 11.52f, 8.96f, -0.52f, -1.71f},
+    {343 /* tower4_ear_r */, 9, ROLE_EAR_R, 20.48f, 8.96f, 0.52f, -1.71f},
 };
 static const uint8_t TOWER4_ORDER[] = {0, 1, 2, 3, 4, 5, 14, 6, 7, 8, 15, 16, 9, 10, 11, 12, 13};
 const Rig RIG_TOWER4 = {TOWER4_PARTS, TOWER4_ORDER, 17};
 
 static const RigPart GUN1_PARTS[] = {
-    {110 /* gun1_card */, -1, ROLE_CARD, 16.00f, 30.72f, -0.25f, -14.97f},
-    {119 /* gun1_star1 */, 0, ROLE_STAR1, 16.00f, 29.12f, -0.25f, -0.37f},
-    {109 /* gun1_body */, -1, ROLE_BODY, 16.00f, 26.56f, 0.00f, -4.56f},
-    {115 /* gun1_gun */, 2, ROLE_GUN, 16.96f, 23.36f, 0.54f, -0.36f},
-    {107 /* gun1_arm_l */, 2, ROLE_PAW_L, 12.48f, 20.80f, -0.73f, 1.20f},
-    {108 /* gun1_arm_r */, 2, ROLE_PAW_R, 19.52f, 20.80f, -1.52f, 1.20f},
-    {117 /* gun1_head */, 2, ROLE_HEAD, 16.00f, 18.88f, -0.25f, -6.13f},
-    {113 /* gun1_eyes */, 6, ROLE_EYES, 16.00f, 12.80f, -0.25f, -0.05f},
-    {114 /* gun1_eyes_shut */, 6, ROLE_EYES_SHUT, 16.00f, 12.80f, -0.25f, 0.20f},
-    {116 /* gun1_hat */, 6, ROLE_HAT, 16.00f, 8.96f, 0.75f, -2.96f},
-    {118 /* gun1_muzzle */, 3, ROLE_MUZZLE, 31.22f, 21.35f, -0.22f, -0.10f},
-    {120 /* gun1_tail */, 2, ROLE_TAIL, 10.88f, 25.28f, -3.13f, -3.28f},
-    {111 /* gun1_ear_l */, 6, ROLE_EAR_L, 11.52f, 8.96f, -0.52f, -1.71f},
-    {112 /* gun1_ear_r */, 6, ROLE_EAR_R, 20.48f, 8.96f, 0.52f, -1.71f},
+    {162 /* gun1_card */, -1, ROLE_CARD, 16.00f, 30.72f, -0.25f, -14.97f},
+    {171 /* gun1_star1 */, 0, ROLE_STAR1, 16.00f, 29.12f, -0.25f, -0.37f},
+    {161 /* gun1_body */, -1, ROLE_BODY, 16.00f, 26.56f, 0.00f, -4.56f},
+    {167 /* gun1_gun */, 2, ROLE_GUN, 16.96f, 23.36f, 0.54f, -0.36f},
+    {159 /* gun1_arm_l */, 2, ROLE_PAW_L, 12.48f, 20.80f, -0.73f, 1.20f},
+    {160 /* gun1_arm_r */, 2, ROLE_PAW_R, 19.52f, 20.80f, -1.52f, 1.20f},
+    {169 /* gun1_head */, 2, ROLE_HEAD, 16.00f, 18.88f, -0.25f, -6.13f},
+    {165 /* gun1_eyes */, 6, ROLE_EYES, 16.00f, 12.80f, -0.25f, -0.05f},
+    {166 /* gun1_eyes_shut */, 6, ROLE_EYES_SHUT, 16.00f, 12.80f, -0.25f, 0.20f},
+    {168 /* gun1_hat */, 6, ROLE_HAT, 16.00f, 8.96f, 0.75f, -2.96f},
+    {170 /* gun1_muzzle */, 3, ROLE_MUZZLE, 31.22f, 21.35f, -0.22f, -0.10f},
+    {172 /* gun1_tail */, 2, ROLE_TAIL, 10.88f, 25.28f, -3.13f, -3.28f},
+    {163 /* gun1_ear_l */, 6, ROLE_EAR_L, 11.52f, 8.96f, -0.52f, -1.71f},
+    {164 /* gun1_ear_r */, 6, ROLE_EAR_R, 20.48f, 8.96f, 0.52f, -1.71f},
 };
 static const uint8_t GUN1_ORDER[] = {0, 1, 11, 2, 3, 4, 5, 12, 13, 6, 7, 8, 9, 10};
 const Rig RIG_GUN1 = {GUN1_PARTS, GUN1_ORDER, 14};
 
 static const RigPart GUN2_PARTS[] = {
-    {124 /* gun2_card */, -1, ROLE_CARD, 16.00f, 30.72f, -0.25f, -14.97f},
-    {134 /* gun2_star1 */, 0, ROLE_STAR1, 13.60f, 29.12f, -0.35f, -0.37f},
-    {135 /* gun2_star2 */, 0, ROLE_STAR2, 18.40f, 29.12f, -0.15f, -0.37f},
-    {123 /* gun2_body */, -1, ROLE_BODY, 16.00f, 26.56f, 0.00f, -4.56f},
-    {129 /* gun2_gun */, 3, ROLE_GUN, 16.96f, 23.36f, 0.54f, -0.36f},
-    {121 /* gun2_arm_l */, 3, ROLE_PAW_L, 12.48f, 20.80f, -0.73f, 1.20f},
-    {122 /* gun2_arm_r */, 3, ROLE_PAW_R, 19.52f, 20.80f, -1.52f, 1.20f},
-    {131 /* gun2_head */, 3, ROLE_HEAD, 16.00f, 18.88f, -0.25f, -6.13f},
-    {127 /* gun2_eyes */, 7, ROLE_EYES, 16.00f, 12.80f, -0.25f, -0.05f},
-    {128 /* gun2_eyes_shut */, 7, ROLE_EYES_SHUT, 16.00f, 12.80f, -0.25f, 0.20f},
-    {133 /* gun2_scarf */, 3, ROLE_SCARF, 16.00f, 19.84f, -0.25f, -0.34f},
-    {130 /* gun2_hat */, 7, ROLE_HAT, 16.00f, 8.96f, 0.75f, -2.96f},
-    {132 /* gun2_muzzle */, 4, ROLE_MUZZLE, 31.22f, 21.35f, -0.22f, -0.10f},
-    {136 /* gun2_tail */, 3, ROLE_TAIL, 10.88f, 25.28f, -3.13f, -3.28f},
-    {125 /* gun2_ear_l */, 7, ROLE_EAR_L, 11.52f, 8.96f, -0.52f, -1.71f},
-    {126 /* gun2_ear_r */, 7, ROLE_EAR_R, 20.48f, 8.96f, 0.52f, -1.71f},
+    {176 /* gun2_card */, -1, ROLE_CARD, 16.00f, 30.72f, -0.25f, -14.97f},
+    {186 /* gun2_star1 */, 0, ROLE_STAR1, 13.60f, 29.12f, -0.35f, -0.37f},
+    {187 /* gun2_star2 */, 0, ROLE_STAR2, 18.40f, 29.12f, -0.15f, -0.37f},
+    {175 /* gun2_body */, -1, ROLE_BODY, 16.00f, 26.56f, 0.00f, -4.56f},
+    {181 /* gun2_gun */, 3, ROLE_GUN, 16.96f, 23.36f, 0.54f, -0.36f},
+    {173 /* gun2_arm_l */, 3, ROLE_PAW_L, 12.48f, 20.80f, -0.73f, 1.20f},
+    {174 /* gun2_arm_r */, 3, ROLE_PAW_R, 19.52f, 20.80f, -1.52f, 1.20f},
+    {183 /* gun2_head */, 3, ROLE_HEAD, 16.00f, 18.88f, -0.25f, -6.13f},
+    {179 /* gun2_eyes */, 7, ROLE_EYES, 16.00f, 12.80f, -0.25f, -0.05f},
+    {180 /* gun2_eyes_shut */, 7, ROLE_EYES_SHUT, 16.00f, 12.80f, -0.25f, 0.20f},
+    {185 /* gun2_scarf */, 3, ROLE_SCARF, 16.00f, 19.84f, -0.25f, -0.34f},
+    {182 /* gun2_hat */, 7, ROLE_HAT, 16.00f, 8.96f, 0.75f, -2.96f},
+    {184 /* gun2_muzzle */, 4, ROLE_MUZZLE, 31.22f, 21.35f, -0.22f, -0.10f},
+    {188 /* gun2_tail */, 3, ROLE_TAIL, 10.88f, 25.28f, -3.13f, -3.28f},
+    {177 /* gun2_ear_l */, 7, ROLE_EAR_L, 11.52f, 8.96f, -0.52f, -1.71f},
+    {178 /* gun2_ear_r */, 7, ROLE_EAR_R, 20.48f, 8.96f, 0.52f, -1.71f},
 };
 static const uint8_t GUN2_ORDER[] = {0, 1, 2, 13, 3, 4, 5, 6, 14, 15, 7, 8, 9, 10, 11, 12};
 const Rig RIG_GUN2 = {GUN2_PARTS, GUN2_ORDER, 16};
 
 static const RigPart GUN3_PARTS[] = {
-    {140 /* gun3_card */, -1, ROLE_CARD, 16.00f, 30.72f, -0.25f, -14.97f},
-    {150 /* gun3_star1 */, 0, ROLE_STAR1, 11.20f, 29.12f, -0.20f, -0.37f},
-    {151 /* gun3_star2 */, 0, ROLE_STAR2, 16.00f, 29.12f, -0.25f, -0.37f},
-    {152 /* gun3_star3 */, 0, ROLE_STAR3, 20.80f, 29.12f, -0.05f, -0.37f},
-    {139 /* gun3_body */, -1, ROLE_BODY, 16.00f, 26.56f, 0.00f, -4.56f},
-    {145 /* gun3_gun */, 4, ROLE_GUN, 16.96f, 23.36f, 0.54f, -0.36f},
-    {137 /* gun3_arm_l */, 4, ROLE_PAW_L, 12.48f, 20.80f, -0.73f, 1.20f},
-    {138 /* gun3_arm_r */, 4, ROLE_PAW_R, 19.52f, 20.80f, -1.52f, 1.20f},
-    {147 /* gun3_head */, 4, ROLE_HEAD, 16.00f, 18.88f, -0.25f, -6.13f},
-    {143 /* gun3_eyes */, 8, ROLE_EYES, 16.00f, 12.80f, -0.25f, -0.05f},
-    {144 /* gun3_eyes_shut */, 8, ROLE_EYES_SHUT, 16.00f, 12.80f, -0.25f, 0.20f},
-    {149 /* gun3_scarf */, 4, ROLE_SCARF, 16.00f, 19.84f, -0.25f, -0.34f},
-    {146 /* gun3_hat */, 8, ROLE_HAT, 16.00f, 8.96f, 0.75f, -2.96f},
-    {148 /* gun3_muzzle */, 5, ROLE_MUZZLE, 31.22f, 21.35f, -0.22f, -0.10f},
-    {153 /* gun3_tail */, 4, ROLE_TAIL, 10.88f, 25.28f, -3.13f, -3.28f},
-    {141 /* gun3_ear_l */, 8, ROLE_EAR_L, 11.52f, 8.96f, -0.52f, -1.71f},
-    {142 /* gun3_ear_r */, 8, ROLE_EAR_R, 20.48f, 8.96f, 0.52f, -1.71f},
+    {192 /* gun3_card */, -1, ROLE_CARD, 16.00f, 30.72f, -0.25f, -14.97f},
+    {202 /* gun3_star1 */, 0, ROLE_STAR1, 11.20f, 29.12f, -0.20f, -0.37f},
+    {203 /* gun3_star2 */, 0, ROLE_STAR2, 16.00f, 29.12f, -0.25f, -0.37f},
+    {204 /* gun3_star3 */, 0, ROLE_STAR3, 20.80f, 29.12f, -0.05f, -0.37f},
+    {191 /* gun3_body */, -1, ROLE_BODY, 16.00f, 26.56f, 0.00f, -4.56f},
+    {197 /* gun3_gun */, 4, ROLE_GUN, 16.96f, 23.36f, 0.54f, -0.36f},
+    {189 /* gun3_arm_l */, 4, ROLE_PAW_L, 12.48f, 20.80f, -0.73f, 1.20f},
+    {190 /* gun3_arm_r */, 4, ROLE_PAW_R, 19.52f, 20.80f, -1.52f, 1.20f},
+    {199 /* gun3_head */, 4, ROLE_HEAD, 16.00f, 18.88f, -0.25f, -6.13f},
+    {195 /* gun3_eyes */, 8, ROLE_EYES, 16.00f, 12.80f, -0.25f, -0.05f},
+    {196 /* gun3_eyes_shut */, 8, ROLE_EYES_SHUT, 16.00f, 12.80f, -0.25f, 0.20f},
+    {201 /* gun3_scarf */, 4, ROLE_SCARF, 16.00f, 19.84f, -0.25f, -0.34f},
+    {198 /* gun3_hat */, 8, ROLE_HAT, 16.00f, 8.96f, 0.75f, -2.96f},
+    {200 /* gun3_muzzle */, 5, ROLE_MUZZLE, 31.22f, 21.35f, -0.22f, -0.10f},
+    {205 /* gun3_tail */, 4, ROLE_TAIL, 10.88f, 25.28f, -3.13f, -3.28f},
+    {193 /* gun3_ear_l */, 8, ROLE_EAR_L, 11.52f, 8.96f, -0.52f, -1.71f},
+    {194 /* gun3_ear_r */, 8, ROLE_EAR_R, 20.48f, 8.96f, 0.52f, -1.71f},
 };
 static const uint8_t GUN3_ORDER[] = {0, 1, 2, 3, 14, 4, 5, 6, 7, 15, 16, 8, 9, 10, 11, 12, 13};
 const Rig RIG_GUN3 = {GUN3_PARTS, GUN3_ORDER, 17};
 
 static const RigPart GUN4_PARTS[] = {
-    {162 /* gun4_glow */, -1, ROLE_GLOW, 16.00f, 16.00f, -0.25f, -0.25f},
-    {157 /* gun4_card */, -1, ROLE_CARD, 16.00f, 30.72f, -0.25f, -14.97f},
-    {168 /* gun4_star1 */, 1, ROLE_STAR1, 8.80f, 29.12f, -0.05f, -0.37f},
-    {169 /* gun4_star2 */, 1, ROLE_STAR2, 13.60f, 29.12f, -0.35f, -0.37f},
-    {170 /* gun4_star3 */, 1, ROLE_STAR3, 18.40f, 29.12f, -0.15f, -0.37f},
-    {171 /* gun4_star4 */, 1, ROLE_STAR4, 23.20f, 29.12f, -0.20f, -0.37f},
-    {156 /* gun4_body */, -1, ROLE_BODY, 16.00f, 26.56f, 0.00f, -4.56f},
-    {163 /* gun4_gun */, 6, ROLE_GUN, 16.96f, 23.36f, 0.54f, -0.36f},
-    {154 /* gun4_arm_l */, 6, ROLE_PAW_L, 12.48f, 20.80f, -0.73f, 1.20f},
-    {155 /* gun4_arm_r */, 6, ROLE_PAW_R, 19.52f, 20.80f, -1.52f, 1.20f},
-    {165 /* gun4_head */, 6, ROLE_HEAD, 16.00f, 18.88f, -0.25f, -6.13f},
-    {160 /* gun4_eyes */, 10, ROLE_EYES, 16.00f, 12.80f, -0.25f, -0.05f},
-    {161 /* gun4_eyes_shut */, 10, ROLE_EYES_SHUT, 16.00f, 12.80f, -0.25f, 0.20f},
-    {167 /* gun4_scarf */, 6, ROLE_SCARF, 16.00f, 19.84f, -0.25f, -0.34f},
-    {164 /* gun4_hat */, 10, ROLE_HAT, 16.00f, 8.96f, 0.75f, -2.96f},
-    {166 /* gun4_muzzle */, 7, ROLE_MUZZLE, 31.22f, 21.35f, -0.22f, -0.10f},
-    {172 /* gun4_tail */, 6, ROLE_TAIL, 10.88f, 25.28f, -3.13f, -3.28f},
-    {158 /* gun4_ear_l */, 10, ROLE_EAR_L, 11.52f, 8.96f, -0.52f, -1.71f},
-    {159 /* gun4_ear_r */, 10, ROLE_EAR_R, 20.48f, 8.96f, 0.52f, -1.71f},
+    {214 /* gun4_glow */, -1, ROLE_GLOW, 16.00f, 16.00f, -0.25f, -0.25f},
+    {209 /* gun4_card */, -1, ROLE_CARD, 16.00f, 30.72f, -0.25f, -14.97f},
+    {220 /* gun4_star1 */, 1, ROLE_STAR1, 8.80f, 29.12f, -0.05f, -0.37f},
+    {221 /* gun4_star2 */, 1, ROLE_STAR2, 13.60f, 29.12f, -0.35f, -0.37f},
+    {222 /* gun4_star3 */, 1, ROLE_STAR3, 18.40f, 29.12f, -0.15f, -0.37f},
+    {223 /* gun4_star4 */, 1, ROLE_STAR4, 23.20f, 29.12f, -0.20f, -0.37f},
+    {208 /* gun4_body */, -1, ROLE_BODY, 16.00f, 26.56f, 0.00f, -4.56f},
+    {215 /* gun4_gun */, 6, ROLE_GUN, 16.96f, 23.36f, 0.54f, -0.36f},
+    {206 /* gun4_arm_l */, 6, ROLE_PAW_L, 12.48f, 20.80f, -0.73f, 1.20f},
+    {207 /* gun4_arm_r */, 6, ROLE_PAW_R, 19.52f, 20.80f, -1.52f, 1.20f},
+    {217 /* gun4_head */, 6, ROLE_HEAD, 16.00f, 18.88f, -0.25f, -6.13f},
+    {212 /* gun4_eyes */, 10, ROLE_EYES, 16.00f, 12.80f, -0.25f, -0.05f},
+    {213 /* gun4_eyes_shut */, 10, ROLE_EYES_SHUT, 16.00f, 12.80f, -0.25f, 0.20f},
+    {219 /* gun4_scarf */, 6, ROLE_SCARF, 16.00f, 19.84f, -0.25f, -0.34f},
+    {216 /* gun4_hat */, 10, ROLE_HAT, 16.00f, 8.96f, 0.75f, -2.96f},
+    {218 /* gun4_muzzle */, 7, ROLE_MUZZLE, 31.22f, 21.35f, -0.22f, -0.10f},
+    {224 /* gun4_tail */, 6, ROLE_TAIL, 10.88f, 25.28f, -3.13f, -3.28f},
+    {210 /* gun4_ear_l */, 10, ROLE_EAR_L, 11.52f, 8.96f, -0.52f, -1.71f},
+    {211 /* gun4_ear_r */, 10, ROLE_EAR_R, 20.48f, 8.96f, 0.52f, -1.71f},
 };
 static const uint8_t GUN4_ORDER[] = {0, 1, 2, 3, 4, 5, 16, 6, 7, 8, 9, 17, 18, 10, 11, 12, 13, 14, 15};
 const Rig RIG_GUN4 = {GUN4_PARTS, GUN4_ORDER, 19};
@@ -256,183 +256,255 @@ static const uint8_t ARCHER4_ORDER[] = {0, 1, 2, 3, 4, 5, 18, 6, 7, 8, 9, 10, 11
 const Rig RIG_ARCHER4 = {ARCHER4_PARTS, ARCHER4_ORDER, 21};
 
 static const RigPart ICE1_PARTS[] = {
-    {176 /* ice1_card */, -1, ROLE_CARD, 16.00f, 30.72f, -0.25f, -14.97f},
-    {184 /* ice1_star1 */, 0, ROLE_STAR1, 16.00f, 29.12f, -0.25f, -0.37f},
-    {175 /* ice1_body */, -1, ROLE_BODY, 16.00f, 26.56f, 0.00f, -4.06f},
-    {173 /* ice1_arm_l */, 2, ROLE_PAW_L, 12.48f, 20.80f, -0.23f, 2.45f},
-    {174 /* ice1_arm_r */, 2, ROLE_PAW_R, 19.52f, 20.80f, -0.27f, 2.45f},
-    {182 /* ice1_head */, 2, ROLE_HEAD, 16.00f, 18.88f, -0.25f, -5.63f},
-    {179 /* ice1_eyes */, 5, ROLE_EYES, 16.00f, 12.80f, -0.25f, -0.05f},
-    {180 /* ice1_eyes_shut */, 5, ROLE_EYES_SHUT, 16.00f, 12.80f, -0.25f, 0.20f},
-    {181 /* ice1_hat */, 5, ROLE_HAT, 16.00f, 8.96f, -0.25f, 0.04f},
-    {183 /* ice1_puff */, 5, ROLE_PUFF, 16.00f, 20.16f, 0.00f, -0.16f},
-    {185 /* ice1_tail */, 2, ROLE_TAIL, 21.12f, 25.28f, 2.63f, -3.78f},
-    {177 /* ice1_ear_l */, 5, ROLE_EAR_L, 11.52f, 8.96f, -0.52f, -1.71f},
-    {178 /* ice1_ear_r */, 5, ROLE_EAR_R, 20.48f, 8.96f, 0.52f, -1.71f},
+    {228 /* ice1_card */, -1, ROLE_CARD, 16.00f, 30.72f, -0.25f, -14.97f},
+    {236 /* ice1_star1 */, 0, ROLE_STAR1, 16.00f, 29.12f, -0.25f, -0.37f},
+    {227 /* ice1_body */, -1, ROLE_BODY, 16.00f, 26.56f, 0.00f, -4.06f},
+    {225 /* ice1_arm_l */, 2, ROLE_PAW_L, 12.48f, 20.80f, -0.23f, 2.45f},
+    {226 /* ice1_arm_r */, 2, ROLE_PAW_R, 19.52f, 20.80f, -0.27f, 2.45f},
+    {234 /* ice1_head */, 2, ROLE_HEAD, 16.00f, 18.88f, -0.25f, -5.63f},
+    {231 /* ice1_eyes */, 5, ROLE_EYES, 16.00f, 12.80f, -0.25f, -0.05f},
+    {232 /* ice1_eyes_shut */, 5, ROLE_EYES_SHUT, 16.00f, 12.80f, -0.25f, 0.20f},
+    {233 /* ice1_hat */, 5, ROLE_HAT, 16.00f, 8.96f, -0.25f, 0.04f},
+    {235 /* ice1_puff */, 5, ROLE_PUFF, 16.00f, 20.16f, 0.00f, -0.16f},
+    {237 /* ice1_tail */, 2, ROLE_TAIL, 21.12f, 25.28f, 2.63f, -3.78f},
+    {229 /* ice1_ear_l */, 5, ROLE_EAR_L, 11.52f, 8.96f, -0.52f, -1.71f},
+    {230 /* ice1_ear_r */, 5, ROLE_EAR_R, 20.48f, 8.96f, 0.52f, -1.71f},
 };
 static const uint8_t ICE1_ORDER[] = {0, 1, 10, 2, 3, 4, 11, 12, 5, 6, 7, 8, 9};
 const Rig RIG_ICE1 = {ICE1_PARTS, ICE1_ORDER, 13};
 
 static const RigPart ICE2_PARTS[] = {
-    {189 /* ice2_card */, -1, ROLE_CARD, 16.00f, 30.72f, -0.25f, -14.97f},
-    {198 /* ice2_star1 */, 0, ROLE_STAR1, 13.60f, 29.12f, -0.35f, -0.37f},
-    {199 /* ice2_star2 */, 0, ROLE_STAR2, 18.40f, 29.12f, -0.15f, -0.37f},
-    {188 /* ice2_body */, -1, ROLE_BODY, 16.00f, 26.56f, 0.00f, -4.06f},
-    {186 /* ice2_arm_l */, 3, ROLE_PAW_L, 12.48f, 20.80f, -0.23f, 2.45f},
-    {187 /* ice2_arm_r */, 3, ROLE_PAW_R, 19.52f, 20.80f, -0.27f, 2.45f},
-    {195 /* ice2_head */, 3, ROLE_HEAD, 16.00f, 18.88f, -0.25f, -5.63f},
-    {192 /* ice2_eyes */, 6, ROLE_EYES, 16.00f, 12.80f, -0.25f, -0.05f},
-    {193 /* ice2_eyes_shut */, 6, ROLE_EYES_SHUT, 16.00f, 12.80f, -0.25f, 0.20f},
-    {197 /* ice2_scarf */, 3, ROLE_SCARF, 16.00f, 19.84f, -0.25f, 1.66f},
-    {194 /* ice2_hat */, 6, ROLE_HAT, 16.00f, 8.96f, -0.25f, 0.04f},
-    {196 /* ice2_puff */, 6, ROLE_PUFF, 16.00f, 20.16f, 0.00f, -0.16f},
-    {200 /* ice2_tail */, 3, ROLE_TAIL, 21.12f, 25.28f, 2.63f, -3.78f},
-    {190 /* ice2_ear_l */, 6, ROLE_EAR_L, 11.52f, 8.96f, -0.52f, -1.71f},
-    {191 /* ice2_ear_r */, 6, ROLE_EAR_R, 20.48f, 8.96f, 0.52f, -1.71f},
+    {241 /* ice2_card */, -1, ROLE_CARD, 16.00f, 30.72f, -0.25f, -14.97f},
+    {250 /* ice2_star1 */, 0, ROLE_STAR1, 13.60f, 29.12f, -0.35f, -0.37f},
+    {251 /* ice2_star2 */, 0, ROLE_STAR2, 18.40f, 29.12f, -0.15f, -0.37f},
+    {240 /* ice2_body */, -1, ROLE_BODY, 16.00f, 26.56f, 0.00f, -4.06f},
+    {238 /* ice2_arm_l */, 3, ROLE_PAW_L, 12.48f, 20.80f, -0.23f, 2.45f},
+    {239 /* ice2_arm_r */, 3, ROLE_PAW_R, 19.52f, 20.80f, -0.27f, 2.45f},
+    {247 /* ice2_head */, 3, ROLE_HEAD, 16.00f, 18.88f, -0.25f, -5.63f},
+    {244 /* ice2_eyes */, 6, ROLE_EYES, 16.00f, 12.80f, -0.25f, -0.05f},
+    {245 /* ice2_eyes_shut */, 6, ROLE_EYES_SHUT, 16.00f, 12.80f, -0.25f, 0.20f},
+    {249 /* ice2_scarf */, 3, ROLE_SCARF, 16.00f, 19.84f, -0.25f, 1.66f},
+    {246 /* ice2_hat */, 6, ROLE_HAT, 16.00f, 8.96f, -0.25f, 0.04f},
+    {248 /* ice2_puff */, 6, ROLE_PUFF, 16.00f, 20.16f, 0.00f, -0.16f},
+    {252 /* ice2_tail */, 3, ROLE_TAIL, 21.12f, 25.28f, 2.63f, -3.78f},
+    {242 /* ice2_ear_l */, 6, ROLE_EAR_L, 11.52f, 8.96f, -0.52f, -1.71f},
+    {243 /* ice2_ear_r */, 6, ROLE_EAR_R, 20.48f, 8.96f, 0.52f, -1.71f},
 };
 static const uint8_t ICE2_ORDER[] = {0, 1, 2, 12, 3, 4, 5, 13, 14, 6, 7, 8, 9, 10, 11};
 const Rig RIG_ICE2 = {ICE2_PARTS, ICE2_ORDER, 15};
 
 static const RigPart ICE3_PARTS[] = {
-    {204 /* ice3_card */, -1, ROLE_CARD, 16.00f, 30.72f, -0.25f, -14.97f},
-    {213 /* ice3_star1 */, 0, ROLE_STAR1, 11.20f, 29.12f, -0.20f, -0.37f},
-    {214 /* ice3_star2 */, 0, ROLE_STAR2, 16.00f, 29.12f, -0.25f, -0.37f},
-    {215 /* ice3_star3 */, 0, ROLE_STAR3, 20.80f, 29.12f, -0.05f, -0.37f},
-    {203 /* ice3_body */, -1, ROLE_BODY, 16.00f, 26.56f, 0.00f, -4.06f},
-    {201 /* ice3_arm_l */, 4, ROLE_PAW_L, 12.48f, 20.80f, -0.23f, 2.45f},
-    {202 /* ice3_arm_r */, 4, ROLE_PAW_R, 19.52f, 20.80f, -0.27f, 2.45f},
-    {210 /* ice3_head */, 4, ROLE_HEAD, 16.00f, 18.88f, -0.25f, -5.63f},
-    {207 /* ice3_eyes */, 7, ROLE_EYES, 16.00f, 12.80f, -0.25f, -0.05f},
-    {208 /* ice3_eyes_shut */, 7, ROLE_EYES_SHUT, 16.00f, 12.80f, -0.25f, 0.20f},
-    {212 /* ice3_scarf */, 4, ROLE_SCARF, 16.00f, 19.84f, -0.25f, 1.66f},
-    {209 /* ice3_hat */, 7, ROLE_HAT, 16.00f, 8.96f, -0.25f, 0.04f},
-    {211 /* ice3_puff */, 7, ROLE_PUFF, 16.00f, 20.16f, 0.00f, -0.16f},
-    {216 /* ice3_tail */, 4, ROLE_TAIL, 21.12f, 25.28f, 2.63f, -3.78f},
-    {205 /* ice3_ear_l */, 7, ROLE_EAR_L, 11.52f, 8.96f, -0.52f, -1.71f},
-    {206 /* ice3_ear_r */, 7, ROLE_EAR_R, 20.48f, 8.96f, 0.52f, -1.71f},
+    {256 /* ice3_card */, -1, ROLE_CARD, 16.00f, 30.72f, -0.25f, -14.97f},
+    {265 /* ice3_star1 */, 0, ROLE_STAR1, 11.20f, 29.12f, -0.20f, -0.37f},
+    {266 /* ice3_star2 */, 0, ROLE_STAR2, 16.00f, 29.12f, -0.25f, -0.37f},
+    {267 /* ice3_star3 */, 0, ROLE_STAR3, 20.80f, 29.12f, -0.05f, -0.37f},
+    {255 /* ice3_body */, -1, ROLE_BODY, 16.00f, 26.56f, 0.00f, -4.06f},
+    {253 /* ice3_arm_l */, 4, ROLE_PAW_L, 12.48f, 20.80f, -0.23f, 2.45f},
+    {254 /* ice3_arm_r */, 4, ROLE_PAW_R, 19.52f, 20.80f, -0.27f, 2.45f},
+    {262 /* ice3_head */, 4, ROLE_HEAD, 16.00f, 18.88f, -0.25f, -5.63f},
+    {259 /* ice3_eyes */, 7, ROLE_EYES, 16.00f, 12.80f, -0.25f, -0.05f},
+    {260 /* ice3_eyes_shut */, 7, ROLE_EYES_SHUT, 16.00f, 12.80f, -0.25f, 0.20f},
+    {264 /* ice3_scarf */, 4, ROLE_SCARF, 16.00f, 19.84f, -0.25f, 1.66f},
+    {261 /* ice3_hat */, 7, ROLE_HAT, 16.00f, 8.96f, -0.25f, 0.04f},
+    {263 /* ice3_puff */, 7, ROLE_PUFF, 16.00f, 20.16f, 0.00f, -0.16f},
+    {268 /* ice3_tail */, 4, ROLE_TAIL, 21.12f, 25.28f, 2.63f, -3.78f},
+    {257 /* ice3_ear_l */, 7, ROLE_EAR_L, 11.52f, 8.96f, -0.52f, -1.71f},
+    {258 /* ice3_ear_r */, 7, ROLE_EAR_R, 20.48f, 8.96f, 0.52f, -1.71f},
 };
 static const uint8_t ICE3_ORDER[] = {0, 1, 2, 3, 13, 4, 5, 6, 14, 15, 7, 8, 9, 10, 11, 12};
 const Rig RIG_ICE3 = {ICE3_PARTS, ICE3_ORDER, 16};
 
 static const RigPart ICE4_PARTS[] = {
-    {225 /* ice4_glow */, -1, ROLE_GLOW, 16.00f, 16.00f, -0.25f, -0.25f},
-    {220 /* ice4_card */, -1, ROLE_CARD, 16.00f, 30.72f, -0.25f, -14.97f},
-    {230 /* ice4_star1 */, 1, ROLE_STAR1, 8.80f, 29.12f, -0.05f, -0.37f},
-    {231 /* ice4_star2 */, 1, ROLE_STAR2, 13.60f, 29.12f, -0.35f, -0.37f},
-    {232 /* ice4_star3 */, 1, ROLE_STAR3, 18.40f, 29.12f, -0.15f, -0.37f},
-    {233 /* ice4_star4 */, 1, ROLE_STAR4, 23.20f, 29.12f, -0.20f, -0.37f},
-    {219 /* ice4_body */, -1, ROLE_BODY, 16.00f, 26.56f, 0.00f, -4.06f},
-    {217 /* ice4_arm_l */, 6, ROLE_PAW_L, 12.48f, 20.80f, -0.23f, 2.45f},
-    {218 /* ice4_arm_r */, 6, ROLE_PAW_R, 19.52f, 20.80f, -0.27f, 2.45f},
-    {227 /* ice4_head */, 6, ROLE_HEAD, 16.00f, 18.88f, -0.25f, -5.63f},
-    {223 /* ice4_eyes */, 9, ROLE_EYES, 16.00f, 12.80f, -0.25f, -0.05f},
-    {224 /* ice4_eyes_shut */, 9, ROLE_EYES_SHUT, 16.00f, 12.80f, -0.25f, 0.20f},
-    {229 /* ice4_scarf */, 6, ROLE_SCARF, 16.00f, 19.84f, -0.25f, 1.66f},
-    {226 /* ice4_hat */, 9, ROLE_HAT, 16.00f, 8.96f, -0.25f, 0.04f},
-    {228 /* ice4_puff */, 9, ROLE_PUFF, 16.00f, 20.16f, 0.00f, -0.16f},
-    {234 /* ice4_tail */, 6, ROLE_TAIL, 21.12f, 25.28f, 2.63f, -3.78f},
-    {221 /* ice4_ear_l */, 9, ROLE_EAR_L, 11.52f, 8.96f, -0.52f, -1.71f},
-    {222 /* ice4_ear_r */, 9, ROLE_EAR_R, 20.48f, 8.96f, 0.52f, -1.71f},
+    {277 /* ice4_glow */, -1, ROLE_GLOW, 16.00f, 16.00f, -0.25f, -0.25f},
+    {272 /* ice4_card */, -1, ROLE_CARD, 16.00f, 30.72f, -0.25f, -14.97f},
+    {282 /* ice4_star1 */, 1, ROLE_STAR1, 8.80f, 29.12f, -0.05f, -0.37f},
+    {283 /* ice4_star2 */, 1, ROLE_STAR2, 13.60f, 29.12f, -0.35f, -0.37f},
+    {284 /* ice4_star3 */, 1, ROLE_STAR3, 18.40f, 29.12f, -0.15f, -0.37f},
+    {285 /* ice4_star4 */, 1, ROLE_STAR4, 23.20f, 29.12f, -0.20f, -0.37f},
+    {271 /* ice4_body */, -1, ROLE_BODY, 16.00f, 26.56f, 0.00f, -4.06f},
+    {269 /* ice4_arm_l */, 6, ROLE_PAW_L, 12.48f, 20.80f, -0.23f, 2.45f},
+    {270 /* ice4_arm_r */, 6, ROLE_PAW_R, 19.52f, 20.80f, -0.27f, 2.45f},
+    {279 /* ice4_head */, 6, ROLE_HEAD, 16.00f, 18.88f, -0.25f, -5.63f},
+    {275 /* ice4_eyes */, 9, ROLE_EYES, 16.00f, 12.80f, -0.25f, -0.05f},
+    {276 /* ice4_eyes_shut */, 9, ROLE_EYES_SHUT, 16.00f, 12.80f, -0.25f, 0.20f},
+    {281 /* ice4_scarf */, 6, ROLE_SCARF, 16.00f, 19.84f, -0.25f, 1.66f},
+    {278 /* ice4_hat */, 9, ROLE_HAT, 16.00f, 8.96f, -0.25f, 0.04f},
+    {280 /* ice4_puff */, 9, ROLE_PUFF, 16.00f, 20.16f, 0.00f, -0.16f},
+    {286 /* ice4_tail */, 6, ROLE_TAIL, 21.12f, 25.28f, 2.63f, -3.78f},
+    {273 /* ice4_ear_l */, 9, ROLE_EAR_L, 11.52f, 8.96f, -0.52f, -1.71f},
+    {274 /* ice4_ear_r */, 9, ROLE_EAR_R, 20.48f, 8.96f, 0.52f, -1.71f},
 };
 static const uint8_t ICE4_ORDER[] = {0, 1, 2, 3, 4, 5, 15, 6, 7, 8, 16, 17, 9, 10, 11, 12, 13, 14};
 const Rig RIG_ICE4 = {ICE4_PARTS, ICE4_ORDER, 18};
 
 static const RigPart CHEST1_PARTS[] = {
-    {78 /* chest1_card */, -1, ROLE_CARD, 16.00f, 30.72f, -0.25f, -14.97f},
-    {81 /* chest1_star1 */, 0, ROLE_STAR1, 16.00f, 29.12f, -0.25f, -0.37f},
-    {77 /* chest1_body */, -1, ROLE_BODY, 16.00f, 26.88f, -0.25f, -6.13f},
-    {80 /* chest1_lid */, 2, ROLE_LID, 7.04f, 17.92f, 8.71f, -3.17f},
-    {79 /* chest1_glint */, 2, ROLE_GLINT, 10.56f, 13.76f, -0.31f, -0.01f},
+    {130 /* chest1_card */, -1, ROLE_CARD, 16.00f, 30.72f, -0.25f, -14.97f},
+    {133 /* chest1_star1 */, 0, ROLE_STAR1, 16.00f, 29.12f, -0.25f, -0.37f},
+    {129 /* chest1_body */, -1, ROLE_BODY, 16.00f, 26.88f, -0.25f, -6.13f},
+    {132 /* chest1_lid */, 2, ROLE_LID, 7.04f, 17.92f, 8.71f, -3.17f},
+    {131 /* chest1_glint */, 2, ROLE_GLINT, 10.56f, 13.76f, -0.31f, -0.01f},
 };
 static const uint8_t CHEST1_ORDER[] = {0, 1, 2, 3, 4};
 const Rig RIG_CHEST1 = {CHEST1_PARTS, CHEST1_ORDER, 5};
 
 static const RigPart CHEST2_PARTS[] = {
-    {83 /* chest2_card */, -1, ROLE_CARD, 16.00f, 30.72f, -0.25f, -14.97f},
-    {86 /* chest2_star1 */, 0, ROLE_STAR1, 13.60f, 29.12f, -0.35f, -0.37f},
-    {87 /* chest2_star2 */, 0, ROLE_STAR2, 18.40f, 29.12f, -0.15f, -0.37f},
-    {82 /* chest2_body */, -1, ROLE_BODY, 16.00f, 26.88f, -0.25f, -6.13f},
-    {85 /* chest2_lid */, 3, ROLE_LID, 7.04f, 17.92f, 8.71f, -3.17f},
-    {84 /* chest2_glint */, 3, ROLE_GLINT, 10.56f, 13.76f, -0.31f, -0.01f},
+    {135 /* chest2_card */, -1, ROLE_CARD, 16.00f, 30.72f, -0.25f, -14.97f},
+    {138 /* chest2_star1 */, 0, ROLE_STAR1, 13.60f, 29.12f, -0.35f, -0.37f},
+    {139 /* chest2_star2 */, 0, ROLE_STAR2, 18.40f, 29.12f, -0.15f, -0.37f},
+    {134 /* chest2_body */, -1, ROLE_BODY, 16.00f, 26.88f, -0.25f, -6.13f},
+    {137 /* chest2_lid */, 3, ROLE_LID, 7.04f, 17.92f, 8.71f, -3.17f},
+    {136 /* chest2_glint */, 3, ROLE_GLINT, 10.56f, 13.76f, -0.31f, -0.01f},
 };
 static const uint8_t CHEST2_ORDER[] = {0, 1, 2, 3, 4, 5};
 const Rig RIG_CHEST2 = {CHEST2_PARTS, CHEST2_ORDER, 6};
 
 static const RigPart CHEST3_PARTS[] = {
-    {89 /* chest3_card */, -1, ROLE_CARD, 16.00f, 30.72f, -0.25f, -14.97f},
-    {92 /* chest3_star1 */, 0, ROLE_STAR1, 11.20f, 29.12f, -0.20f, -0.37f},
-    {93 /* chest3_star2 */, 0, ROLE_STAR2, 16.00f, 29.12f, -0.25f, -0.37f},
-    {94 /* chest3_star3 */, 0, ROLE_STAR3, 20.80f, 29.12f, -0.05f, -0.37f},
-    {88 /* chest3_body */, -1, ROLE_BODY, 16.00f, 26.88f, -0.25f, -6.13f},
-    {91 /* chest3_lid */, 4, ROLE_LID, 7.04f, 17.92f, 8.71f, -3.17f},
-    {90 /* chest3_glint */, 4, ROLE_GLINT, 10.56f, 13.76f, -0.31f, -0.01f},
+    {141 /* chest3_card */, -1, ROLE_CARD, 16.00f, 30.72f, -0.25f, -14.97f},
+    {144 /* chest3_star1 */, 0, ROLE_STAR1, 11.20f, 29.12f, -0.20f, -0.37f},
+    {145 /* chest3_star2 */, 0, ROLE_STAR2, 16.00f, 29.12f, -0.25f, -0.37f},
+    {146 /* chest3_star3 */, 0, ROLE_STAR3, 20.80f, 29.12f, -0.05f, -0.37f},
+    {140 /* chest3_body */, -1, ROLE_BODY, 16.00f, 26.88f, -0.25f, -6.13f},
+    {143 /* chest3_lid */, 4, ROLE_LID, 7.04f, 17.92f, 8.71f, -3.17f},
+    {142 /* chest3_glint */, 4, ROLE_GLINT, 10.56f, 13.76f, -0.31f, -0.01f},
 };
 static const uint8_t CHEST3_ORDER[] = {0, 1, 2, 3, 4, 5, 6};
 const Rig RIG_CHEST3 = {CHEST3_PARTS, CHEST3_ORDER, 7};
 
 static const RigPart CHEST4_PARTS[] = {
-    {98 /* chest4_glow */, -1, ROLE_GLOW, 16.00f, 16.00f, -0.25f, -0.25f},
-    {96 /* chest4_card */, -1, ROLE_CARD, 16.00f, 30.72f, -0.25f, -14.97f},
-    {100 /* chest4_star1 */, 1, ROLE_STAR1, 8.80f, 29.12f, -0.05f, -0.37f},
-    {101 /* chest4_star2 */, 1, ROLE_STAR2, 13.60f, 29.12f, -0.35f, -0.37f},
-    {102 /* chest4_star3 */, 1, ROLE_STAR3, 18.40f, 29.12f, -0.15f, -0.37f},
-    {103 /* chest4_star4 */, 1, ROLE_STAR4, 23.20f, 29.12f, -0.20f, -0.37f},
-    {95 /* chest4_body */, -1, ROLE_BODY, 16.00f, 26.88f, -0.25f, -6.13f},
-    {99 /* chest4_lid */, 6, ROLE_LID, 7.04f, 17.92f, 8.71f, -3.17f},
-    {97 /* chest4_glint */, 6, ROLE_GLINT, 10.56f, 13.76f, -0.31f, -0.01f},
+    {150 /* chest4_glow */, -1, ROLE_GLOW, 16.00f, 16.00f, -0.25f, -0.25f},
+    {148 /* chest4_card */, -1, ROLE_CARD, 16.00f, 30.72f, -0.25f, -14.97f},
+    {152 /* chest4_star1 */, 1, ROLE_STAR1, 8.80f, 29.12f, -0.05f, -0.37f},
+    {153 /* chest4_star2 */, 1, ROLE_STAR2, 13.60f, 29.12f, -0.35f, -0.37f},
+    {154 /* chest4_star3 */, 1, ROLE_STAR3, 18.40f, 29.12f, -0.15f, -0.37f},
+    {155 /* chest4_star4 */, 1, ROLE_STAR4, 23.20f, 29.12f, -0.20f, -0.37f},
+    {147 /* chest4_body */, -1, ROLE_BODY, 16.00f, 26.88f, -0.25f, -6.13f},
+    {151 /* chest4_lid */, 6, ROLE_LID, 7.04f, 17.92f, 8.71f, -3.17f},
+    {149 /* chest4_glint */, 6, ROLE_GLINT, 10.56f, 13.76f, -0.31f, -0.01f},
 };
 static const uint8_t CHEST4_ORDER[] = {0, 1, 2, 3, 4, 5, 6, 7, 8};
 const Rig RIG_CHEST4 = {CHEST4_PARTS, CHEST4_ORDER, 9};
 
 static const RigPart YARN_PARTS[] = {
-    {304 /* yarn_shadow */, -1, ROLE_SHADOW, 16.00f, 27.52f, 0.00f, -0.27f},
-    {303 /* yarn_ball */, -1, ROLE_BALL, 16.00f, 27.20f, 2.00f, -12.20f},
-    {305 /* yarn_thread */, 1, ROLE_THREAD, 9.60f, 23.04f, -3.10f, 2.96f},
+    {356 /* yarn_shadow */, -1, ROLE_SHADOW, 16.00f, 27.52f, 0.00f, -0.27f},
+    {355 /* yarn_ball */, -1, ROLE_BALL, 16.00f, 27.20f, 2.00f, -12.20f},
+    {357 /* yarn_thread */, 1, ROLE_THREAD, 9.60f, 23.04f, -3.10f, 2.96f},
 };
 static const uint8_t YARN_ORDER[] = {0, 2, 1};
 const Rig RIG_YARN = {YARN_PARTS, YARN_ORDER, 3};
 
 static const RigPart CATNIP_PARTS[] = {
-    {75 /* catnip_shadow */, -1, ROLE_SHADOW, 16.00f, 29.44f, -0.25f, 0.06f},
-    {76 /* catnip_stem */, -1, ROLE_BODY, 16.00f, 29.44f, -0.25f, -6.94f},
-    {72 /* catnip_leaf_l */, 1, ROLE_LEAF, 16.00f, 19.20f, -5.25f, -3.20f},
-    {73 /* catnip_leaf_r */, 1, ROLE_LEAF, 16.00f, 19.20f, 4.75f, -3.20f},
-    {74 /* catnip_leaf_t */, 1, ROLE_LEAF, 16.00f, 16.64f, -0.25f, -6.89f},
+    {127 /* catnip_shadow */, -1, ROLE_SHADOW, 16.00f, 29.44f, -0.25f, 0.06f},
+    {128 /* catnip_stem */, -1, ROLE_BODY, 16.00f, 29.44f, -0.25f, -6.94f},
+    {124 /* catnip_leaf_l */, 1, ROLE_LEAF, 16.00f, 19.20f, -5.25f, -3.20f},
+    {125 /* catnip_leaf_r */, 1, ROLE_LEAF, 16.00f, 19.20f, 4.75f, -3.20f},
+    {126 /* catnip_leaf_t */, 1, ROLE_LEAF, 16.00f, 16.64f, -0.25f, -6.89f},
 };
 static const uint8_t CATNIP_ORDER[] = {0, 1, 2, 3, 4};
 const Rig RIG_CATNIP = {CATNIP_PARTS, CATNIP_ORDER, 5};
 
 static const RigPart FEATHER_PARTS[] = {
-    {106 /* feather_feather */, -1, ROLE_BODY, 8.96f, 30.08f, 6.54f, -12.83f},
+    {158 /* feather_feather */, -1, ROLE_BODY, 8.96f, 30.08f, 6.54f, -12.83f},
 };
 static const uint8_t FEATHER_ORDER[] = {0};
 const Rig RIG_FEATHER = {FEATHER_PARTS, FEATHER_ORDER, 1};
 
 static const RigPart ICECUBE_PARTS[] = {
-    {237 /* icecube_shadow */, -1, ROLE_SHADOW, 16.00f, 28.16f, -0.25f, -0.16f},
-    {235 /* icecube_cube */, -1, ROLE_BODY, 16.00f, 27.52f, -0.25f, -10.77f},
-    {236 /* icecube_glint */, 1, ROLE_GLINT, 21.76f, 10.88f, -0.26f, -0.13f},
+    {289 /* icecube_shadow */, -1, ROLE_SHADOW, 16.00f, 28.16f, -0.25f, -0.16f},
+    {287 /* icecube_cube */, -1, ROLE_BODY, 16.00f, 27.52f, -0.25f, -10.77f},
+    {288 /* icecube_glint */, 1, ROLE_GLINT, 21.76f, 10.88f, -0.26f, -0.13f},
 };
 static const uint8_t ICECUBE_ORDER[] = {0, 1, 2};
 const Rig RIG_ICECUBE = {ICECUBE_PARTS, ICECUBE_ORDER, 3};
 
 static const RigPart COIN_PARTS[] = {
-    {105 /* coin_shadow */, -1, ROLE_SHADOW, 16.00f, 28.16f, -0.25f, -0.16f},
-    {104 /* coin_coin */, -1, ROLE_ITEM, 16.00f, 16.00f, -0.25f, -0.25f},
+    {157 /* coin_shadow */, -1, ROLE_SHADOW, 16.00f, 28.16f, -0.25f, -0.16f},
+    {156 /* coin_coin */, -1, ROLE_ITEM, 16.00f, 16.00f, -0.25f, -0.25f},
 };
 static const uint8_t COIN_ORDER[] = {0, 1};
 const Rig RIG_COIN = {COIN_PARTS, COIN_ORDER, 2};
 
+static const RigPart BERG1_PARTS[] = {
+    {74 /* berg1_berg */, -1, ROLE_ITEM, 16.00f, 25.60f, -0.25f, -1.85f},
+    {81 /* berg1_star1 */, -1, ROLE_STAR1, 16.00f, 29.12f, -0.25f, -0.37f},
+    {75 /* berg1_body */, 0, ROLE_BODY, 16.00f, 19.84f, -0.25f, -3.34f},
+    {72 /* berg1_arm_l */, 2, ROLE_PAW_L, 13.54f, 15.81f, -0.29f, 1.44f},
+    {73 /* berg1_arm_r */, 2, ROLE_PAW_R, 18.46f, 15.81f, -0.21f, 1.44f},
+    {80 /* berg1_head */, 2, ROLE_HEAD, 16.00f, 14.46f, 0.00f, -4.46f},
+    {78 /* berg1_eyes */, 5, ROLE_EYES, 16.00f, 10.21f, -0.25f, 0.29f},
+    {79 /* berg1_eyes_shut */, 5, ROLE_EYES_SHUT, 16.00f, 10.21f, -0.25f, 0.04f},
+    {82 /* berg1_tail */, 2, ROLE_TAIL, 19.58f, 18.94f, 1.67f, -1.94f},
+    {76 /* berg1_ear_l */, 5, ROLE_EAR_L, 12.86f, 7.52f, -0.61f, -1.27f},
+    {77 /* berg1_ear_r */, 5, ROLE_EAR_R, 19.14f, 7.52f, 0.11f, -1.27f},
+};
+static const uint8_t BERG1_ORDER[] = {0, 1, 8, 2, 3, 4, 9, 10, 5, 6, 7};
+const Rig RIG_BERG1 = {BERG1_PARTS, BERG1_ORDER, 11};
+
+static const RigPart BERG2_PARTS[] = {
+    {85 /* berg2_berg */, -1, ROLE_ITEM, 16.00f, 25.60f, -0.25f, -3.35f},
+    {92 /* berg2_star1 */, -1, ROLE_STAR1, 13.60f, 29.12f, -0.35f, -0.37f},
+    {93 /* berg2_star2 */, -1, ROLE_STAR2, 18.40f, 29.12f, -0.15f, -0.37f},
+    {86 /* berg2_body */, 0, ROLE_BODY, 16.00f, 19.84f, -0.25f, -3.34f},
+    {83 /* berg2_arm_l */, 3, ROLE_PAW_L, 13.54f, 15.81f, -0.29f, 1.44f},
+    {84 /* berg2_arm_r */, 3, ROLE_PAW_R, 18.46f, 15.81f, -0.21f, 1.44f},
+    {91 /* berg2_head */, 3, ROLE_HEAD, 16.00f, 14.46f, 0.00f, -4.46f},
+    {89 /* berg2_eyes */, 6, ROLE_EYES, 16.00f, 10.21f, -0.25f, 0.29f},
+    {90 /* berg2_eyes_shut */, 6, ROLE_EYES_SHUT, 16.00f, 10.21f, -0.25f, 0.04f},
+    {94 /* berg2_tail */, 3, ROLE_TAIL, 19.58f, 18.94f, 1.67f, -1.94f},
+    {87 /* berg2_ear_l */, 6, ROLE_EAR_L, 12.86f, 7.52f, -0.61f, -1.27f},
+    {88 /* berg2_ear_r */, 6, ROLE_EAR_R, 19.14f, 7.52f, 0.11f, -1.27f},
+};
+static const uint8_t BERG2_ORDER[] = {0, 1, 2, 9, 3, 4, 5, 10, 11, 6, 7, 8};
+const Rig RIG_BERG2 = {BERG2_PARTS, BERG2_ORDER, 12};
+
+static const RigPart BERG3_PARTS[] = {
+    {97 /* berg3_berg */, -1, ROLE_ITEM, 16.00f, 25.60f, -0.25f, -4.10f},
+    {104 /* berg3_star1 */, -1, ROLE_STAR1, 11.20f, 29.12f, -0.20f, -0.37f},
+    {105 /* berg3_star2 */, -1, ROLE_STAR2, 16.00f, 29.12f, -0.25f, -0.37f},
+    {106 /* berg3_star3 */, -1, ROLE_STAR3, 20.80f, 29.12f, -0.05f, -0.37f},
+    {98 /* berg3_body */, 0, ROLE_BODY, 16.00f, 19.84f, -0.25f, -3.34f},
+    {95 /* berg3_arm_l */, 4, ROLE_PAW_L, 13.54f, 15.81f, -0.29f, 1.44f},
+    {96 /* berg3_arm_r */, 4, ROLE_PAW_R, 18.46f, 15.81f, -0.21f, 1.44f},
+    {103 /* berg3_head */, 4, ROLE_HEAD, 16.00f, 14.46f, 0.00f, -4.46f},
+    {101 /* berg3_eyes */, 7, ROLE_EYES, 16.00f, 10.21f, -0.25f, 0.29f},
+    {102 /* berg3_eyes_shut */, 7, ROLE_EYES_SHUT, 16.00f, 10.21f, -0.25f, 0.04f},
+    {107 /* berg3_tail */, 4, ROLE_TAIL, 19.58f, 18.94f, 1.67f, -1.94f},
+    {99 /* berg3_ear_l */, 7, ROLE_EAR_L, 12.86f, 7.52f, -0.61f, -1.27f},
+    {100 /* berg3_ear_r */, 7, ROLE_EAR_R, 19.14f, 7.52f, 0.11f, -1.27f},
+};
+static const uint8_t BERG3_ORDER[] = {0, 1, 2, 3, 10, 4, 5, 6, 11, 12, 7, 8, 9};
+const Rig RIG_BERG3 = {BERG3_PARTS, BERG3_ORDER, 13};
+
+static const RigPart BERG4_PARTS[] = {
+    {116 /* berg4_glow */, -1, ROLE_GLOW, 16.00f, 16.00f, -0.25f, -0.25f},
+    {110 /* berg4_berg */, -1, ROLE_ITEM, 16.00f, 25.60f, -0.25f, -4.85f},
+    {119 /* berg4_star1 */, -1, ROLE_STAR1, 8.80f, 29.12f, -0.05f, -0.37f},
+    {120 /* berg4_star2 */, -1, ROLE_STAR2, 13.60f, 29.12f, -0.35f, -0.37f},
+    {121 /* berg4_star3 */, -1, ROLE_STAR3, 18.40f, 29.12f, -0.15f, -0.37f},
+    {122 /* berg4_star4 */, -1, ROLE_STAR4, 23.20f, 29.12f, -0.20f, -0.37f},
+    {111 /* berg4_body */, 1, ROLE_BODY, 16.00f, 19.84f, -0.25f, -3.34f},
+    {108 /* berg4_arm_l */, 6, ROLE_PAW_L, 13.54f, 15.81f, -0.29f, 1.44f},
+    {109 /* berg4_arm_r */, 6, ROLE_PAW_R, 18.46f, 15.81f, -0.21f, 1.44f},
+    {118 /* berg4_head */, 6, ROLE_HEAD, 16.00f, 14.46f, 0.00f, -4.46f},
+    {114 /* berg4_eyes */, 9, ROLE_EYES, 16.00f, 10.21f, -0.25f, 0.29f},
+    {115 /* berg4_eyes_shut */, 9, ROLE_EYES_SHUT, 16.00f, 10.21f, -0.25f, 0.04f},
+    {117 /* berg4_hat */, 9, ROLE_HAT, 16.00f, 7.52f, -0.25f, -3.52f},
+    {123 /* berg4_tail */, 6, ROLE_TAIL, 19.58f, 18.94f, 1.67f, -1.94f},
+    {112 /* berg4_ear_l */, 9, ROLE_EAR_L, 12.86f, 7.52f, -0.61f, -1.27f},
+    {113 /* berg4_ear_r */, 9, ROLE_EAR_R, 19.14f, 7.52f, 0.11f, -1.27f},
+};
+static const uint8_t BERG4_ORDER[] = {0, 1, 2, 3, 4, 5, 13, 6, 7, 8, 14, 15, 9, 10, 11, 12};
+const Rig RIG_BERG4 = {BERG4_PARTS, BERG4_ORDER, 16};
+
 static const RigPart MOUSE_PARTS[] = {
-    {238 /* mouse_body */, -1, ROLE_BODY, 20.00f, 24.00f, 0.00f, 0.00f},
-    {241 /* mouse_head */, 0, ROLE_HEAD, 20.00f, 17.60f, 0.00f, -5.35f},
-    {246 /* mouse_tail */, 0, ROLE_TAIL, 20.00f, 30.40f, 1.00f, 4.10f},
-    {242 /* mouse_leg_bl */, 0, ROLE_LEG_BL, 14.20f, 28.00f, 0.05f, 0.00f},
-    {243 /* mouse_leg_br */, 0, ROLE_LEG_BR, 25.80f, 28.00f, -0.05f, 0.00f},
-    {244 /* mouse_leg_fl */, 0, ROLE_LEG_FL, 14.00f, 18.80f, 0.00f, -0.05f},
-    {245 /* mouse_leg_fr */, 0, ROLE_LEG_FR, 26.00f, 18.80f, 0.00f, -0.05f},
-    {239 /* mouse_ear_l */, 1, ROLE_EAR_L, 16.40f, 14.00f, -1.90f, -2.00f},
-    {240 /* mouse_ear_r */, 1, ROLE_EAR_R, 23.60f, 14.00f, 1.90f, -2.00f},
+    {290 /* mouse_body */, -1, ROLE_BODY, 20.00f, 24.00f, 0.00f, 0.00f},
+    {293 /* mouse_head */, 0, ROLE_HEAD, 20.00f, 17.60f, 0.00f, -5.35f},
+    {298 /* mouse_tail */, 0, ROLE_TAIL, 20.00f, 30.40f, 1.00f, 4.10f},
+    {294 /* mouse_leg_bl */, 0, ROLE_LEG_BL, 14.20f, 28.00f, 0.05f, 0.00f},
+    {295 /* mouse_leg_br */, 0, ROLE_LEG_BR, 25.80f, 28.00f, -0.05f, 0.00f},
+    {296 /* mouse_leg_fl */, 0, ROLE_LEG_FL, 14.00f, 18.80f, 0.00f, -0.05f},
+    {297 /* mouse_leg_fr */, 0, ROLE_LEG_FR, 26.00f, 18.80f, 0.00f, -0.05f},
+    {291 /* mouse_ear_l */, 1, ROLE_EAR_L, 16.40f, 14.00f, -1.90f, -2.00f},
+    {292 /* mouse_ear_r */, 1, ROLE_EAR_R, 23.60f, 14.00f, 1.90f, -2.00f},
 };
 static const uint8_t MOUSE_ORDER[] = {2, 3, 4, 5, 6, 0, 7, 8, 1};
 const Rig RIG_MOUSE = {MOUSE_PARTS, MOUSE_ORDER, 9};

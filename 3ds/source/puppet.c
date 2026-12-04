@@ -202,6 +202,16 @@ static void raw_idle(Pose *p, Tile t, uint32_t frame, bool fullIdle) {
     }
 }
 
+// An iceberg cat at rest: it blinks like the cats; with full idle berg and cat bob on the water (dy +-0.8 px, 4 s,
+// phase from the tile id) and the level IV glow pulses. The cat rides the berg (its child), so one dy moves both.
+static void iceberg_idle(Pose *p, Tile t, uint32_t frame, bool fullIdle) {
+    pose_rest(p);
+    blink(p, t.id, frame);
+    if (!fullIdle) return;
+    p->role[ROLE_ITEM].dy = 0.8f * wave(frame, t.id, 240);
+    p->role[ROLE_GLOW].alpha = 0.8f + 0.2f * wave(frame, t.id, 120);
+}
+
 void puppet_tile(Pose *p, Tile t, uint32_t frame, const PuppetTimes *pt, bool fullIdle) {
     static const PuppetTimes none = {0};
     if (!pt) pt = &none;
@@ -209,6 +219,11 @@ void puppet_tile(Pose *p, Tile t, uint32_t frame, const PuppetTimes *pt, bool fu
     if (t.kind == K_CACHE) {
         chest_idle(p, t.id, frame, fullIdle);
         chest_open(p, frame, pt);
+        cat_pop(p, frame, pt);
+        return;
+    }
+    if (t.kind == K_ICEBERG) {   // no shots: icebergs only slow mice
+        iceberg_idle(p, t, frame, fullIdle);
         cat_pop(p, frame, pt);
         return;
     }
