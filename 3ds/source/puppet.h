@@ -17,8 +17,9 @@ typedef struct { uint32_t pop, shot, open, flinch, cheer; int8_t shotDir, lookY;
 // Any board piece (rig_for_tile's rig). Its id seeds the blinks and idle. fullIdle: breathing, tails, ears and a
 // glow pulse, a chest's glint, the raw tiles' sway and turn; otherwise the cats only blink and the rest keep still.
 void puppet_tile(Pose *p, Tile t, uint32_t frame, const PuppetTimes *pt, bool fullIdle);
-// type: E_GRUNT, E_RUNNER, E_BRUTE (walk speed); flash: the rules' hit flash (frames left)
-void puppet_mouse(Pose *p, int type, uint32_t seed, uint32_t frame, int flash);
+// A mouse of type E_GRUNT, E_RUNNER (Shrew), E_BRUTE (Rat) or E_BOSS (Rat King), walking: each type has its own gait.
+// seed: its id. flash: the rules' hit flash (frames left). slowed: frosted and shivering.
+void puppet_mouse(Pose *p, int type, uint32_t seed, uint32_t frame, int flash, bool slowed);
 
 // Easing, 0..1 -> 0..1 (back overshoots a little past 1 first).
 float ease_out_back(float u);

@@ -9,7 +9,7 @@
 // The rig of a board piece (raw tile, cat, chest or iceberg), or NULL: an empty tile, or a piece with no rig yet
 // (drawn from the field sheet instead).
 const Rig *rig_for_tile(Tile t);
-// The rig of a mouse type (E_GRUNT...), or NULL where there is none yet.
+// The rig of a mouse type (E_GRUNT...), or NULL for a type out of range.
 const Rig *rig_for_enemy(int type);
 
 #endif

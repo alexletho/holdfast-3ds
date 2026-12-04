@@ -26,5 +26,11 @@ const Rig *rig_for_tile(Tile t) {
 }
 
 const Rig *rig_for_enemy(int type) {
-    return type == E_GRUNT ? &RIG_MOUSE : NULL;
+    switch (type) {
+    case E_GRUNT: return &RIG_MOUSE;
+    case E_RUNNER: return &RIG_SHREW;
+    case E_BRUTE: return &RIG_RAT;
+    case E_BOSS: return &RIG_RATKING;
+    default: return NULL;
+    }
 }

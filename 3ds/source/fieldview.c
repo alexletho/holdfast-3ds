@@ -1,6 +1,6 @@
 // The field on the 3DS top screen. Reads the Session, never changes it. The board is the one s->anim shows (each
 // move's events played in order, boardanim.c); the state kept here only animates it: the ring of shot sprites
-// (CE_SHOT events), each tile's landing squash and each cat's last shot (and the side it fired).
+// (CE_SHOT events) and each tile's landing squash; each cat's last shot and the mice fading out are s->night's.
 // Sprites are 2x art drawn at scale 0.5. Pieces with a rig (rigs.h) are puppets; the rest are field-sheet sprites.
 #include "fieldview.h"
 #include <3ds.h>
@@ -189,16 +189,14 @@ static void draw_shots(void) {
 
 // ---- Tile motion -----------------------------------------------------------------------------------------
 // The board shown is s->anim's (boardanim.c plays each move's events in order, as on the GBA); tiles in flight
-// are its movers. Kept here only to animate: when each tile last landed (an 8-frame squash), and when each cat
-// last fired and to which side (by cell: the board doesn't move at night; a Gun Cat faces that side all night).
+// are its movers. Kept here only to animate: when each tile last landed (an 8-frame squash). When each cat last
+// fired and to which side (a Gun Cat faces that side all night) is s->night's, by cell: the board doesn't move at night.
 #define LAND_FRAMES 8
 #define POP_FRAMES 16   // the pop of pieces that are not puppets yet
 #define MAX_LANDS BA_MOVERS   // a whole board can land in one phase (the Earthquake)
 typedef struct { uint16_t id; uint32_t frame; } Land;
 static Land lands[MAX_LANDS];
 static int nextLand;
-static uint32_t shotAt[BH][BW];
-static int8_t shotDir[BH][BW];   // -1 left, 1 right, 0 not fired tonight
 static uint32_t lastDrawn;
 
 // Movers that have landed on the board this phase: note when, once each.
@@ -280,12 +278,6 @@ static void add_shots(const Session *s) {
     for (int i = 0; i < s->nFrameEvents; i++) {
         const CEvent *c = &s->frameEvents[i];
         if (c->type != CE_SHOT || c->x < 0 || c->x >= BW || c->y < 0 || c->y >= BH || c->value < 0 || c->value >= BW) continue;
-        // The cat fires (not again until most of the last shot is done), facing its target's lane.
-        uint32_t *w = &shotAt[c->y][c->x];
-        if (!*w || s->frameCount - *w > 10) {
-            *w = s->frameCount;
-            shotDir[c->y][c->x] = c->value < c->x ? -1 : 1;
-        }
         for (int k = 0; k < MAX_SHOTS; k++) {
             if (shots[k].kind != 0xFF) continue;
             shots[k] = (Shot){(int16_t)(cell_x(c->x) + CELLPX / 2), (int16_t)(cell_y(c->y) + CELLPX / 2),
@@ -293,6 +285,28 @@ static void add_shots(const Session *s) {
                               c->kind <= K_CACHE ? c->kind : 0, 0};
             break;
         }
+    }
+}
+
+// The mice leaving the field: frozen where they were, a mouse that died squashing flat around its middle and fading,
+// one that bit the wall lunging up as it fades. A rig's art is 40 px square, its body centred at (20, 24).
+static void draw_ghosts(const Session *s) {
+    const NightAnim *n = &s->night;
+    const uint32_t now = s->frameCount;
+    for (int i = 0; i < MAX_GHOSTS; i++) {
+        const MouseGhost *g = &n->ghosts[i];
+        if (!nightanim_ghost_live(g, now)) continue;
+        int type = g->type < E_COUNT ? g->type : E_GRUNT;
+        const Rig *rig = rig_for_enemy(type);
+        if (!rig) continue;
+        float u = (float)(now - g->start) / (float)(g->kind ? GHOST_BITE_FRAMES : GHOST_DIE_FRAMES);
+        float sx = 1, sy = 1, lift = 0;
+        Pose p;
+        puppet_mouse(&p, type, g->id, g->start, 0, false);
+        if (g->kind == 0) { sy = 1 - 0.8f * u; sx = 1 + 0.2f * u; p.flash = 0.7f * (1 - u); }
+        else lift = -3 * ease_out_cubic(u);
+        float ox = (float)(cell_x(g->col) + CELLPX / 2) - 20, oy = (float)depth_y(g->y) - 20;
+        puppet_draw(rig, &p, ox + 20 * (1 - sx), oy + 24 * (1 - sy) + lift, sx, sy, 1 - u);
     }
 }
 
@@ -305,8 +319,8 @@ void fieldview_draw(const Session *s) {
     const int boardR = cell_x(BW);
     const uint32_t now = s->frameCount;
     // Coming back from another screen (or a new run): forget old landings and shots.
-    if (now != lastDrawn + 1) { memset(lands, 0, sizeof lands); memset(shotAt, 0, sizeof shotAt); }
-    if (now != lastDrawn + 1 || g->phase != PH_NIGHT) memset(shotDir, 0, sizeof shotDir);   // by day every cat faces right
+    if (now != lastDrawn + 1) memset(lands, 0, sizeof lands);
+    const bool night = g->phase == PH_NIGHT;   // by day every cat faces right
     lastDrawn = now;
     note_landings(a);
     add_shots(s);
@@ -329,8 +343,8 @@ void fieldview_draw(const Session *s) {
         for (int c = 0; c < BW; c++) {
             Tile t = a->board[r][c];
             if (!t.id || (held && c == s->cx && r == s->cy)) continue;
-            uint32_t w = shotAt[r][c];
-            draw_cell_tile(s, t, c, r, w && now >= w && now - w < PUPPET_SHOT_FRAMES ? w : 0, shotDir[r][c]);
+            uint32_t w = s->night.shot[r][c];
+            draw_cell_tile(s, t, c, r, w && now >= w && now - w < PUPPET_SHOT_FRAMES ? w : 0, night ? s->night.shotDir[r][c] : 0);
         }
     // 4. wall slots; windows and doors show the waiting tile through the top of the strip
     for (int c = 0; c < BW; c++) {
@@ -385,7 +399,7 @@ void fieldview_draw(const Session *s) {
             const Rig *rig = rig_for_enemy(type);
             if (rig) {   // a puppet: scurries, flashes white when hit
                 Pose p;
-                puppet_mouse(&p, type, e->id, now, e->flash);
+                puppet_mouse(&p, type, e->id, now, e->flash, e->slowed != 0);
                 puppet_draw(rig, &p, (float)(cell_x(e->col) + CELLPX / 2) - 20, (float)depth_y(e->y) - 20, 1, 1, 1);
                 continue;
             }
@@ -394,6 +408,8 @@ void fieldview_draw(const Session *s) {
             sprite(MOUSE[type], (float)(cell_x(e->col) + CELLPX / 2) - half, (float)depth_y(e->y) - half);
         }
     }
+    // 8b. mice that just died or bit the wall, fading out
+    draw_ghosts(s);
     // 9. shots
     draw_shots();
 }
@@ -434,19 +450,22 @@ void fieldview_draw_sample(const Session *s) {
     puppet_tile(&p, yarn, now, NULL, s->idleFull);
     puppet_draw(rig_for_tile(yarn), &p, 18, 162, 2, 2, 1);
     puppet_draw(rig_for_tile(yarn), &p, 362, 14, 1, 1, 1);
-    for (int i = 0; i < 2; i++) {
-        int flash = i == 1 && now % 90 < 8 ? 4 : 0;   // the second one is hit now and then
-        puppet_mouse(&p, E_GRUNT, 3 + (uint32_t)i * 11, now, flash);
-        puppet_draw(rig_for_enemy(E_GRUNT), &p, 86.0f + 74 * i, 156, 2, 2, 1);
+    for (int i = 0; i < 4; i++) {   // Mouse, Shrew, Rat and Rat King at twice game size; the second is hit now and then, the third slowed
+        int flash = i == 1 && now % 90 < 8 ? 4 : 0;
+        puppet_mouse(&p, i, 3 + (uint32_t)i * 11, now, flash, i == 2);
+        puppet_draw(rig_for_enemy(i), &p, 80.0f + 66 * i, 150, 2, 2, 1);
     }
-    puppet_mouse(&p, E_GRUNT, 5, now, 0);
-    puppet_draw(rig_for_enemy(E_GRUNT), &p, 360, 84, 1, 1, 1);
+    for (int i = 0; i < 4; i++) {   // and at game size
+        puppet_mouse(&p, i, 5 + (uint32_t)i, now, 0, false);
+        puppet_draw(rig_for_enemy(i), &p, 330.0f + 17 * i, 84, 1, 1, 1);
+    }
     if (s->sampleCrowd) {   // 240 mice, 12 lanes of 20, walking up and round again
         for (int i = 0; i < MAX_ENEMIES; i++) {
             int col = i % 12, row = i / 12;
             float y = 250 - (float)((now * 2 + (uint32_t)row * 28 + (uint32_t)col * 9) % 300);
-            puppet_mouse(&p, i % 3 == 0 ? E_RUNNER : E_GRUNT, (uint32_t)i, now, 0);
-            puppet_draw(rig_for_enemy(E_GRUNT), &p, (float)(col * 33 - 2), y, 1, 1, 1);
+            int type = i % 7 == 0 ? E_BOSS : i % 3 == 0 ? E_RUNNER : i % 3 == 1 ? E_GRUNT : E_BRUTE;
+            puppet_mouse(&p, type, (uint32_t)i, now, 0, i % 5 == 0);
+            puppet_draw(rig_for_enemy(type), &p, (float)(col * 33 - 2), y, 1, 1, 1);
         }
     }
 }

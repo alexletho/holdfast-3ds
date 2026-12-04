@@ -79,6 +79,7 @@ static void start_game(Session *s, bool fresh, uint32_t seed) {
     s->canUndo = false;
     s->cx = 3; s->cy = 3; s->speed = 1; s->idleFrames = 0; s->autoNight = 0;
     s->tookDamage = false;
+    nightanim_reset(&s->night);
     s->overRecorded = false;
     s->perkSel = 0;
     s->lastEvent = fresh ? EVT_NONE : s->g.event;   // a continued game doesn't re-announce its event
@@ -100,6 +101,7 @@ static void start_night(Session *s) {
     s->speed = 1;
     s->grabbed = s->confirmEnd = false;
     s->msgTimer = 0;
+    nightanim_reset(&s->night);
 }
 
 static void day_input(Session *s, const Input *in) {
@@ -262,6 +264,8 @@ static void night_update(Session *s, const Input *in) {
             }
         }
     }
+    // This frame is drawn with the next frame number (frameCount counts up at session_frame's end).
+    nightanim_events(&s->night, g, s->frameEvents, s->nFrameEvents, draw_frame(s), s->tookDamage);
 }
 
 static void perk_phase(Session *s, const Input *in) {

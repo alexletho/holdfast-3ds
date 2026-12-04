@@ -31,8 +31,13 @@ void puppet_draw(const Rig *r, const Pose *p, float ox, float oy, float sx, floa
         float a = d[i].alpha * alpha;
         if (a <= 0.01f) continue;
         C2D_ImageTint tint;
-        bool tinted = a < 0.999f || p->flash > 0;
-        if (tinted) C2D_PlainImageTint(&tint, C2D_Color32f(1, 1, 1, a), p->flash);
+        bool tinted = a < 0.999f || p->flash > 0 || p->frost > 0;
+        if (tinted) {
+            // The white flash wins over the frost (a hit slowed mouse flashes); frost tints toward ice blue.
+            if (p->flash > 0) C2D_PlainImageTint(&tint, C2D_Color32f(1, 1, 1, a), p->flash);
+            else if (p->frost > 0) C2D_PlainImageTint(&tint, C2D_Color32(150, 210, 255, (u8)(a * 255.0f + 0.5f)), 0.45f * p->frost);
+            else C2D_AlphaImageTint(&tint, a);
+        }
         // C2D_DrawImageAtRotated would do, but for a mirrored part (negative scale): citro2d flips the image for a
         // negative width yet places it from -center with the width's size, so the centre must stay positive.
         C2D_Image img = C2D_SpriteSheetGetImage(sheet, d[i].sprite);

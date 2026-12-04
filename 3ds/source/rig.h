@@ -13,6 +13,7 @@ enum {
     ROLE_SCARF, ROLE_HAT, ROLE_LEG_FL, ROLE_LEG_FR, ROLE_LEG_BL, ROLE_LEG_BR, ROLE_SHADOW, ROLE_THREAD, ROLE_BALL,
     ROLE_GUN, ROLE_MUZZLE, ROLE_BOW, ROLE_STRING_U, ROLE_STRING_L, ROLE_PUFF,
     ROLE_LID, ROLE_GLINT, ROLE_LEAF, ROLE_ITEM,
+    ROLE_ARMOR, ROLE_CROWN, ROLE_CAPE,   // the Rat's helmet and plate, the Rat King's crown and cape
     ROLE_COUNT
 };
 
@@ -32,7 +33,8 @@ typedef struct { const RigPart *parts; const uint8_t *order; uint8_t n; } Rig;
 // as y points down), a scale, an opacity. Hidden parts are not drawn (their children still are).
 // A negative scale mirrors the part and everything on it (a Gun Cat facing left: BODY sx = -1).
 typedef struct { float dx, dy, angle, sx, sy, alpha; bool hidden; } PartPose;
-typedef struct { PartPose role[ROLE_COUNT]; float flash; } Pose;   // flash: 0..1 toward white, the whole puppet
+// flash: 0..1 toward white, the whole puppet; frost: 0..1 toward ice blue (a slowed mouse); the flash wins when both apply
+typedef struct { PartPose role[ROLE_COUNT]; float flash, frost; } Pose;
 
 void pose_rest(Pose *p);
 

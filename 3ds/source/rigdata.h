@@ -4,7 +4,7 @@
 
 #include "rig.h"
 
-#define PARTS_COUNT 358   // images in romfs:/gfx/parts.t3x
+#define PARTS_COUNT 390   // images in romfs:/gfx/parts.t3x
 
 extern const Rig RIG_TOWER1;
 extern const Rig RIG_TOWER2;
@@ -36,5 +36,8 @@ extern const Rig RIG_BERG2;
 extern const Rig RIG_BERG3;
 extern const Rig RIG_BERG4;
 extern const Rig RIG_MOUSE;
+extern const Rig RIG_SHREW;
+extern const Rig RIG_RAT;
+extern const Rig RIG_RATKING;
 
 #endif

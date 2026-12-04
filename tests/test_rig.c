@@ -82,6 +82,9 @@ static void test_rig_tables(void) {
     CHECK(rig_for_tile((Tile){0, K_SENTRY, 1}) == NULL, "no rig for an empty tile");
     CHECK(rig_for_tile((Tile){3, K_SENTRY, 0}) != NULL, "the Yarn has a rig");
     CHECK(rig_for_enemy(E_GRUNT) != NULL, "the Mouse has a rig");
+    for (int a = 0; a < 4; a++)
+        for (int b = 0; b < 4; b++)
+            CHECK(rig_for_enemy(a) != NULL && (a == b || rig_for_enemy(a) != rig_for_enemy(b)), "each mouse type has its own rig");
     const int kinds[4] = {K_SENTRY, K_LAUNCHER, K_LANCER, K_FROST};
     for (int k = 0; k < 4; k++)
         for (int tier = 1; tier <= 4; tier++) {
@@ -236,15 +239,116 @@ static void test_mouse_anim(void) {
     Pose p;
     float lo = 0, hi = 0;
     for (uint32_t f = 0; f < 40; f++) {
-        puppet_mouse(&p, 0, 9, f, 0);
+        puppet_mouse(&p, 0, 9, f, 0, false);
         if (p.role[ROLE_LEG_FL].dy < lo) lo = p.role[ROLE_LEG_FL].dy;
         if (p.role[ROLE_LEG_FL].dy > hi) hi = p.role[ROLE_LEG_FL].dy;
         CHECK(near(p.role[ROLE_LEG_FL].dy, p.role[ROLE_LEG_BR].dy) && near(p.role[ROLE_LEG_FL].dy, -p.role[ROLE_LEG_FR].dy),
               "diagonal legs step together");
     }
     CHECK(lo < -0.5f && hi > 0.5f, "the legs scurry");
-    puppet_mouse(&p, 0, 9, 3, 4);
+    puppet_mouse(&p, 0, 9, 3, 4, false);
     CHECK(p.flash > 0.5f, "a hit mouse flashes white");
+}
+
+// How often the legs come round (upward zero crossings of a front leg) over n frames.
+static int leg_cycles(int type, uint32_t seed, int n) {
+    Pose p;
+    float prev = 0;
+    int c = 0;
+    for (int f = 0; f < n; f++) {
+        puppet_mouse(&p, type, seed, (uint32_t)f, 0, false);
+        float v = p.role[ROLE_LEG_FL].dy;
+        if (f && prev < 0 && v >= 0) c++;
+        prev = v;
+    }
+    return c;
+}
+// Frames whose legs are exactly where they were the frame before.
+static int leg_holds(int type, uint32_t seed, int n) {
+    Pose p;
+    float prev = 99;
+    int c = 0;
+    for (int f = 0; f < n; f++) {
+        puppet_mouse(&p, type, seed, (uint32_t)f, 0, false);
+        if (p.role[ROLE_LEG_FL].dy == prev) c++;
+        prev = p.role[ROLE_LEG_FL].dy;
+    }
+    return c;
+}
+
+// Mouse, Shrew, Rat and Rat King: each walks at its own period, the Rat glints, the King stomps and his crown bobs,
+// a slowed mouse is frosted and shivers, and none of them walk in step.
+static void test_mouse_types(void) {
+    const int PERIOD[4] = {16, 10, 22, 28};
+    Pose p, q;
+    for (int t = 0; t < 4; t++) {
+        int c = leg_cycles(t, 4, 1120), want = 1120 / PERIOD[t];
+        CHECK(c >= want - 3 && c <= want + 3, "each mouse type's legs come round at its own period");
+        CHECK(rig_for_enemy(t) != NULL, "every type has a rig");
+    }
+    CHECK(leg_holds(E_RUNNER, 4, 700) > leg_holds(E_GRUNT, 4, 700) + 5, "the Shrew's walk twitches (a one-frame hitch now and then)");
+    int a = 0, b = 0;
+    for (int f = 0; f < 700; f++) {   // the hitch frames: different mice hitch at different frames
+        puppet_mouse(&p, E_RUNNER, 1, (uint32_t)f, 0, false);
+        puppet_mouse(&q, E_RUNNER, 2, (uint32_t)f, 0, false);
+        a += p.role[ROLE_LEG_FL].dy != q.role[ROLE_LEG_FL].dy;
+        b++;
+    }
+    CHECK(a > b / 2, "two Shrews are not in step");
+
+    // body bounce: Rat 1.2 px, King 2 px
+    float lo[4] = {99, 99, 99, 99}, hi[4] = {-99, -99, -99, -99};
+    float clo = 99, chi = -99;
+    for (int t = 0; t < 4; t++)
+        for (uint32_t f = 0; f < 120; f++) {
+            puppet_mouse(&p, t, 7, f, 0, false);
+            float d = p.role[ROLE_BODY].dy;
+            if (d < lo[t]) lo[t] = d;
+            if (d > hi[t]) hi[t] = d;
+            if (t == E_BOSS) {
+                if (p.role[ROLE_CROWN].dy < clo) clo = p.role[ROLE_CROWN].dy;
+                if (p.role[ROLE_CROWN].dy > chi) chi = p.role[ROLE_CROWN].dy;
+            }
+        }
+    CHECK(hi[E_BRUTE] - lo[E_BRUTE] > 1.1f && hi[E_BRUTE] - lo[E_BRUTE] < 1.3f, "the Rat bounces 1.2 px");
+    CHECK(hi[E_BOSS] - lo[E_BOSS] > 1.9f && hi[E_BOSS] - lo[E_BOSS] < 2.1f, "the Rat King stomps 2 px");
+    CHECK(chi - clo > 0.9f && chi - clo < 1.1f, "the crown bobs 1 px on each stomp");
+
+    // the Rat's armour glints once every 3 s, at a time of its own
+    int shown = 0, first1 = -1, first2 = -1;
+    for (uint32_t f = 0; f < 360; f++) {
+        puppet_mouse(&p, E_BRUTE, 1, f, 0, false);
+        puppet_mouse(&q, E_BRUTE, 2, f, 0, false);
+        if (!p.role[ROLE_GLINT].hidden) { shown++; if (first1 < 0) first1 = (int)f; }
+        if (!q.role[ROLE_GLINT].hidden && first2 < 0) first2 = (int)f;
+    }
+    CHECK(shown >= 20 && shown <= 60, "the Rat's glint plays for a short while, twice in 6 s");
+    CHECK(first1 != first2, "Rats glint out of step");
+    puppet_mouse(&p, E_GRUNT, 1, 0, 0, false);
+    CHECK(p.role[ROLE_GLINT].hidden, "the Mouse has no glint");
+    CHECK(has_role(rig_for_enemy(E_BRUTE), ROLE_ARMOR) && has_role(rig_for_enemy(E_BRUTE), ROLE_GLINT), "the Rat wears armour");
+    CHECK(has_role(rig_for_enemy(E_BOSS), ROLE_CROWN) && has_role(rig_for_enemy(E_BOSS), ROLE_CAPE), "the King has a crown and a cape");
+    CHECK(!has_role(rig_for_enemy(E_GRUNT), ROLE_CROWN) && !has_role(rig_for_enemy(E_RUNNER), ROLE_ARMOR), "no crown or armour on the small ones");
+
+    // slowed: frost 1 and a +-0.4 px shiver at 15 Hz
+    puppet_mouse(&p, E_GRUNT, 3, 10, 0, false);
+    CHECK(p.frost == 0 && p.role[ROLE_BODY].dx == 0, "a mouse that is not slowed is not frosted");
+    float dxLo = 9, dxHi = -9;
+    bool steady = true;
+    for (uint32_t f = 0; f < 60; f++) {
+        puppet_mouse(&p, E_BRUTE, 3, f, 0, true);
+        puppet_mouse(&q, E_BRUTE, 3, f + 4, 0, true);
+        CHECK(p.frost == 1, "a slowed mouse is fully frosted");
+        if (p.role[ROLE_BODY].dx < dxLo) dxLo = p.role[ROLE_BODY].dx;
+        if (p.role[ROLE_BODY].dx > dxHi) dxHi = p.role[ROLE_BODY].dx;
+        steady = steady && near(p.role[ROLE_BODY].dx, q.role[ROLE_BODY].dx);
+    }
+    CHECK(near(dxLo, -0.4f) && near(dxHi, 0.4f) && steady, "a slowed mouse shivers 0.4 px, 15 times a second");
+    puppet_mouse(&p, E_GRUNT, 3, 3, 4, true);
+    CHECK(p.flash > 0.5f && p.frost == 1, "hit and slowed: both are set (the flash wins on screen)");
+    p.frost = 0.7f;
+    pose_rest(&p);
+    CHECK(p.frost == 0, "pose_rest clears the frost");
 }
 
 // Chests I-IV and the five raw tiles: rigs of their own (not cats), parents first, sprites in the atlas.
@@ -438,6 +542,7 @@ int test_rig_run(void) {
     test_archer_shot();
     test_ice_shot_and_shiver();
     test_mouse_anim();
+    test_mouse_types();
     test_chest_and_raw_rigs();
     test_chest_open();
     test_chest_pop();

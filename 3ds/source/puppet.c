@@ -144,15 +144,18 @@ static void cat_pop(Pose *p, uint32_t frame, const PuppetTimes *t) {
 
 // A sparkle that pulses for 24 frames every 2-4 s (its own period and phase from the seed): it swells, turns a
 // little and fades away. Hidden the rest of the time.
-static void glint(Pose *p, uint32_t seed, uint32_t frame) {
+static void glint_pulse(Pose *p, uint32_t k) {
     PartPose *g = &p->role[ROLE_GLINT];
-    uint32_t period = 120 + hash(seed * 3 + 1) % 120, k = (frame + hash(seed ^ 0xA5C3u)) % period;
     if (k >= 24) { g->hidden = true; return; }
     float u = (float)k / 24, s = sinf(3.14159f * u);
     g->hidden = false;
     g->sx = g->sy = 0.25f + 0.85f * s;
     g->alpha = s;
     g->angle = 0.8f * u;
+}
+static void glint(Pose *p, uint32_t seed, uint32_t frame) {
+    uint32_t period = 120 + hash(seed * 3 + 1) % 120;
+    glint_pulse(p, (frame + hash(seed ^ 0xA5C3u)) % period);
 }
 
 // A chest at rest: the lid shut; with full idle its glint pulses (the Gold Chest's glow too).
@@ -235,16 +238,40 @@ void puppet_tile(Pose *p, Tile t, uint32_t frame, const PuppetTimes *pt, bool fu
     cat_pop(p, frame, pt);
 }
 
-void puppet_mouse(Pose *p, int type, uint32_t seed, uint32_t frame, int flash) {
-    static const float PERIOD[3] = {16, 10, 22};
+// How each mouse type walks: the legs' period in frames and stride in px, and how far the body bounces (px) on each step.
+typedef struct { float period, stride, bounce; } Gait;
+static const Gait GAIT[E_COUNT] = {
+    {16, 1.2f, 0},      // Mouse
+    {10, 1.4f, 0},      // Shrew: quick and twitchy
+    {22, 1.0f, 1.2f},   // Rat: heavy
+    {28, 1.6f, 2},      // Rat King: stomps
+};
+
+void puppet_mouse(Pose *p, int type, uint32_t seed, uint32_t frame, int flash, bool slowed) {
+    if (type < 0 || type >= E_COUNT) type = E_GRUNT;
+    const Gait *gt = &GAIT[type];
     pose_rest(p);
-    float ph = TAU * (float)((frame + seed * 5) % 100000) / PERIOD[type >= 0 && type < 3 ? type : 0], s = sinf(ph);
-    p->role[ROLE_LEG_FL].dy = p->role[ROLE_LEG_BR].dy = -1.2f * s;
-    p->role[ROLE_LEG_FR].dy = p->role[ROLE_LEG_BL].dy = 1.2f * s;
+    uint32_t t = frame + seed * 5;
+    // The Shrew hitches: every 7th step, by seed, it hangs for a frame.
+    if (type == E_RUNNER && t % 10 == 0 && t > 0 && (t / 10) % 7 == hash(seed) % 7) t--;
+    float ph = TAU * (float)(t % 100000) / gt->period, s = sinf(ph);
+    p->role[ROLE_LEG_FL].dy = p->role[ROLE_LEG_BR].dy = -gt->stride * s;
+    p->role[ROLE_LEG_FR].dy = p->role[ROLE_LEG_BL].dy = gt->stride * s;
     p->role[ROLE_BODY].angle = 0.07f * s;
     p->role[ROLE_HEAD].angle = -0.05f * s;
     p->role[ROLE_TAIL].angle = 0.35f * sinf(ph + 1);
     p->role[ROLE_EAR_L].angle = 0.1f * s;
     p->role[ROLE_EAR_R].angle = -0.1f * s;
+    p->role[ROLE_BODY].dy = gt->bounce * fabsf(s);   // down on each footfall
+    p->role[ROLE_GLINT].hidden = true;
+    if (type == E_BRUTE) glint_pulse(p, (frame + hash(seed ^ 0x5A17u)) % 180);   // its plate catches the light every 3 s
+    if (type == E_BOSS) {
+        p->role[ROLE_CROWN].dy = fabsf(sinf(ph - 0.5f));   // the crown bobs a px after each stomp
+        p->role[ROLE_CAPE].angle = 0.12f * sinf(ph + 1.2f);
+    }
+    if (slowed) {
+        p->frost = 1;
+        p->role[ROLE_BODY].dx = ((frame + seed) >> 1 & 1) ? -0.4f : 0.4f;   // 15 Hz
+    }
     if (flash > 0) { p->flash = 0.85f; p->role[ROLE_BODY].dy = 1.5f; }
 }

@@ -8,6 +8,7 @@
 #include <stdbool.h>
 #include "game.h"
 #include "boardanim.h"
+#include "nightanim.h"
 
 enum { BTN_A = 1, BTN_B = 2, BTN_SELECT = 4, BTN_START = 8, BTN_RIGHT = 16, BTN_LEFT = 32, BTN_UP = 64, BTN_DOWN = 128,
        BTN_R = 256, BTN_L = 512 };
@@ -40,6 +41,7 @@ typedef struct {
     uint32_t dayLogSeq;         // goes up each time dayLog is refilled
     BoardAnim anim;             // the board on screen, playing dayLog's events back (day input waits for it)
     CEvent frameEvents[FRAME_EVENTS]; int nFrameEvents;   // this frame's combat events, all speed steps
+    NightAnim night;            // each cat's last shot and the mice fading out, fed from frameEvents (nightanim.c)
     uint8_t sfx[16]; int nSfx;  // sounds requested this frame
     bool wantSave;              // set at the GBA's save points; the app writes the file and clears it
     // persisted settings

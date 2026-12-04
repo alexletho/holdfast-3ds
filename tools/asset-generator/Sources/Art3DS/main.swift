@@ -91,7 +91,7 @@ writeSheet("ui", [
 
 // Milestone 2 puppets: characters in parts (Rig.swift; Cats.swift, Mice.swift, Tiles.swift). The parts atlas, and the
 // rig tables in 3ds/source/rigdata.c and rigdata.h. ART3DS_PREVIEW=<file.png> also writes a sheet of the whole characters.
-let rigs = catKinds.flatMap { k in (1...4).map { catRig(k, $0) } } + chestRigs + rawTileRigs + icebergRigs + [mouseRig()]
+let rigs = catKinds.flatMap { k in (1...4).map { catRig(k, $0) } } + chestRigs + rawTileRigs + icebergRigs + [mouseRig(), shrewRig(), ratRig(), ratKingRig()]
 let rendered = rigs.map { ($0, renderRig($0)) }
 let partImages = rendered.flatMap { rig, parts in parts.map { (atlasName(rig, $0.spec), $0.image) } }
 // A transparent border between the atlas's images: a turned part's edge, linearly filtered, otherwise picks up a
