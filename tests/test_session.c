@@ -121,6 +121,26 @@ static void test_night_speed4_events_fit(void) {
     CHECK(overs == 1, "exactly one night-over event");
 }
 
+// The cats cheer at the dawn of a night that never touched the wall, and flinch when it was touched.
+static void test_night_reactions(void) {
+    quiet_day(&S, 0);
+    press(&S, BTN_R);
+    scen_endnight(&S.g);
+    for (int i = 0; i < 400 && S.g.phase == PH_NIGHT; i++) idle(&S);
+    CHECK(S.g.phase != PH_NIGHT && S.night.cheer != 0 && S.night.flinch == 0, "a night without damage ends in a cheer");
+    CHECK(!S.tookDamage, "and the next night starts clean");
+
+    quiet_day(&S, 0);
+    press(&S, BTN_R);
+    scen_endnight(&S.g);
+    S.g.hearts = S.g.maxHearts = 30000;
+    S.g.enemies[S.g.nEnemies++] = (Enemy){1 * 65536 / 4, 60 * 256, 60 * 256, 7, E_GRUNT, 3, 0, 0};   // right at the wall
+    S.g.nextSpawn = 0;
+    for (int i = 0; i < 2000 && S.g.phase == PH_NIGHT; i++) idle(&S);
+    CHECK(S.g.phase != PH_NIGHT && S.night.flinch != 0, "a mouse biting the wall makes the cats flinch");
+    CHECK(S.night.cheer == 0, "a night with damage ends without a cheer");
+}
+
 static void test_touch_matches_buttons(void) {
     // Undo while holding a tile: ignored, like L.
     quiet_day(&S, 10);
@@ -438,6 +458,7 @@ int test_session_run(void) {
     test_auto_night();
     test_speed_cycles();
     test_night_speed4_events_fit();
+    test_night_reactions();
     test_touch_matches_buttons();
     test_saves_at_gba_points();
     test_reward_and_place_flow();

@@ -247,13 +247,39 @@ static void draw_tile(const Session *s, Tile t, PuppetTimes pt, float x, float y
                     alpha < 1 ? &tint : NULL, SCALE * sx, SCALE * sy);
 }
 static PuppetTimes times_of(const Session *s, uint16_t id, uint32_t shot, int8_t dir) {
-    return (PuppetTimes){.pop = boardanim_pop_frame(&s->anim, id), .shot = shot, .shotDir = dir};
+    return (PuppetTimes){.pop = boardanim_pop_frame(&s->anim, id), .shot = shot, .shotDir = dir,
+                         .flinch = s->night.flinch, .cheer = s->night.cheer};
+}
+// Where each cell's cat glances at night: toward the nearest living mouse in its column, -1 when that mouse is above
+// the cat on screen (nearer the wall: its y is less than the cell's middle, in Q16 rows; mice climb from the sea
+// below the board), 1 when below, 0 when none or level with it (within a quarter row). Worked out once per frame
+// for all rows (the iceberg lane is row BH) by one pass over the mice, not per tile.
+static int8_t look[BW][BH + 1];
+static void note_glances(const Session *s) {
+    const Game *g = &s->g;
+    memset(look, 0, sizeof look);
+    if (g->phase != PH_NIGHT || !s->idleFull) return;
+    int32_t best[BW][BH + 1];
+    for (int c = 0; c < BW; c++) for (int r = 0; r <= BH; r++) best[c][r] = 0x7FFFFFFF;
+    for (int i = 0; i < g->nEnemies; i++) {
+        const Enemy *e = &g->enemies[i];
+        if (e->col >= BW || e->hp <= 0) continue;
+        for (int r = 0; r <= BH; r++) {
+            int32_t d = e->y - (r * 65536 + 32768);   // + below the cat's middle, - above
+            int32_t ad = d < 0 ? -d : d;
+            if (ad >= best[e->col][r]) continue;
+            best[e->col][r] = ad;
+            look[e->col][r] = ad < 16384 ? 0 : d < 0 ? -1 : 1;
+        }
+    }
 }
 // A tile resting in a cell of the shown board (or the iceberg lane), with its landing squash.
 static void draw_cell_tile(const Session *s, Tile t, int c, int r, uint32_t shot, int8_t dir) {
     float sx, sy;
     land_squash(t.id, s->frameCount, &sx, &sy);
-    draw_tile(s, t, times_of(s, t.id, shot, dir), (float)cell_x(c), (float)cell_y(r), sx, sy, 1);
+    PuppetTimes pt = times_of(s, t.id, shot, dir);
+    if (r >= 0 && r <= BH && c >= 0 && c < BW) pt.lookY = look[c][r];
+    draw_tile(s, t, pt, (float)cell_x(c), (float)cell_y(r), sx, sy, 1);
 }
 // Tiles in flight, on the GBA's curves (boardanim_mover_pos).
 static void draw_movers(const Session *s) {
@@ -324,6 +350,7 @@ void fieldview_draw(const Session *s) {
     lastDrawn = now;
     note_landings(a);
     add_shots(s);
+    note_glances(s);
 
     // 1. stone side strips, beside the wall and the board
     for (int y = 0; y < shoreY; y += CELLPX) {

@@ -70,9 +70,26 @@ static void test_nightanim_shots(void) {
     CHECK(A.shot[3][2] == 0 && A.shotDir[3][2] == 0, "reset forgets");
 }
 
+static void test_reactions(void) {
+    nightanim_reset(&A);
+    CHECK(A.flinch == 0 && A.cheer == 0, "no reactions at first");
+    CEvent b = {CE_BASEHIT, 0, 0, E_GRUNT, 3, 0, 5, -10000, 1};
+    nightanim_events(&A, &G, &b, 1, 400, true);
+    CHECK(A.flinch == 400 && A.cheer == 0, "a base hit makes every cat flinch");
+    CEvent over = {CE_NIGHT_OVER};
+    nightanim_events(&A, &G, &over, 1, 900, true);
+    CHECK(A.cheer == 0, "a night with damage ends without a cheer");
+    nightanim_reset(&A);
+    nightanim_events(&A, &G, &over, 1, 900, false);
+    CHECK(A.cheer == 900 && A.flinch == 0, "a night with no damage ends with a cheer");
+    nightanim_reset(&A);
+    CHECK(A.cheer == 0 && A.flinch == 0, "reset forgets");
+}
+
 int test_nightanim_run(void) {
     memset(&G, 0, sizeof G);
     test_nightanim_ghosts();
     test_nightanim_shots();
+    test_reactions();
     return failures;
 }

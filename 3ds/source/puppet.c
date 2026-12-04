@@ -123,6 +123,33 @@ static void ice_shot(Pose *p, uint32_t frame, const PuppetTimes *t) {
     }
 }
 
+// Reactions, shared by every cat that has eyes (the four families and the Iceberg Cat). A base hit: the cat squashes
+// (sy 0.9) and shuts its eyes for 8 frames. A cheer after a night with no damage: two 3 px hops over 30 frames, eyes
+// shut happy, each cat starting 0-19 frames late (by its tile id) so the board never hops in step. A glance (full
+// idle only): the eyes shift 1 px toward the nearest mouse. lookY: -1 up, 1 down.
+#define CHEER_HOP_FRAMES 15
+#define CHEER_STAGGER 20
+static void cat_reactions(Pose *p, uint32_t seed, uint32_t frame, const PuppetTimes *t, bool fullIdle) {
+    bool shut = false;
+    if (t->flinch && frame >= t->flinch && frame - t->flinch < 8) {
+        p->role[ROLE_BODY].sy *= 0.9f;
+        shut = true;
+    }
+    if (t->cheer) {
+        uint32_t start = t->cheer + hash(seed ^ 0xC4EE5u) % CHEER_STAGGER;
+        if (frame >= start && frame - start < 2 * CHEER_HOP_FRAMES) {
+            float u = (float)((frame - start) % CHEER_HOP_FRAMES) / CHEER_HOP_FRAMES;
+            p->role[ROLE_BODY].dy -= 3 * sinf(3.14159f * u);
+            shut = true;
+        }
+    }
+    if (shut) {
+        p->role[ROLE_EYES].hidden = true;
+        p->role[ROLE_EYES_SHUT].hidden = false;
+    }
+    if (fullIdle && t->lookY) p->role[ROLE_EYES].dy = p->role[ROLE_EYES_SHUT].dy = (float)t->lookY;
+}
+
 // The merge pop: the cat springs up from small with a wobble on a growing card, then its level stars pop in.
 static void cat_pop(Pose *p, uint32_t frame, const PuppetTimes *t) {
     if (!t->pop || frame < t->pop || frame - t->pop >= PUPPET_POP_FRAMES) return;
@@ -227,6 +254,7 @@ void puppet_tile(Pose *p, Tile t, uint32_t frame, const PuppetTimes *pt, bool fu
     }
     if (t.kind == K_ICEBERG) {   // no shots: icebergs only slow mice
         iceberg_idle(p, t, frame, fullIdle);
+        cat_reactions(p, t.id, frame, pt, fullIdle);
         cat_pop(p, frame, pt);
         return;
     }
@@ -235,6 +263,7 @@ void puppet_tile(Pose *p, Tile t, uint32_t frame, const PuppetTimes *pt, bool fu
     else if (t.kind == K_LAUNCHER) gun_shot(p, frame, pt);
     else if (t.kind == K_LANCER) archer_shot(p, frame, pt);
     else if (t.kind == K_FROST) ice_shot(p, frame, pt);
+    cat_reactions(p, t.id, frame, pt, fullIdle);
     cat_pop(p, frame, pt);
 }
 

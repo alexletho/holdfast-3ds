@@ -14,11 +14,12 @@ static void add_ghost(NightAnim *a, const CEvent *c, uint32_t frame, uint8_t kin
 }
 
 void nightanim_events(NightAnim *a, const Game *g, const CEvent *ev, int n, uint32_t frame, bool tookDamage) {
-    (void)g; (void)tookDamage;   // the whole-board reactions come with Task 9
+    (void)g;
     for (int i = 0; i < n; i++) {
         const CEvent *c = &ev[i];
         if (c->type == CE_DIED) add_ghost(a, c, frame, 0);
-        else if (c->type == CE_BASEHIT) add_ghost(a, c, frame, 1);
+        else if (c->type == CE_BASEHIT) { add_ghost(a, c, frame, 1); a->flinch = frame; }
+        else if (c->type == CE_NIGHT_OVER) { if (!tookDamage) a->cheer = frame; }   // a clean night: the cats cheer at dawn
         else if (c->type == CE_SHOT) {
             if (c->x < 0 || c->x >= BW || c->y < 0 || c->y >= BH || c->value < 0 || c->value >= BW) continue;
             // The cat fires (not again until most of the last shot is done), facing its target's lane.

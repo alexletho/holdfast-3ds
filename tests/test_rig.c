@@ -540,6 +540,80 @@ static void test_iceberg_rigs(void) {
     CHECK(p.role[ROLE_STAR4].hidden, "a merge pop holds the stars back");
 }
 
+// Reactions: eyes glance toward a mouse (full idle only), a base hit squashes the cat and shuts its eyes for 8 frames,
+// a cheer is two 3 px hops with happy shut eyes, each cat starting a little apart.
+static void test_reactions(void) {
+    Pose p;
+    const Tile cats[5] = {{10, K_SENTRY, 2}, {11, K_LAUNCHER, 2}, {12, K_LANCER, 2}, {13, K_FROST, 2}, {14, K_ICEBERG, 2}};
+    for (int i = 0; i < 5; i++) {
+        Tile t = cats[i];
+        int down = 0, up = 0, still = 0;
+        for (uint32_t f = 0; f < 300; f++) {
+            puppet_tile(&p, t, f, &(PuppetTimes){.lookY = 1}, true);
+            down += p.role[ROLE_EYES].dy > 0.9f && p.role[ROLE_EYES].dy <= 1.001f;
+            puppet_tile(&p, t, f, &(PuppetTimes){.lookY = -1}, true);
+            up += p.role[ROLE_EYES].dy < -0.9f && p.role[ROLE_EYES].dy >= -1.001f;
+            puppet_tile(&p, t, f, &(PuppetTimes){.lookY = 1}, false);
+            still += near(p.role[ROLE_EYES].dy, 0) && near(p.role[ROLE_EYES_SHUT].dy, 0);
+        }
+        CHECK(down == 300 && up == 300, "full idle: the eyes glance 1 px down or up");
+        CHECK(still == 300, "blink-only idle: the eyes stay put");
+        puppet_tile(&p, t, 10, &(PuppetTimes){0}, true);
+        CHECK(near(p.role[ROLE_EYES].dy, 0), "no mouse: eyes look ahead");
+
+        PuppetTimes f8 = {.flinch = 1000};
+        for (int full = 0; full < 2; full++) {
+            Pose calm;   // the same frame without the flinch: the squash is 0.9 of whatever the idle makes
+            puppet_tile(&calm, t, 1000, &(PuppetTimes){0}, full);
+            puppet_tile(&p, t, 1000, &f8, full);
+            CHECK(near(p.role[ROLE_BODY].sy, 0.9f * calm.role[ROLE_BODY].sy) && p.role[ROLE_EYES].hidden && !p.role[ROLE_EYES_SHUT].hidden, "flinch: squashed, eyes shut");
+            puppet_tile(&calm, t, 1007, &(PuppetTimes){0}, full);
+            puppet_tile(&p, t, 1007, &f8, full);
+            CHECK(near(p.role[ROLE_BODY].sy, 0.9f * calm.role[ROLE_BODY].sy) && p.role[ROLE_EYES].hidden, "flinch lasts 8 frames");
+            puppet_tile(&calm, t, 1008, &(PuppetTimes){0}, full);
+            puppet_tile(&p, t, 1008, &f8, full);
+            CHECK(near(p.role[ROLE_BODY].sy, calm.role[ROLE_BODY].sy), "flinch is over after 8 frames");
+        }
+        // Cheer: the hops stay in a window, peak 3 px up, twice, eyes shut throughout; the start is staggered by id.
+        PuppetTimes ch = {.cheer = 2000};
+        float low = 0, prev = 0; int peaks = 0, shutAll = 1;
+        uint32_t first = 0, last = 0;
+        for (uint32_t f = 1990; f < 2100; f++) {
+            puppet_tile(&p, t, f, &ch, false);
+            float d = p.role[ROLE_BODY].dy;
+            if (d < low) low = d;
+            if (d < -0.01f) { if (!first) first = f; last = f; shutAll &= p.role[ROLE_EYES].hidden && !p.role[ROLE_EYES_SHUT].hidden; }
+            if (d < -0.01f && prev >= -0.01f) peaks++;   // each time the cat leaves the ground
+            prev = d;
+        }
+        CHECK(low < -2.9f && low >= -3.001f, "cheer: hops 3 px");
+        CHECK(peaks == 2, "cheer: two hops");
+        CHECK(shutAll && first >= 2000 && last < 2000 + 20 + 30, "cheer: eyes shut, all within 50 frames of the cheer");
+        puppet_tile(&p, t, 2100, &ch, false);
+        CHECK(near(p.role[ROLE_BODY].dy, 0), "cheer ends at rest");
+    }
+    int starts[20] = {0}, distinct = 0;
+    for (uint16_t id = 1; id <= 40; id++) {
+        uint32_t first = 0;
+        for (uint32_t f = 2000; f < 2060 && !first; f++) {
+            puppet_tile(&p, (Tile){id, K_SENTRY, 1}, f, &(PuppetTimes){.cheer = 2000}, false);
+            if (p.role[ROLE_BODY].dy < -0.01f) first = f - 2000;
+        }
+        CHECK(first < 21, "stagger is under 20 frames");
+        if (first < 20 && !starts[first]++) distinct++;
+    }
+    CHECK(distinct >= 8, "cats start their hop at different frames (no lockstep)");
+    // Raw tiles and chests ignore it all.
+    PuppetTimes all = {.flinch = 1000, .cheer = 1000, .lookY = 1};
+    Pose q;
+    puppet_tile(&p, (Tile){30, K_CACHE, 1}, 1003, &all, true);
+    puppet_tile(&q, (Tile){30, K_CACHE, 1}, 1003, &(PuppetTimes){0}, true);
+    CHECK(near(p.role[ROLE_BODY].sy, q.role[ROLE_BODY].sy) && near(p.role[ROLE_BODY].dy, q.role[ROLE_BODY].dy), "chests ignore reactions");
+    puppet_tile(&p, (Tile){31, K_SENTRY, 0}, 1003, &all, true);
+    puppet_tile(&q, (Tile){31, K_SENTRY, 0}, 1003, &(PuppetTimes){0}, true);
+    CHECK(near(p.role[ROLE_BODY].sy, q.role[ROLE_BODY].sy) && near(p.role[ROLE_BODY].dy, q.role[ROLE_BODY].dy), "raw tiles ignore reactions");
+}
+
 int test_rig_run(void) {
     test_rest();
     test_turn_and_scale();
@@ -558,5 +632,6 @@ int test_rig_run(void) {
     test_chest_idle();
     test_raw_idle();
     test_iceberg_rigs();
+    test_reactions();
     return failures;
 }

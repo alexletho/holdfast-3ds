@@ -101,6 +101,7 @@ static void start_night(Session *s) {
     s->speed = 1;
     s->grabbed = s->confirmEnd = false;
     s->msgTimer = 0;
+    s->tookDamage = false;
     nightanim_reset(&s->night);
 }
 
@@ -224,6 +225,7 @@ static void night_update(Session *s, const Input *in) {
     else if (in->touch == TA_SPEED1) set_speed(s, 1);
     else if (in->touch == TA_SPEED2) set_speed(s, 2);
     else if (in->touch == TA_SPEED4) set_speed(s, 4);
+    bool nightOver = false;
     for (int st = 0; st < s->speed && g->phase == PH_NIGHT; st++) {
         int hearts = g->hearts;
         game_step_night(g, &clog);
@@ -258,7 +260,7 @@ static void night_update(Session *s, const Input *in) {
                     boardanim_start_shuffle(&s->anim, g, draw_frame(s));
                     anim_out(s);
                 } else anim_sync(s);
-                s->tookDamage = false;
+                nightOver = true;   // tookDamage is cleared below, after nightanim has seen it (a cheer needs a clean night)
                 s->cx = 3; s->cy = 3;
                 save_point(s);
             }
@@ -266,6 +268,7 @@ static void night_update(Session *s, const Input *in) {
     }
     // This frame is drawn with the next frame number (frameCount counts up at session_frame's end).
     nightanim_events(&s->night, g, s->frameEvents, s->nFrameEvents, draw_frame(s), s->tookDamage);
+    if (nightOver) s->tookDamage = false;
 }
 
 static void perk_phase(Session *s, const Input *in) {
