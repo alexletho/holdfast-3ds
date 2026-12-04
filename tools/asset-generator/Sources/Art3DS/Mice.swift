@@ -136,10 +136,12 @@ func ratKingRig() -> RigSpec {
         p.stroke(hem, gold, width: 3)
         p.shade(Pen.circle(50, 56, 3.2), gold, gloss: false, lineWidth: 2)   // the clasp
     }
-    let crown = PartSpec(name: "crown", role: "CROWN", parent: "head", pivot: (50, 46)) { p in
-        p.shade(Pen.star(50, 46, points: 5, outer: 11.5, inner: 7.5, rotation: -.pi / 2), gold)
-        p.fill(Pen.circle(50, 46, 4.6), RGB(0x5A3A2E))   // the head shows through the ring
-        p.shade(Pen.circle(50, 36.5, 2.2), RGB(0xE23B4E), gloss: false, lineWidth: 1.4)   // a ruby on the front point
+    let crown = PartSpec(name: "crown", role: "CROWN", parent: "head", pivot: (50, 21)) { p in
+        // On top of the head, points up (the head end is the top of the picture), over the forehead above the eyes.
+        let band = Pen.poly([(38, 28), (38, 14), (44, 20), (50, 9), (56, 20), (62, 14), (62, 28)])
+        p.shade(band, gold, lineWidth: 3.4)
+        p.fill(Pen.rect(38.5, 24, 23, 3.4), gold.darker(0.25))   // the rim
+        p.shade(Pen.circle(50, 17.5, 2.4), RGB(0xE23B4E), gloss: false, lineWidth: 1.3)   // a ruby
     }
     return mouseRigOf(MouseLook(name: "ratking", scale: 1.4, fur: RGB(0x7A5A48), pink: RGB(0xE0909A), tailWidth: 5, earR: 10.5),
                       after: ["body": [cape], "head": [crown]])

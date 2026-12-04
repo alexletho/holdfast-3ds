@@ -328,6 +328,15 @@ static void test_mouse_types(void) {
     CHECK(p.role[ROLE_GLINT].hidden, "the Mouse has no glint");
     CHECK(has_role(rig_for_enemy(E_BRUTE), ROLE_ARMOR) && has_role(rig_for_enemy(E_BRUTE), ROLE_GLINT), "the Rat wears armour");
     CHECK(has_role(rig_for_enemy(E_BOSS), ROLE_CROWN) && has_role(rig_for_enemy(E_BOSS), ROLE_CAPE), "the King has a crown and a cape");
+    {   // the crown sits on the head, above the face (not at the chin): its pivot is well above the head's
+        const Rig *k = rig_for_enemy(E_BOSS);
+        float crownY = 1e9f, headY = -1e9f;
+        for (int i = 0; i < k->n; i++) {
+            if (k->parts[i].role == ROLE_CROWN) crownY = k->parts[i].py;
+            if (k->parts[i].role == ROLE_HEAD) headY = k->parts[i].py;
+        }
+        CHECK(crownY < headY - 3, "the Rat King's crown is on top of his head, above his eyes");
+    }
     CHECK(!has_role(rig_for_enemy(E_GRUNT), ROLE_CROWN) && !has_role(rig_for_enemy(E_RUNNER), ROLE_ARMOR), "no crown or armour on the small ones");
 
     // slowed: frost 1 and a +-0.4 px shiver at 15 Hz

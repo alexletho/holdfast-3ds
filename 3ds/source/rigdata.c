@@ -544,7 +544,7 @@ static const RigPart RATKING_PARTS[] = {
     {311 /* ratking_body */, -1, ROLE_BODY, 20.00f, 24.00f, 0.00f, 0.00f},
     {312 /* ratking_cape */, 0, ROLE_CAPE, 20.00f, 20.64f, 0.00f, 8.61f},
     {316 /* ratking_head */, 0, ROLE_HEAD, 20.00f, 15.04f, 0.00f, -7.79f},
-    {313 /* ratking_crown */, 2, ROLE_CROWN, 20.00f, 16.16f, 0.00f, -0.66f},
+    {313 /* ratking_crown */, 2, ROLE_CROWN, 20.00f, 2.16f, 0.00f, -1.16f},
     {321 /* ratking_tail */, 0, ROLE_TAIL, 20.00f, 32.96f, 1.75f, 5.79f},
     {317 /* ratking_leg_bl */, 0, ROLE_LEG_BL, 11.88f, 29.60f, 0.12f, -0.10f},
     {318 /* ratking_leg_br */, 0, ROLE_LEG_BR, 28.12f, 29.60f, -0.12f, -0.10f},
