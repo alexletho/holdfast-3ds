@@ -82,16 +82,18 @@ static void test_rig_tables(void) {
     CHECK(rig_for_tile((Tile){0, K_SENTRY, 1}) == NULL, "no rig for an empty tile");
     CHECK(rig_for_tile((Tile){3, K_SENTRY, 0}) != NULL, "the Yarn has a rig");
     CHECK(rig_for_enemy(E_GRUNT) != NULL, "the Mouse has a rig");
-    const int kinds[2] = {K_SENTRY, K_LAUNCHER};
-    for (int k = 0; k < 2; k++)
+    const int kinds[3] = {K_SENTRY, K_LAUNCHER, K_LANCER};
+    for (int k = 0; k < 3; k++)
         for (int tier = 1; tier <= 4; tier++) {
             const Rig *r = rig_for_tile((Tile){5, (uint8_t)kinds[k], (uint8_t)tier});
-            CHECK(r != NULL, "Tower and Gun Cats I-IV have rigs");
+            CHECK(r != NULL, "Tower, Gun and Archer Cats I-IV have rigs");
             if (!r) continue;
             CHECK(has_role(r, ROLE_EYES) && has_role(r, ROLE_EYES_SHUT), "a cat has open and shut eyes");
             CHECK(has_role(r, ROLE_GUN) == (kinds[k] == K_LAUNCHER) && has_role(r, ROLE_MUZZLE) == (kinds[k] == K_LAUNCHER),
                   "only Gun Cats hold a popgun");
-            CHECK(r != rig_for_tile((Tile){5, (uint8_t)kinds[1 - k], (uint8_t)tier}), "each family has its own rig");
+            CHECK(has_role(r, ROLE_BOW) == (kinds[k] == K_LANCER), "only Archer Cats hold a bow");
+            for (int j = 0; j < 3; j++)
+                CHECK(j == k || r != rig_for_tile((Tile){5, (uint8_t)kinds[j], (uint8_t)tier}), "each family has its own rig");
             bool seen[64] = {false};
             for (int i = 0; i < r->n; i++) {
                 CHECK(r->parts[i].parent < i, "parents are listed before children");
@@ -124,6 +126,29 @@ static void test_gun_shot(void) {
     CHECK(p.role[ROLE_BODY].sx < 0, "firing left, the cat faces left");
     puppet_tile(&p, gun, 502, &t, true);
     CHECK(p.role[ROLE_BODY].sx < 0, "also with full idle");
+}
+
+// The Archer Cat's shot: the right paw draws back 0.5 rad over 5 frames (the bow tilts 0.15), lets go in 2, and
+// settles by the end; it faces the side it shoots, like the Gun Cat.
+static void test_archer_shot(void) {
+    Pose p;
+    Tile archer = {57, K_LANCER, 3};
+    puppet_tile(&p, archer, 700, &(PuppetTimes){0}, false);
+    CHECK(near(p.role[ROLE_PAW_R].angle, 0) && near(p.role[ROLE_BOW].angle, 0) && p.role[ROLE_BODY].sx > 0, "at rest: paw and bow still, facing right");
+    PuppetTimes t = {.shot = 700, .shotDir = 1};
+    puppet_tile(&p, archer, 702, &t, false);
+    CHECK(p.role[ROLE_PAW_R].angle < 0 && p.role[ROLE_PAW_R].angle > -0.5f, "the draw is under way at shot + 2");
+    puppet_tile(&p, archer, 705, &t, false);
+    CHECK(p.role[ROLE_PAW_R].angle < -0.3f, "the paw is drawn back at shot + 5");
+    CHECK(near(p.role[ROLE_PAW_R].angle, -0.5f) && near(p.role[ROLE_BOW].angle, 0.15f), "fully drawn: paw -0.5, bow 0.15");
+    puppet_tile(&p, archer, 706, &t, false);
+    CHECK(p.role[ROLE_PAW_R].angle > -0.3f, "the release snaps it back in 2 frames");
+    puppet_tile(&p, archer, 700 + PUPPET_SHOT_FRAMES, &t, false);
+    CHECK(near(p.role[ROLE_PAW_R].angle, 0) && near(p.role[ROLE_BOW].angle, 0), "paw and bow are at rest when the shot ends");
+    t.shotDir = -1;
+    puppet_tile(&p, archer, 702, &t, true);
+    CHECK(p.role[ROLE_BODY].sx < 0, "shooting left, the cat faces left, also with full idle");
+    for (int tier = 1; tier <= 4; tier++) CHECK(rig_for_tile((Tile){57, K_LANCER, (uint8_t)tier}) != NULL, "Archer I-IV have rigs");
 }
 
 // Animations: the cat blinks now and then (eyes or shut eyes, never both), a merge pop ends at rest,
@@ -183,6 +208,7 @@ int test_rig_run(void) {
     test_rig_tables();
     test_cat_anim();
     test_gun_shot();
+    test_archer_shot();
     test_mouse_anim();
     return failures;
 }

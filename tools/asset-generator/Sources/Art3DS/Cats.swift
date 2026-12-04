@@ -145,12 +145,13 @@ func catRig(_ kind: Kind, _ tier: Int) -> RigSpec {
     switch kind {
     case .sentry: return catRig(towerCat, tier)
     case .launcher: return catRig(gunCat, tier)
+    case .lancer: return catRig(archerCat, tier)
     default: fatalError("no cat drawn yet for \(kind)")
     }
 }
 
 /// The families drawn so far.
-let catKinds: [Kind] = [.sentry, .launcher]
+let catKinds: [Kind] = [.sentry, .launcher, .lancer]
 
 // MARK: - Tower Cat: an orange cat; a scarf, a castle-turret hat, a gold turret
 
@@ -302,5 +303,80 @@ private let gunCat = CatFamily(
         if tier >= 2 { parts.append(catPart("scarf", "SCARF", "body", (50, 67)) { p in bandolier(tier, p) }) }
         parts.append(catPart("hat", "HAT", "head", (50, 33)) { p in cap(tier, p) })
         parts.append(catPart("muzzle", "MUZZLE", "gun", muzzleAt) { p in corkPop(p) })
+        return parts
+    })
+
+// MARK: - Archer Cat: a slate-grey cat with a white face and chest in a feathered purple cap, a short bow held upright;
+// II a purple scarf, III a quiver over the shoulder, IV a gold bow, gold trim and glow
+
+private let archerFur = RGB(0x8C93A8), archerDark = RGB(0x5D6479)
+private let capPurple = RGB(0x7A4FD6), scarfPurple = RGB(0xA46BF2), bowWood = RGB(0x9B6A3C), quiverBrown = RGB(0x7A4B2E)
+
+/// The bow stands at the body's left edge, held by the left paw at its grip (the part's pivot); the right paw rests on the string.
+private let bowGrip: (CGFloat, CGFloat) = (18, 68)
+
+/// A short recurve bow, upright: thick wooden limbs bowing out to the left, a pale string, a wrapped grip.
+/// Chunky, so it reads at game size; IV is gold with a purple gem.
+private func bow(_ golden: Bool, _ p: Pen) {
+    let wood = golden ? RGB(0xFFCB45) : bowWood
+    let limbs: [(CGFloat, CGFloat)] = [(38, 43), (26, 49), (19, 58), (17.5, 68), (19, 78), (26, 87), (38, 93)]
+    line(p, 36, 44, 36, 92, RGB.ink, 4.6)                                            // the string, outlined
+    line(p, 36, 44, 36, 92, cream, 2.4)
+    p.limb(limbs, wood, width: 7)
+    p.shade(Pen.rect(13.5, 61.5, 9, 13, r: 3), golden ? RGB(0xB86BFF) : capPurple, gloss: golden, lineWidth: 2.5)   // the grip wrap
+    for (x, y) in [(38.0, 43.0), (38.0, 93.0)] as [(CGFloat, CGFloat)] { p.shade(Pen.circle(x, y, 3.4), golden ? gold : cream, gloss: false, lineWidth: 2) }   // the nocks
+}
+
+/// The quiver on the cat's back: it shows over the right shoulder with its arrows' feathers, held by a strap across the chest.
+private func quiver(_ golden: Bool, _ p: Pen) {
+    let trim = golden ? gold : quiverBrown.darker(0.25)
+    for (x0, y0, x1, y1, c) in [(70.0, 58.0, 76.0, 46.0, cream), (74.0, 61.0, 83.0, 51.0, scarfPurple), (78.0, 65.0, 88.0, 57.0, cream)] as [(CGFloat, CGFloat, CGFloat, CGFloat, RGB)] {
+        line(p, x0, y0, x1, y1, RGB.ink, 6)
+        line(p, x0, y0, x1, y1, c, 3.4)
+    }
+    p.shade(Pen.blob([(64, 66), (74, 59), (86, 70), (90, 80), (80, 90), (68, 88), (62, 78)]), quiverBrown, lineWidth: 3.5)
+    p.shade(Pen.rect(62, 76, 28, 4.5, r: 1.5), trim, gloss: false, lineWidth: 2)
+    p.limb([(35, 60), (50, 74), (66, 84)], leather, width: 5, curved: false)                  // the strap across the chest
+}
+
+/// The cap: a soft purple crown with a curled tip, a pale band, and a long feather (IV: gold band and feather).
+private func archerCap(_ tier: Int, _ p: Pen) {
+    let gilt = tier >= 4
+    p.shade(Pen.blob([(31, 33), (29, 20), (26, 10), (36, 14), (50, 12.5), (62, 15.5), (69, 23), (70, 34), (50, 35)]), capPurple, lineWidth: 3.5)
+    p.shade(Pen.blob([(29, 33.5), (50, 31), (72, 32.5), (73, 36.5), (50, 38), (30, 37)]), gilt ? gold : capPurple.lighter(0.45), gloss: false, lineWidth: 3)
+    let plume = gilt ? gold : RGB(0xF2547A)
+    p.shade(Pen.blob([(38, 22), (34, 12), (24, 7), (14, 10), (11, 19), (15, 29), (22, 25), (30, 27)]), plume, gloss: false, lineWidth: 2.6)
+    p.limb([(35, 23), (24, 16), (15, 14)], plume.darker(0.32), width: 1.8)
+}
+
+private func archerScarf(_ tier: Int, _ p: Pen) {
+    p.shade(Pen.poly([(43, 69), (34, 80), (40, 82.5), (47, 71)]), scarfPurple.darker(0.12), gloss: false, lineWidth: 3)
+    p.shade(Pen.rect(33, 62.5, 34, 8.5, r: 4.25), scarfPurple, lineWidth: 3.5)
+    if tier >= 4 { p.dots([(40, 66.75), (50, 66.75), (60, 66.75)], r: 1.6, gold) }
+}
+
+private let archerCat = CatFamily(
+    name: "archer", kind: .lancer, fur: archerFur, stripe: archerDark,
+    // A plain tail curling up on the right (the bow is on the left).
+    tail: ((66, 84), { p in
+        p.limb([(64, 84), (88, 86), (85, 62)], archerFur, width: 10)
+    }),
+    bodyMarks: { p in   // a white chest bib over the pale belly
+        p.fill(Pen.blob([(40, 62), (50, 60), (60, 62), (62, 76), (50, 86), (38, 76)]), .white)
+    },
+    headMarks: { p in   // a white mask: a blaze down the forehead widening over the cheeks and muzzle
+        p.fill(Pen.blob([(50, 30), (56, 38), (64, 48), (73, 56), (63, 65), (50, 66.5), (37, 65), (27, 56), (36, 48), (44, 38)]), .white)
+    },
+    arms: (Arm(pts: [(39, 70), (30, 72), (21, 69.5)], paw: (20, 69)), Arm(pts: [(61, 70), (54, 79), (44, 80)], paw: (41.5, 80.5))),
+    held: { tier in
+        var parts: [PartSpec] = []
+        if tier >= 3 { parts.append(catPart("quiver", "NONE", "body", (60, 70)) { p in quiver(tier >= 4, p) }) }
+        parts.append(catPart("bow", "BOW", "body", bowGrip) { p in bow(tier >= 4, p) })
+        return parts
+    },
+    front: { tier in
+        var parts: [PartSpec] = []
+        if tier >= 2 { parts.append(catPart("scarf", "SCARF", "body", (50, 67)) { p in archerScarf(tier, p) }) }
+        parts.append(catPart("hat", "HAT", "head", (50, 33)) { p in archerCap(tier, p) })
         return parts
     })

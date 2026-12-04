@@ -52,8 +52,12 @@ static void tower_shot(Pose *p, uint32_t frame, const PuppetTimes *t) {
 
 // The Gun Cat faces the side it last fired (the whole cat mirrored). A shot kicks the popgun up around its grip
 // (out in 3 frames, back in 9) and pops a cork star at the muzzle for 4 frames.
-static void gun_shot(Pose *p, uint32_t frame, const PuppetTimes *t) {
+static void face_shot_side(Pose *p, const PuppetTimes *t) {
     if (t->shotDir < 0) p->role[ROLE_BODY].sx = -p->role[ROLE_BODY].sx;
+}
+
+static void gun_shot(Pose *p, uint32_t frame, const PuppetTimes *t) {
+    face_shot_side(p, t);
     if (!t->shot || frame < t->shot || frame - t->shot >= PUPPET_SHOT_FRAMES) return;
     uint32_t k = frame - t->shot;
     float f = (float)k, kick;
@@ -69,6 +73,20 @@ static void gun_shot(Pose *p, uint32_t frame, const PuppetTimes *t) {
         m->sx = m->sy = POP[k - 1];
         m->alpha = k == 4 ? 0.6f : 1;
     }
+}
+
+// The Archer Cat faces the side it last shot, like the Gun Cat. A shot: draw (the string paw pulls back 0.5 rad over
+// 5 frames while the bow tilts 0.15), release (both snap back in 2), settle (the bow wobbles to rest in 11).
+static void archer_shot(Pose *p, uint32_t frame, const PuppetTimes *t) {
+    face_shot_side(p, t);
+    if (!t->shot || frame < t->shot || frame - t->shot >= PUPPET_SHOT_FRAMES) return;
+    float f = (float)(frame - t->shot), paw, bow;
+    if (f <= 5) { paw = ease_in_out(f / 5); bow = paw; }
+    else if (f < 7) { paw = bow = 1 - (f - 5) / 2; }
+    else { paw = 0; bow = -0.3f * sinf(TAU * (f - 7) / 8) * (1 - (f - 7) / 11); }   // the bow's recoil, dying away
+    p->role[ROLE_PAW_R].angle = -0.5f * paw;
+    p->role[ROLE_BOW].angle = 0.15f * bow;
+    p->role[ROLE_HEAD].angle += 0.03f * paw;
 }
 
 // The merge pop: the cat springs up from small with a wobble on a growing card, then its level stars pop in.
@@ -108,6 +126,7 @@ void puppet_tile(Pose *p, Tile t, uint32_t frame, const PuppetTimes *pt, bool fu
     cat_idle(p, t.id, frame, fullIdle);
     if (t.kind == K_SENTRY) tower_shot(p, frame, pt);
     else if (t.kind == K_LAUNCHER) gun_shot(p, frame, pt);
+    else if (t.kind == K_LANCER) archer_shot(p, frame, pt);
     cat_pop(p, frame, pt);
 }
 

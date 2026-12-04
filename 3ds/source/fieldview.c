@@ -408,14 +408,17 @@ void fieldview_draw_sample(const Session *s) {
         uint32_t k = (now + (uint32_t)i * 30) % 120;
         uint32_t shot = k < PUPPET_SHOT_FRAMES && now > k ? now - k : 0;
         int8_t dir = (((now + (uint32_t)i * 30) / 120) & 1) ? -1 : 1;
-        Tile tower = {(uint16_t)(101 + i * 17), K_SENTRY, (uint8_t)(i + 1)}, gun = {(uint16_t)(203 + i * 13), K_LAUNCHER, (uint8_t)(i + 1)};
+        Tile tower = {(uint16_t)(101 + i * 17), K_SENTRY, (uint8_t)(i + 1)}, gun = {(uint16_t)(203 + i * 13), K_LAUNCHER, (uint8_t)(i + 1)},
+             archer = {(uint16_t)(307 + i * 19), K_LANCER, (uint8_t)(i + 1)};
         PuppetTimes tt = {.pop = s->samplePop, .shot = shot}, gt = {.pop = s->samplePop, .shot = shot, .shotDir = dir};
         puppet_tile(&p, tower, now, &tt, s->idleFull);
         puppet_draw(rig_for_tile(tower), &p, 24.0f + 86 * i, 6, 2, 2, 1);
-        puppet_draw(rig_for_tile(tower), &p, 250.0f + 36 * i, 156, 1, 1, 1);
+        puppet_draw(rig_for_tile(tower), &p, 250.0f + 36 * i, 142, 1, 1, 1);
         puppet_tile(&p, gun, now, &gt, s->idleFull);
         puppet_draw(rig_for_tile(gun), &p, 24.0f + 86 * i, 80, 2, 2, 1);
-        puppet_draw(rig_for_tile(gun), &p, 250.0f + 36 * i, 196, 1, 1, 1);
+        puppet_draw(rig_for_tile(gun), &p, 250.0f + 36 * i, 174, 1, 1, 1);
+        puppet_tile(&p, archer, now, &gt, s->idleFull);   // the Archer Cat, at game size only (Task 11 rebuilds this gallery)
+        puppet_draw(rig_for_tile(archer), &p, 250.0f + 36 * i, 206, 1, 1, 1);
     }
     Tile yarn = {7, K_SENTRY, 0};
     puppet_tile(&p, yarn, now, NULL, s->idleFull);
