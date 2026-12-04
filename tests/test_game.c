@@ -575,7 +575,7 @@ static void test_tower_range(void) {
     }
 }
 
-// Bonus and event changes: no windows at the start, Piercing Shots on Archer Cats, Deep Pockets and
+// Bonus and event changes: no windows at the start, Archer Cats hit one mouse (Piercing Shots retired), Deep Pockets and
 // Bounty Week at 8/10/12 %, icebergs I-III as rewards.
 static int hits_on(const Game *g, int id) {
     for (int i = 0; i < g->nEnemies; i++) if (g->enemies[i].id == id) return g->enemies[i].hp < g->enemies[i].maxhp;
@@ -590,7 +590,7 @@ static void test_bonus_changes(void) {
     for (int x = 0; x < BW; x++) { windows += g.wall[x] == W_WINDOW; doors += g.wall[x] == W_DOOR; }
     CHECK(windows == 0 && doors == 1, "start: one door, no windows");
 
-    // Piercing Shots: an Archer Cat hits every mouse in its lane; a Gun Cat still hits one.
+    // Piercing Shots is retired: an Archer Cat hits one mouse even with the perk set by an old save.
     for (int pierce = 0; pierce < 2; pierce++) {
         game_new(&g, 77);
         for (int y = 0; y < BH; y++) for (int x = 0; x < BW; x++) { g.board[y][x].tier = 0; g.board[y][x].kind = K_CACHE; g.cooldown[y][x] = 0; }
@@ -605,18 +605,19 @@ static void test_bonus_changes(void) {
         g.enemies[g.nEnemies++] = (Enemy){2 * Q16 + Q16 / 2, hp, hp, 804, E_GRUNT, 5, 0, 0};   // row 2
         game_step_night(&g, &cl);
         int lane = hits_on(&g, 801) + hits_on(&g, 802), row = hits_on(&g, 803) + hits_on(&g, 804);
-        CHECK(lane == (pierce ? 2 : 1), pierce ? "piercing archer hits the whole lane" : "archer hits one mouse");
+        CHECK(lane == 1, pierce ? "old piercing perk has no effect" : "archer hits one mouse");
         CHECK(row == 1, "gun cat hits one mouse, piercing or not");
     }
 
     // Offers: Deep Pockets at 8/10/12 %, icebergs at levels I-III.
-    int pctSeen[13] = {0}, iceSeen[4] = {0}, badPct = 0, badIce = 0;
+    int pctSeen[13] = {0}, iceSeen[4] = {0}, badPct = 0, badIce = 0, pierceOffered = 0;
     for (int k = 0; k < 3000; k++) {
         game_new(&g, 5000u + k);
         g.day = WEEK; g.phase = PH_NIGHT; g.nPlan = 0; g.nextSpawn = 0; g.nEnemies = 0;
         game_step_night(&g, &cl);
         for (int i = 0; i < g.nOffered; i++) {
             Offer o = g.offered[i];
+            pierceOffered += o.perk == P_PIERCING;
             if (o.perk == P_RICH_CACHES) { if (o.tier == 8 || o.tier == 10 || o.tier == 12) pctSeen[o.tier]++; else badPct++; }
             if (o.perk == P_PLACE && o.kind == K_ICEBERG) { if (o.tier >= 1 && o.tier <= 3) iceSeen[o.tier]++; else badIce++; }
         }
@@ -628,6 +629,7 @@ static void test_bonus_changes(void) {
             break;
         }
     }
+    CHECK(pierceOffered == 0, "Piercing Shots is never offered");
     CHECK(!badPct && pctSeen[8] && pctSeen[10] && pctSeen[12], "Deep Pockets offers 8, 10 and 12 %");
     CHECK(!badIce && iceSeen[1] && iceSeen[2] && iceSeen[3], "iceberg rewards come at levels I, II and III");
 

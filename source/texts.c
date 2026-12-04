@@ -17,7 +17,7 @@ const char *const PERK_TITLE[P_COUNT] = {"Long Days", "Fortify", "Quick Paws", "
                                           "Extra Choice", "Place a piece", "Hearts", "Deep Water"};
 const char *const PERK_TEXT[P_COUNT] = {
     "+2 moves every day.", "+2 max hearts (up to 25) and heal fully.", "Tower Cats shoot 25% faster.",
-    "Archer Cats hit every mouse in their lane.", "Archer Cats shoot 35% faster.", "Ice Cats also hurt mice.",
+    "(retired)", "Archer Cats shoot 35% faster.", "Ice Cats also hurt mice.",
     "Chests give more moves.", "Two raw tiles become level II cats.",
     "Turns a wall into a door you can use.", "Turns a wall into a window to peek through.",
     "See 3 rewards after every boss, not 2.", "Goes on any cell, replacing that tile.",

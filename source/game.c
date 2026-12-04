@@ -608,6 +608,7 @@ int game_boss_lane(const Game *g) {
 }
 
 static bool perk_available(const Game *g, int p) {
+    if (p == P_PIERCING) return false;   // retired: too strong. The slot stays so saves keep their layout.
     bool repeatable = p == P_EXTRA_MOVES || p == P_FORTIFY || p == P_REINFORCEMENTS || p == P_NEW_DOOR || p == P_NEW_WINDOW || p == P_PLACE;
     if (p == P_HEARTS || p == P_FORTIFY) return g->maxHearts < HEARTS_CAP;
     if (p == P_DEEP_WATER) return !g->deepWater;
@@ -751,7 +752,6 @@ void game_step_night(Game *g, CombatLog *log) {
     }
     int sentryRange[MAX_TIER + 1];
     for (int t = 1; t <= MAX_TIER; t++) sentryRange[t] = sentry_range(g, t);
-    bool piercing = g->perks[P_PIERCING] != 0;
 
     for (int y = 0; y < BH; y++)
         for (int x = 0; x < BW; x++) {
@@ -785,12 +785,11 @@ void game_step_night(Game *g, CombatLog *log) {
                         }
                     }
             } else {
-                // Column: closest to the wall (or every mouse in the lane with Piercing Shots).
+                // Column: closest to the wall.
                 for (int k = 0; k < colCount[x]; k++) {
                     int i = colList[x][k];
                     if (g->enemies[i].hp <= 0) continue;
-                    if (piercing) targets[nt++] = (uint8_t)i;
-                    else if (best < 0 || g->enemies[i].y < g->enemies[best].y) best = i;
+                    if (best < 0 || g->enemies[i].y < g->enemies[best].y) best = i;
                 }
             }
             if (best >= 0) targets[nt++] = (uint8_t)best;

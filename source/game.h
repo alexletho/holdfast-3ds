@@ -36,7 +36,7 @@ enum { D_UP, D_DOWN, D_LEFT, D_RIGHT };
 // P_HEARTS = "+N max hearts (and heal N)", N in Offer.tier. Game.perks counts only the first P_TRACKED
 // rewards (that keeps older saves loadable); P_HEARTS can repeat, so it doesn't need counting.
 enum {
-    P_EXTRA_MOVES, P_FORTIFY, P_LONG_SENTRIES, P_PIERCING, P_QUICK_LANCERS,
+    P_EXTRA_MOVES, P_FORTIFY, P_LONG_SENTRIES, P_PIERCING /* retired, never offered */, P_QUICK_LANCERS,
     P_BITING_FROST, P_RICH_CACHES, P_REINFORCEMENTS, P_NEW_DOOR, P_NEW_WINDOW,
     P_EXTRA_CHOICE, P_PLACE, P_TRACKED, P_HEARTS = P_TRACKED,
     P_DEEP_WATER,   // not in Game.perks (that would move the save layout): kept in Game.deepWater
