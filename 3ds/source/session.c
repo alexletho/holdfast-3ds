@@ -415,9 +415,11 @@ static void title_frame(Session *s, const Input *in) {
     } else if (in->pressed & (BTN_A | BTN_START)) title_activate(s, s->titleSel, in);
 }
 
-// The art sample: A replays the merge pop, L switches idle (blinking only / full), R the 240-mouse crowd.
+// The gallery: LEFT/RIGHT turn the page (no wrap), A replays the merge pop (chests: the lid), L switches idle (blinking only / full), R the crowd.
 static void sample_frame(Session *s, const Input *in) {
     uint16_t P = in->pressed;
+    if ((P & BTN_LEFT) && s->samplePage > 0) { s->samplePage--; sfx(s, SFX_CURSOR); }
+    if ((P & BTN_RIGHT) && s->samplePage < SAMPLE_PAGES - 1) { s->samplePage++; sfx(s, SFX_CURSOR); }
     if (P & BTN_A) { s->samplePop = s->frameCount + 1; sfx(s, SFX_SELECT); }
     if (P & BTN_L) { s->idleFull = !s->idleFull; say(s, s->idleFull ? "Idle: full" : "Idle: blinking only"); sfx(s, SFX_CURSOR); }
     if (P & BTN_R) { s->sampleCrowd = !s->sampleCrowd; sfx(s, SFX_CURSOR); }

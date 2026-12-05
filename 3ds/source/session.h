@@ -16,7 +16,9 @@ enum { TA_NONE, TA_UNDO, TA_NIGHT, TA_MENU, TA_SPEED1, TA_SPEED2, TA_SPEED4, TA_
        TA_TITLE0 /* + item index */ };
 // pressed: new this frame. held: down now. repeated: pressed, or a direction auto-repeating.
 typedef struct { uint16_t pressed, held, repeated; uint8_t touch; } Input;
-enum { SCR_TITLE, SCR_PLAY, SCR_PAUSE, SCR_HELP, SCR_SAMPLE };   // SCR_SAMPLE: the milestone 2 art sample (SELECT on the title)
+// The gallery's pages (SELECT on the title) and the Rat Kings in its crowd.
+enum { SAMPLE_PAGE_CHESTS = 4, SAMPLE_PAGE_BERGS, SAMPLE_PAGE_MICE, SAMPLE_PAGES, SAMPLE_KINGS = 2 };
+enum { SCR_TITLE, SCR_PLAY, SCR_PAUSE, SCR_HELP, SCR_SAMPLE };   // SCR_SAMPLE: the milestone 2 gallery (SELECT on the title)
 // Title and pause menu items. A touch button's action is TA_TITLE0 + item on both screens.
 enum { TI_CONTINUE, TI_NEW, TI_HELP, TI_TIPS, TI_SOUND, TI_MUSIC, TITLE_ITEMS };
 enum { PI_RESUME, PI_HELP, PI_MUSIC, PI_TIPS, PI_TITLE, PAUSE_ITEMS };
@@ -49,8 +51,8 @@ typedef struct {
     // internal flow state
     uint8_t lastEvent, helpReturn;   // lastEvent: announces "<event> is over"; helpReturn: screen to go back to
     uint32_t frameCount, lastShotSound;
-    // art sample: full idle (breathing, tails, ears) or blinking only, also in the game; the sample's merge pop and crowd
-    bool idleFull, sampleCrowd; uint32_t samplePop;
+    // gallery: full idle (breathing, tails, ears) or blinking only, also in the game; the sample's merge pop and crowd
+    bool idleFull, sampleCrowd; uint32_t samplePop; uint8_t samplePage;   // samplePage: the gallery page, 0..SAMPLE_PAGES-1
 } Session;
 
 void session_init(Session *s);                       // defaults, title screen

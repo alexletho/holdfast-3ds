@@ -9,7 +9,7 @@
 void fieldview_init(C2D_Font font);        // loads romfs:/gfx/field.t3x; call after romfsInit and C2D_Init (font may be NULL)
 void fieldview_draw(const Session *s);     // once per frame, with the top target already set as the scene
 void fieldview_exit(void);
-void fieldview_draw_sample(const Session *s);   // the art sample's top screen
+void fieldview_draw_sample(const Session *s);   // the gallery top screen
 // A board piece or a mouse as a card icon for the bottom screen and the menus: a still pose of its puppet, `size` px wide
 // at (x, y). Nothing for an empty tile.
 void fieldview_draw_tile_icon(Tile t, float x, float y, float size);

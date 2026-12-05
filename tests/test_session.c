@@ -263,6 +263,22 @@ static void test_title_and_pause(void) {
     tap(&S, TA_TITLE0 + TI_CONTINUE); CHECK(S.screen == SCR_PLAY, "continue resumes");
 }
 
+// The gallery: SELECT on the title opens it; LEFT/RIGHT turn the page and stop at both ends; R swaps in the crowd and
+// L the idle mode without moving the page; B leaves.
+static void test_gallery_pages(void) {
+    session_init(&S);
+    press(&S, BTN_SELECT); CHECK(S.screen == SCR_SAMPLE && S.samplePage == 0, "SELECT opens the gallery on page 1");
+    press(&S, BTN_LEFT); CHECK(S.samplePage == 0, "no page before the first");
+    for (int i = 0; i < SAMPLE_PAGES - 1; i++) { press(&S, BTN_RIGHT); CHECK(S.samplePage == i + 1, "RIGHT turns the page"); }
+    press(&S, BTN_RIGHT); CHECK(S.samplePage == SAMPLE_PAGES - 1 && SAMPLE_PAGES == 7, "no page past the Mice");
+    press(&S, BTN_LEFT); CHECK(S.samplePage == SAMPLE_PAGES - 2, "LEFT turns back");
+    press(&S, BTN_R); CHECK(S.sampleCrowd && S.samplePage == SAMPLE_PAGES - 2, "R shows the crowd, keeping the page");
+    press(&S, BTN_R); CHECK(!S.sampleCrowd, "R again leaves the crowd");
+    bool idle0 = S.idleFull; press(&S, BTN_L); CHECK(S.idleFull != idle0, "L switches idle");
+    press(&S, BTN_A); CHECK(S.samplePop > S.frameCount - 1, "A replays the pop");
+    press(&S, BTN_B); CHECK(S.screen == SCR_TITLE, "B back to the title");
+}
+
 // Each pause touch button does exactly what its button does: the whole Session must come out the same.
 static Session T;
 static void test_pause_touch_matches_buttons(void) {
@@ -473,6 +489,7 @@ int test_session_run(void) {
     test_stick_dirs();
     test_title_grid_nav();
     test_event_start_announced();
+    test_gallery_pages();
     test_reward_drops_night_banner();
     return failures;
 }

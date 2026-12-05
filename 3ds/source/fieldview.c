@@ -401,58 +401,71 @@ void fieldview_draw(const Session *s) {
     draw_shots();
 }
 
-// ---- The milestone 2 art sample (SELECT on the title) -----------------------------------------------------
-// Two rows at twice game size: the Tower Cat I-IV swiping in turn, the Gun Cat I-IV firing in turn (each round to
-// the other side). Below: the Yarn and two Mice at twice game size, then the cats at game size. Right of the big
-// rows: the Yarn and a Mouse at game size. A replays the merge pop; R adds 240 mice walking up the screen.
-void fieldview_draw_sample(const Session *s) {
-    const uint32_t now = s->frameCount;
+// ---- The gallery of every puppet (SELECT on the title) ---------------------------------------------------
+// Pages (LEFT/RIGHT): Tower, Gun, Archer and Ice Cats, Chests + raw tiles, Icebergs, Mice. Each shows the family I-IV
+// at twice game size acting in turn (a shot, a lid, a flinch, a walk), and a game-size row of everything on the page.
+// A replays the merge pop (chests: the lid opening). R swaps the page for the crowd: 240 mice and 2 Rat Kings walking.
+static void gallery_rug(void) {
     for (int r = 0; r < 8; r++)
         for (int c = 0; c < 13; c++) sprite(RUG[(r + c) & 1], (float)(c * CELLPX), (float)(r * CELLPX));
+}
+
+static void gallery_crowd(const Session *s) {
+    const uint32_t now = s->frameCount;
     Pose p;
+    for (int i = 0; i < MAX_ENEMIES + SAMPLE_KINGS; i++) {
+        int col = i % 12, row = i / 12, type = i % 3 == 0 ? E_RUNNER : i % 3 == 1 ? E_GRUNT : E_BRUTE;
+        if (i >= MAX_ENEMIES) { type = E_BOSS; col = (i - MAX_ENEMIES) * 7 + 2; row = 3 + (i - MAX_ENEMIES) * 9; }
+        float y = 250 - (float)((now * 2 + (uint32_t)row * 28 + (uint32_t)col * 9) % 300);   // up the screen and round again
+        puppet_mouse(&p, type, (uint32_t)i, now, 0, i % 5 == 0);
+        puppet_draw(rig_for_enemy(type), &p, (float)(col * 33 - 2), y, 1, 1, 1);
+    }
+}
+
+// One family at twice game size in the top row (x 24 + 86 i, y 6), each in its own beat; the same four at game size
+// below with the rest of the page's pieces (`extra` raw tiles first).
+void fieldview_draw_sample(const Session *s) {
+    const uint32_t now = s->frameCount;
+    gallery_rug();
+    if (s->sampleCrowd) { gallery_crowd(s); return; }
+    Pose p;
+    const int page = s->samplePage;
+    static const uint8_t KIND[SAMPLE_PAGES] = {K_SENTRY, K_LAUNCHER, K_LANCER, K_FROST, K_CACHE, K_ICEBERG, 0};
+    float gx = 14;   // the game-size row
+    const float gy = 112;
+    if (page == SAMPLE_PAGE_MICE) {
+        for (int i = 0; i < 4; i++) {   // Mouse, Shrew, Rat, Rat King; the Shrew is hit now and then, the Rat slowed
+            int flash = i == 1 && now % 90 < 8 ? 4 : 0;
+            puppet_mouse(&p, i, 3 + (uint32_t)i * 11, now, flash, i == 2);
+            puppet_draw(rig_for_enemy(i), &p, 24.0f + 86 * i, 6, 2, 2, 1);
+            puppet_mouse(&p, i, 5 + (uint32_t)i, now, 0, false);
+            puppet_draw(rig_for_enemy(i), &p, gx + 42 * i, gy, 1, 1, 1);
+        }
+        return;
+    }
+    if (page == SAMPLE_PAGE_CHESTS) {   // the raw tiles first, then the chests
+        for (int k = 0; k < 5; k++) {
+            Tile raw = {(uint16_t)(7 + k), (uint8_t)k, 0};
+            puppet_tile(&p, raw, now, NULL, s->idleFull);
+            puppet_draw(rig_for_tile(raw), &p, gx, gy, 1, 1, 1);
+            gx += 42;
+        }
+    }
     for (int i = 0; i < 4; i++) {
         uint32_t k = (now + (uint32_t)i * 30) % 120;
-        uint32_t shot = k < PUPPET_SHOT_FRAMES && now > k ? now - k : 0;
-        int8_t dir = (((now + (uint32_t)i * 30) / 120) & 1) ? -1 : 1;
-        Tile tower = {(uint16_t)(101 + i * 17), K_SENTRY, (uint8_t)(i + 1)}, gun = {(uint16_t)(203 + i * 13), K_LAUNCHER, (uint8_t)(i + 1)},
-             archer = {(uint16_t)(307 + i * 19), K_LANCER, (uint8_t)(i + 1)};
-        PuppetTimes tt = {.pop = s->samplePop, .shot = shot}, gt = {.pop = s->samplePop, .shot = shot, .shotDir = dir};
-        puppet_tile(&p, tower, now, &tt, s->idleFull);
-        puppet_draw(rig_for_tile(tower), &p, 24.0f + 86 * i, 6, 2, 2, 1);
-        puppet_draw(rig_for_tile(tower), &p, 250.0f + 36 * i, 142, 1, 1, 1);
-        puppet_tile(&p, gun, now, &gt, s->idleFull);
-        puppet_draw(rig_for_tile(gun), &p, 24.0f + 86 * i, 80, 2, 2, 1);
-        puppet_draw(rig_for_tile(gun), &p, 250.0f + 36 * i, 174, 1, 1, 1);
-        puppet_tile(&p, archer, now, &gt, s->idleFull);   // the Archer Cat, at game size only (Task 11 rebuilds this gallery)
-        puppet_draw(rig_for_tile(archer), &p, 250.0f + 36 * i, 206, 1, 1, 1);
-    }
-    for (int i = 0; i < 4; i++) {   // the Ice Cat, at game size only, over the big Gun Cats (Task 11 rebuilds this gallery)
-        uint32_t k = (now + (uint32_t)i * 30) % 120;
-        Tile ice = {(uint16_t)(409 + i * 23), K_FROST, (uint8_t)(i + 1)};
-        PuppetTimes it = {.pop = s->samplePop, .shot = k < PUPPET_SHOT_FRAMES && now > k ? now - k : 0};
-        puppet_tile(&p, ice, now, &it, s->idleFull);
-        puppet_draw(rig_for_tile(ice), &p, 250.0f + 36 * i, 110, 1, 1, 1);
-    }
-    Tile yarn = {7, K_SENTRY, 0};
-    puppet_tile(&p, yarn, now, NULL, s->idleFull);
-    puppet_draw(rig_for_tile(yarn), &p, 18, 162, 2, 2, 1);
-    puppet_draw(rig_for_tile(yarn), &p, 362, 14, 1, 1, 1);
-    for (int i = 0; i < 4; i++) {   // Mouse, Shrew, Rat and Rat King at twice game size; the second is hit now and then, the third slowed
-        int flash = i == 1 && now % 90 < 8 ? 4 : 0;
-        puppet_mouse(&p, i, 3 + (uint32_t)i * 11, now, flash, i == 2);
-        puppet_draw(rig_for_enemy(i), &p, 80.0f + 66 * i, 150, 2, 2, 1);
-    }
-    for (int i = 0; i < 4; i++) {   // and at game size
-        puppet_mouse(&p, i, 5 + (uint32_t)i, now, 0, false);
-        puppet_draw(rig_for_enemy(i), &p, 330.0f + 17 * i, 84, 1, 1, 1);
-    }
-    if (s->sampleCrowd) {   // 240 mice, 12 lanes of 20, walking up and round again
-        for (int i = 0; i < MAX_ENEMIES; i++) {
-            int col = i % 12, row = i / 12;
-            float y = 250 - (float)((now * 2 + (uint32_t)row * 28 + (uint32_t)col * 9) % 300);
-            int type = i % 7 == 0 ? E_BOSS : i % 3 == 0 ? E_RUNNER : i % 3 == 1 ? E_GRUNT : E_BRUTE;
-            puppet_mouse(&p, type, (uint32_t)i, now, 0, i % 5 == 0);
-            puppet_draw(rig_for_enemy(type), &p, (float)(col * 33 - 2), y, 1, 1, 1);
+        Tile t = {(uint16_t)(101 + i * 17 + page * 37), KIND[page], (uint8_t)(i + 1)};
+        PuppetTimes pt = {.pop = s->samplePop};
+        if (page == SAMPLE_PAGE_CHESTS) {   // each lid opens in its turn, stays open a while, then shuts
+            if (k >= 20 && k < 100) pt.open = now - (k - 20) ? now - (k - 20) : 1;
+            if (s->samplePop && now >= s->samplePop && now < s->samplePop + 60) pt.open = s->samplePop;
+        } else if (page == SAMPLE_PAGE_BERGS) {
+            if (k < 8 && now > k) pt.flinch = now - k;
+        } else {
+            pt.shot = k < PUPPET_SHOT_FRAMES && now > k ? now - k : 0;
+            pt.shotDir = (((now + (uint32_t)i * 30) / 120) & 1) ? -1 : 1;   // Gun and Archer: each round to the other side
         }
+        puppet_tile(&p, t, now, &pt, s->idleFull);
+        puppet_draw(rig_for_tile(t), &p, 24.0f + 86 * i, 6, 2, 2, 1);
+        puppet_draw(rig_for_tile(t), &p, gx + 42 * i, gy, 1, 1, 1);
     }
 }

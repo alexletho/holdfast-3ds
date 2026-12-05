@@ -99,21 +99,30 @@ static void title_bottom(void) {
     text("Holdfast", 160, 14, 0.9f, INK, C2D_AlignCenter, 0);
     text("Cats vs Mice", 160, 46, SMALL, DIM, C2D_AlignCenter, 0);
     text("UP/DOWN, then A - or tap", 160, 196, SMALL, DIM, C2D_AlignCenter, 0);
-    text("SELECT: art sample", 160, 214, SMALL, DIM, C2D_AlignCenter, 0);
+    text("SELECT: gallery", 160, 214, SMALL, DIM, C2D_AlignCenter, 0);
 }
 
-// The art sample: what it shows, the idle setting, and this frame's cost (citro3d's own timers, ms).
+// The gallery: the page, the idle setting, and this frame's cost (citro3d's own timers, ms).
 static void sample_bottom(const Session *s) {
+    static const char *const PAGE[SAMPLE_PAGES] = {"Tower Cats I-IV", "Gun Cats I-IV", "Archer Cats I-IV", "Ice Cats I-IV",
+                                                   "Chests I-IV and the raw tiles", "Icebergs I-IV", "Mouse, Shrew, Rat, Rat King"};
     char t[96];
-    text("Art sample", 160, 14, 0.9f, INK, C2D_AlignCenter, 0);
-    text("Tower, Gun, Archer and Ice Cats I-IV, Yarn, Mouse", 160, 48, SMALL, DIM, C2D_AlignCenter, 0);
-    text(s->idleFull ? "Idle: full (breathing, tail, ears)" : "Idle: blinking only", 160, 80, BODY, INK, C2D_AlignCenter, 0);
-    snprintf(t, sizeof t, "Mice walking: %d", s->sampleCrowd ? MAX_ENEMIES + 3 : 3);
-    text(t, 160, 108, BODY, INK, C2D_AlignCenter, 0);
+    text("Gallery", 160, 10, 0.9f, INK, C2D_AlignCenter, 0);
+    if (s->sampleCrowd) text("The crowd", 160, 44, BODY, INK, C2D_AlignCenter, 0);
+    else {
+        snprintf(t, sizeof t, "%s %d/%d %s", s->samplePage > 0 ? "<" : " ", s->samplePage + 1, SAMPLE_PAGES, s->samplePage < SAMPLE_PAGES - 1 ? ">" : " ");
+        text(t, 160, 44, SMALL, DIM, C2D_AlignCenter, 0);
+        text(PAGE[s->samplePage], 160, 62, BODY, INK, C2D_AlignCenter, 0);
+    }
+    text(s->idleFull ? "Idle: full (breathing, tail, ears)" : "Idle: blinking only", 160, 92, BODY, INK, C2D_AlignCenter, 0);
+    int n = s->sampleCrowd ? MAX_ENEMIES + SAMPLE_KINGS : s->samplePage == SAMPLE_PAGE_MICE ? 8 : 0;
+    snprintf(t, sizeof t, "Mice walking: %d", n);
+    text(t, 160, 118, BODY, INK, C2D_AlignCenter, 0);
     snprintf(t, sizeof t, "Frame: CPU %.1f ms   GPU %.1f ms   (16.7 = 60 fps)", (double)C3D_GetProcessingTime(), (double)C3D_GetDrawingTime());
-    text(t, 160, 136, SMALL, INK, C2D_AlignCenter, 0);
-    text("A: merge pop    L: idle    R: 240 mice", 160, 192, SMALL, DIM, C2D_AlignCenter, 0);
-    text("B: back to the title", 160, 210, SMALL, DIM, C2D_AlignCenter, 0);
+    text(t, 160, 146, SMALL, INK, C2D_AlignCenter, 0);
+    text("LEFT/RIGHT: page    A: pop (chests: open)", 160, 176, SMALL, DIM, C2D_AlignCenter, 0);
+    text("L: idle    R: 240 mice and 2 Rat Kings", 160, 194, SMALL, DIM, C2D_AlignCenter, 0);
+    text("B: back to the title", 160, 212, SMALL, DIM, C2D_AlignCenter, 0);
 }
 
 static void pause_bottom(void) {
