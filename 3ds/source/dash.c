@@ -250,7 +250,7 @@ static void night_view(const Session *s, const Look *L) {
 #ifdef SCRIPT   // the script (screenshot and debug) build shows the frame times at night too, as the gallery does
     char ft[64];
     menus_frame_times(ft, sizeof ft);
-    text(ft, 310, 62, SMALL, L->dim, C2D_AlignRight, 0);
+    text(ft, 310, 64, SMALL * 0.8f, L->dim, C2D_AlignRight, 0);   // smaller, so it clears "Mice left: 240"
 #endif
     if (g->event == EVT_FOG) text("Fog hides the mice", 10, hp >= 0 ? 164 : 146, SMALL, L->dim, 0, 0);
 }
