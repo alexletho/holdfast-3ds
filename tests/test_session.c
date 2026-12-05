@@ -116,7 +116,7 @@ static void test_night_speed4_events_fit(void) {
     printf("night at 4x: %d frames, max %d events in a frame, %d shots, %d deaths\n", frames, maxEv, shots, died);
     CHECK(S.g.phase != PH_NIGHT && S.g.phase != PH_OVER, "night ended at dawn");
     CHECK(shots > 0 && died > 0, "the night had real combat");
-    // Observed peak is 23 (the same night at 1x averages about 0.5 events a frame): a heavy 4x frame, not an empty night.
+    // Observed peak is 24 (the same night at 1x averages about 0.5 events a frame): a heavy 4x frame, not an empty night.
     CHECK(maxEv >= 16, "a 4x frame carries a heavy combat load");
     CHECK(overs == 1, "exactly one night-over event");
 }

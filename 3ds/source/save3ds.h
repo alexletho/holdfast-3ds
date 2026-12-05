@@ -19,7 +19,6 @@ enum { SAVE_OK, SAVE_MISSING, SAVE_DAMAGED };
 size_t save3ds_encode(const Session *s, unsigned char *out);
 // Creates the parent folders, writes path.tmp (n bytes), then renames it over path. Safe on any thread.
 bool save3ds_write_bytes(const char *path, const unsigned char *bytes, size_t n);
-// encode + write_bytes.
 // Creates the parent folders, writes path.tmp, then renames it over path.
 bool save3ds_write(const char *path, const Session *s);
 // Fills settings, runs, hasGame and g. Anything but SAVE_OK leaves the session at session_init defaults.

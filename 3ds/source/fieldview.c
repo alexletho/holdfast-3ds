@@ -142,6 +142,7 @@ void fieldview_draw_tile_icon(Tile t, float x, float y, float size) {
     if (!rig) return;
     Pose p;
     puppet_tile(&p, t, 0, NULL, false);
+    puppet_open_eyes(&p);   // frame 0 may be mid-blink
     puppet_draw(rig, &p, x, y, size / CELLPX, size / CELLPX, 1);
 }
 void fieldview_draw_enemy_icon(int type, float x, float y, float size) {
@@ -308,7 +309,7 @@ void fieldview_draw(const Session *s) {
     const int shoreY = FY0 + BH * CELLPX;
     const int boardR = cell_x(BW);
     const uint32_t now = s->frameCount;
-    // Coming back from another screen (or a new run): forget old landings and shots.
+    // Coming back from another screen (or a new run): forget old landings.
     if (now != lastDrawn + 1) memset(lands, 0, sizeof lands);
     const bool night = g->phase == PH_NIGHT;   // by day every cat faces right
     lastDrawn = now;
@@ -423,7 +424,7 @@ static void gallery_crowd(const Session *s) {
 }
 
 // One family at twice game size in the top row (x 24 + 86 i, y 6), each in its own beat; the same four at game size
-// below with the rest of the page's pieces (`extra` raw tiles first).
+// below with the rest of the page's pieces (on the chests page the five raw tiles come first, and the chests follow them).
 void fieldview_draw_sample(const Session *s) {
     const uint32_t now = s->frameCount;
     gallery_rug();

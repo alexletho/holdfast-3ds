@@ -18,6 +18,11 @@ static void blink(Pose *p, uint32_t seed, uint32_t frame) {
     p->role[ROLE_EYES_SHUT].hidden = !shut;
 }
 
+void puppet_open_eyes(Pose *p) {
+    p->role[ROLE_EYES].hidden = false;
+    p->role[ROLE_EYES_SHUT].hidden = true;
+}
+
 // A cat at rest: it blinks; with full idle it breathes, sways its tail, twitches an ear and its glow pulses (the Ice
 // Cat also shivers).
 static void cat_idle(Pose *p, uint32_t seed, uint32_t frame, bool fullIdle, bool ice) {

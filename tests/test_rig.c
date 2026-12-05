@@ -614,7 +614,18 @@ static void test_reactions(void) {
     CHECK(near(p.role[ROLE_BODY].sy, q.role[ROLE_BODY].sy) && near(p.role[ROLE_BODY].dy, q.role[ROLE_BODY].dy), "raw tiles ignore reactions");
 }
 
+// A card icon holds one still pose at frame 0: the blink must not decide its eyes (ids 26, 92 and 168 blink at 0).
+static void test_icon_eyes(void) {
+    Pose p;
+    Tile cat = {26, K_SENTRY, 1};
+    puppet_tile(&p, cat, 0, NULL, false);
+    CHECK(p.role[ROLE_EYES].hidden && !p.role[ROLE_EYES_SHUT].hidden, "tile 26 is mid-blink at frame 0");
+    puppet_open_eyes(&p);
+    CHECK(!p.role[ROLE_EYES].hidden && p.role[ROLE_EYES_SHUT].hidden, "the icon pose has its eyes open");
+}
+
 int test_rig_run(void) {
+    test_icon_eyes();
     test_rest();
     test_turn_and_scale();
     test_hidden();

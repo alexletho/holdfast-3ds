@@ -102,6 +102,10 @@ static void title_bottom(void) {
     text("SELECT: gallery", 160, 214, SMALL, DIM, C2D_AlignCenter, 0);
 }
 
+void menus_frame_times(char *out, size_t n) {
+    snprintf(out, n, "Frame: CPU %.1f ms   GPU %.1f ms", (double)C3D_GetProcessingTime(), (double)C3D_GetDrawingTime());
+}
+
 // The gallery: the page, the idle setting, and this frame's cost (citro3d's own timers, ms).
 static void sample_bottom(const Session *s) {
     static const char *const PAGE[SAMPLE_PAGES] = {"Tower Cats I-IV", "Gun Cats I-IV", "Archer Cats I-IV", "Ice Cats I-IV",
@@ -118,7 +122,8 @@ static void sample_bottom(const Session *s) {
     int n = s->sampleCrowd ? MAX_ENEMIES + SAMPLE_KINGS : s->samplePage == SAMPLE_PAGE_MICE ? 8 : 0;
     snprintf(t, sizeof t, "Mice walking: %d", n);
     text(t, 160, 118, BODY, INK, C2D_AlignCenter, 0);
-    snprintf(t, sizeof t, "Frame: CPU %.1f ms   GPU %.1f ms   (16.7 = 60 fps)", (double)C3D_GetProcessingTime(), (double)C3D_GetDrawingTime());
+    menus_frame_times(t, sizeof t);
+    strncat(t, "   (16.7 = 60 fps)", sizeof t - strlen(t) - 1);
     text(t, 160, 146, SMALL, INK, C2D_AlignCenter, 0);
     text("LEFT/RIGHT: page    A: pop (chests: open)", 160, 176, SMALL, DIM, C2D_AlignCenter, 0);
     text("L: idle    R: 240 mice and 2 Rat Kings", 160, 194, SMALL, DIM, C2D_AlignCenter, 0);
