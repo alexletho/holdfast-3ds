@@ -153,6 +153,7 @@ bool script_after_frame(Game *g) {
         if (!strcmp(t, "set:mixed")) { scen_mixed(g); changed = true; continue; }
         if (!strcmp(t, "set:mice")) { scen_mice(g); continue; }
         if (!strcmp(t, "set:endnight")) { scen_endnight(g); continue; }
+        if (!strcmp(t, "set:walls")) { scen_walls(g); changed = true; continue; }
         if (!strcmp(t, "set:boss")) { scen_boss(g); continue; }
         if (!strcmp(t, "set:crowd")) { scen_crowd(g); continue; }
         if (!strncmp(t, "set:day=", 8)) { g->day = (int16_t)atoi(t + 8); continue; }

@@ -1,7 +1,8 @@
-// Placeholder art for the 3DS version: the GBA drawings (HoldfastArt), rendered smooth at 2× (no thresholded alpha, no pixel outline).
+// Art for the 3DS version, drawn in code. The field sheet (3ds/gfx/field + field.t3s) holds the scenery (Scenery.swift) and
+// the shots and cursor; the pieces and mice are puppets (parts atlas, below). The ui sheet holds the dashboard icons and the guide.
 // Usage: Art3DS <3ds/gfx dir>
 // Writes <dir>/field/*.png, <dir>/ui/*.png and the tex3ds lists field.t3s / ui.t3s. File names become the sprite index names
-// (field_cat_K_T -> field_cat_K_T_idx in field.h). Final HD art replaces this later.
+// (field_rug_0 -> field_field_rug_0_idx in field.h).
 import CoreGraphics
 import Foundation
 import ImageIO
@@ -45,32 +46,24 @@ func writeSheet(_ name: String, _ images: [(String, Img)], options: String = "")
 }
 
 // Sizes at 2× the GBA's (a board cell is 64×64 here; the GBA's was 24×24).
-let cell = 64, wallW = 64, wallH = 44, mouse = 80, king = 88, shotSize = 24, icon = 32, poofSize = 48
+let shotSize = 24, icon = 32
 
 var field: [(String, Img)] = []
 func add(_ n: String, _ i: Img) { field.append((n, i)) }
 
 for k in Kind.allCases {
-    add("field_raw_\(k.rawValue)", piece(cell, k, 0, smooth: true))
-    for t in 1...4 { add("field_cat_\(k.rawValue)_\(t)", piece(cell, k, t, smooth: true)) }
     add("field_shot_\(k.rawValue)", render(size: shotSize, inset: 0.85, outline: false, smooth: true) { CatArt.shot(k, $0) })
 }
-for t in 1...4 { add("field_berg_\(t)", render(size: cell, inset: 1.0, smooth: true) { CatArt.icebergCat(t, $0) }) }
-for (i, w) in WallKind.allCases.enumerated() { add("field_wall_\(i)", renderWH(wallW, wallH, outline: false, smooth: true) { CatArt.wall(w, $0) }) }
-for (i, alt) in [false, true].enumerated() {
-    add("field_rug_\(i)", render(size: cell, inset: 1, outline: false, opaque: true, smooth: true) { CatArt.ground(alt: alt, $0) })
-    add("field_sea_\(i)", render(size: cell, inset: 1, outline: false, opaque: true, smooth: true) { CatArt.sea($0, wide: true, phase: i) })
+for (i, w) in WallKind.allCases.enumerated() { add("field_wall_\(i)", wallImage(w)) }
+for i in 0..<2 {
+    add("field_rug_\(i)", rugImage(alt: i == 1))
+    add("field_sea_\(i)", seaImage(frame: i))
 }
-add("field_shore", renderWH(wallW, wallH, outline: false, opaque: true, smooth: true) { CatArt.shore($0) })
-add("field_stone", render(size: cell, inset: 1, outline: false, opaque: true, smooth: true) { CatArt.stone($0) })
-for (i, e) in EnemyType.allCases.enumerated() {   // grunt, runner, brute, then the Rat King (boss)
-    if e == .boss { add("field_mouse_\(i)", render(size: king, inset: 0.9, smooth: true) { CatArt.enemy(e, $0) }) }
-    else { add("field_mouse_\(i)", render(size: mouse, inset: 0.78, smooth: true) { CatArt.enemy(e, $0) }) }
-}
-add("field_poof", render(size: poofSize, inset: 0.95, smooth: true) { CatArt.poof(0, $0) })
-add("field_poof_1", render(size: poofSize, inset: 0.95, smooth: true) { CatArt.poof(1, $0) })   // second animation frame
+add("field_shore", shoreImage())
+add("field_side_0", sideLeftImage())
+add("field_side_1", sideRightImage())
 // New placeholder: the GBA cursor is drawn pixel by pixel, so this is a vector version (white corner brackets with an ink edge).
-add("field_cursor", render(size: cell, inset: 1, outline: false, smooth: true) { p in
+add("field_cursor", render(size: 64, inset: 1, outline: false, smooth: true) { p in
     let m = CGMutablePath()
     for (cx, cy, dx, dy) in [(8.0, 8.0, 1.0, 1.0), (92.0, 8.0, -1.0, 1.0), (8.0, 92.0, 1.0, -1.0), (92.0, 92.0, -1.0, -1.0)] {
         m.move(to: CGPoint(x: cx + dx * 26, y: cy)); m.addLine(to: CGPoint(x: cx, y: cy)); m.addLine(to: CGPoint(x: cx, y: cy + dy * 26))
@@ -80,13 +73,13 @@ add("field_cursor", render(size: cell, inset: 1, outline: false, smooth: true) {
 })
 writeSheet("field", field)
 
-// ui_guide is the existing guide drawing (Captain Whiskers), so it needs no new placeholder.
+// ui_guide is Captain Whiskers, drawn in the characters' style (Scenery.swift).
 writeSheet("ui", [
     ("ui_heart", render(size: icon, inset: 0.9, outline: false, smooth: true, heartIcon)),
     ("ui_moves", render(size: icon, inset: 0.9, outline: false, smooth: true, swapIcon)),
     ("ui_sun", render(size: icon, inset: 0.95, outline: false, smooth: true, sunIcon)),
     ("ui_moon", render(size: icon, inset: 0.95, outline: false, smooth: true, moonIcon)),
-    ("ui_guide", render(size: icon, inset: 0.95, smooth: true) { CatArt.guide(talking: false, $0) }),
+    ("ui_guide", guideImage()),
 ])
 
 // Milestone 2 puppets: characters in parts (Rig.swift; Cats.swift, Mice.swift, Tiles.swift). The parts atlas, and the
@@ -104,4 +97,7 @@ try! rigFiles.h.write(to: srcDir.appendingPathComponent("rigdata.h"), atomically
 print("rigs: \(rigs.count) (\(rendered.reduce(0) { $0 + $1.1.count }) parts)")
 if let preview = ProcessInfo.processInfo.environment["ART3DS_PREVIEW"] {
     writePNG(previewSheet(rigs, perRow: 4), to: URL(fileURLWithPath: preview))
+}
+if let path = ProcessInfo.processInfo.environment["ART3DS_SCENERY_PREVIEW"] {   // a mock top screen: day and night
+    writePNG(sceneryPreview(Dictionary(uniqueKeysWithValues: field)), to: URL(fileURLWithPath: path))
 }

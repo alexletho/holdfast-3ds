@@ -36,3 +36,12 @@ void scen_boss(Game *g) {
 }
 
 void scen_hearts(Game *g, int halves) { g->hearts = (int16_t)halves; }
+
+// A window in columns 1 and 5 and a door in column 3, each with a cat waiting behind it: a Gun Cat II, an Ice Cat III and
+// a Tower Cat IV (its glow is wider than its cell, so a clip that leaks shows).
+void scen_walls(Game *g) {
+    g->wall[1] = W_WINDOW; g->wall[3] = W_DOOR; g->wall[5] = W_WINDOW;
+    g->next[1] = (Tile){g->nextId++, K_LAUNCHER, 2};
+    g->next[3] = (Tile){g->nextId++, K_FROST, 3};
+    g->next[5] = (Tile){g->nextId++, K_SENTRY, 4};
+}

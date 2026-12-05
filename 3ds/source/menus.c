@@ -46,11 +46,6 @@ static void text(const char *str, float x, float y, float scale, u32 color, u32 
     else C2D_DrawText(&t, C2D_WithColor | align, x, y, Z, scale, scale, color);
 }
 
-static void image(C2D_Image img, float x, float y, float size) {
-    if (!img.tex) return;
-    C2D_DrawImageAt(img, x, y, Z, NULL, size / (float)img.subtex->width, size / (float)img.subtex->height);
-}
-
 static void light_background(void) {
     u32 top = C2D_Color32(0xFB, 0xF3, 0xE2, 255), bot = C2D_Color32(0xEF, 0xE2, 0xC8, 255);
     C2D_DrawRectangle(0, 0, Z, 320, 240, top, top, bot, bot);
@@ -86,8 +81,8 @@ static void title_top(const Session *s) {
     text("Cats vs Mice", 200, 212, BODY, WHITE, C2D_AlignCenter, 0);
     // Mascots, bobbing like the GBA's.
     float bob = (float)((s->frameCount / 20) % 2);
-    image(fieldview_tile_image((Tile){1, K_SENTRY, 3}), 24, 120 + bob, 64);
-    image(fieldview_enemy_image(E_BOSS), 300, 110 - bob, 80);
+    fieldview_draw_tile_icon((Tile){1, K_SENTRY, 3}, 24, 120 + bob, 64);
+    fieldview_draw_enemy_icon(E_BOSS, 300, 110 - bob, 80);
 }
 
 bool menus_draw_top(const Session *s) {
@@ -148,7 +143,7 @@ static void reward_bottom(const Session *s) {
     rrect(8, 28, 304, 60, 10, CARD);
     float x = 16, w = 288;
     if (o->perk == P_PLACE) {
-        image(fieldview_tile_image((Tile){1, o->kind, o->tier}), 14, 32, 52);
+        fieldview_draw_tile_icon((Tile){1, o->kind, o->tier}, 14, 32, 52);
         x = 74; w = 230;
     }
     const char *title = "", *body = "";
@@ -178,7 +173,7 @@ static void place_bottom(const Session *s) {
     const Tile *p = &g->pending;
     text("Place your reward", 160, 10, HEAD + 0.06f, INK, C2D_AlignCenter, 0);
     rrect(8, 44, 304, 76, 10, CARD);
-    image(fieldview_tile_image(*p), 16, 50, 64);
+    fieldview_draw_tile_icon(*p, 16, 50, 64);
     char t[48];
     if (p->kind == K_CACHE) snprintf(t, sizeof t, "%s", CHEST_NAME[p->tier <= MAX_TIER ? p->tier : 0]);
     else snprintf(t, sizeof t, "%s %s", p->kind == K_ICEBERG ? BLOCK_NAME : p->kind < K_COUNT ? BUILT_NAME[p->kind] : "?", roman(p->tier));

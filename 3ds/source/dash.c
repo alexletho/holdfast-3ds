@@ -81,11 +81,6 @@ static void icon(int idx, float x, float y, float size, float alpha, float part)
     C2D_DrawImageAt(img, x, y, Z, &tint, sx, sy);
 }
 
-static void image(C2D_Image img, float x, float y, float size) {
-    if (!img.tex) return;
-    C2D_DrawImageAt(img, x, y, Z, NULL, size / (float)img.subtex->width, size / (float)img.subtex->height);
-}
-
 // ---- Palette -------------------------------------------------------------------------
 
 // Colours are opaque: translucent shapes would show their overlapping parts (see rrect).
@@ -183,7 +178,7 @@ static void cursor_card(const Session *s, const Look *L) {
     else if (s->cy == WATER_ROW && s->cx >= 0 && s->cx < BW) tl = g->water[s->cx];
     else if (s->cy == WALL_ROW && s->cx >= 0 && s->cx < BW && g->wall[s->cx] != W_WALL) tl = g->next[s->cx];
     if (g->phase == PH_PLACE) tl = g->pending;
-    image(fieldview_tile_image(tl), 14, 59, 56);
+    fieldview_draw_tile_icon(tl, 14, 59, 56);
     if (!title[0]) {
         text("Move the cursor over a tile to see what it does.", 78, 66, SMALL, L->dim, 0, 226);
         return;
@@ -201,8 +196,7 @@ static void next_in_wall(const Game *g, const Look *L) {
         rrect(px, 142, 38, 26, 6, L->track);
         if (g->wall[x] == W_WALL) continue;
         Tile n = g->next[x];
-        C2D_Image im = fieldview_tile_image(n);
-        if (im.tex) C2D_DrawImageAt(im, px + 6, 143, Z, NULL, 24.0f / (float)im.subtex->width, 24.0f / (float)im.subtex->height);
+        fieldview_draw_tile_icon(n, px + 6, 143, 24);
     }
 }
 
@@ -241,7 +235,7 @@ static void night_view(const Session *s, const Look *L) {
     float x = 10;
     for (int type = 0; type < E_COUNT; type++) {
         if (!per[type]) continue;
-        image(fieldview_enemy_image(type), x, 106, 30);
+        fieldview_draw_enemy_icon(type, x, 106, 30);
         snprintf(t, sizeof t, "x%d", per[type]);
         text(t, x + 32, 109, BODY, L->ink, 0, 0);
         x += 82;

@@ -1,7 +1,8 @@
 // The field on the 3DS top screen. Reads the Session, never changes it. The board is the one s->anim shows (each
 // move's events played in order, boardanim.c); the state kept here only animates it: the ring of shot sprites
 // (CE_SHOT events) and each tile's landing squash; each cat's last shot and the mice fading out are s->night's.
-// Sprites are 2x art drawn at scale 0.5. Pieces with a rig (rigs.h) are puppets; the rest are field-sheet sprites.
+// Sprites are 2x art drawn at scale 0.5. Every piece and mouse is a puppet (rigs.h); the field sheet is the scenery
+// (Art3DS Scenery.swift), the shots and the cursor.
 #include "fieldview.h"
 #include <3ds.h>
 #include <citro2d.h>
@@ -12,6 +13,7 @@
 #include "puppet.h"
 #include "puppetview.h"
 #include "rigs.h"
+#include "scissor.h"
 
 #define SCALE 0.5f
 #define Z 0.5f
@@ -22,17 +24,7 @@ static C2D_SpriteSheet sheet;
 static C2D_Font font;
 static C2D_TextBuf tbuf;   // the lane counts under the peeking mice
 
-static const int CAT[5][4] = {
-    {field_field_cat_0_1_idx, field_field_cat_0_2_idx, field_field_cat_0_3_idx, field_field_cat_0_4_idx},
-    {field_field_cat_1_1_idx, field_field_cat_1_2_idx, field_field_cat_1_3_idx, field_field_cat_1_4_idx},
-    {field_field_cat_2_1_idx, field_field_cat_2_2_idx, field_field_cat_2_3_idx, field_field_cat_2_4_idx},
-    {field_field_cat_3_1_idx, field_field_cat_3_2_idx, field_field_cat_3_3_idx, field_field_cat_3_4_idx},
-    {field_field_cat_4_1_idx, field_field_cat_4_2_idx, field_field_cat_4_3_idx, field_field_cat_4_4_idx}
-};
-static const int RAW[5] = {field_field_raw_0_idx, field_field_raw_1_idx, field_field_raw_2_idx, field_field_raw_3_idx, field_field_raw_4_idx};
 static const int SHOT[5] = {field_field_shot_0_idx, field_field_shot_1_idx, field_field_shot_2_idx, field_field_shot_3_idx, field_field_shot_4_idx};
-static const int BERG[4] = {field_field_berg_1_idx, field_field_berg_2_idx, field_field_berg_3_idx, field_field_berg_4_idx};
-static const int MOUSE[4] = {field_field_mouse_0_idx, field_field_mouse_1_idx, field_field_mouse_2_idx, field_field_mouse_3_idx};
 static const int WALL[3] = {field_field_wall_0_idx, field_field_wall_1_idx, field_field_wall_2_idx};
 static const int RUG[2] = {field_field_rug_0_idx, field_field_rug_1_idx};
 static const int SEA[2] = {field_field_sea_0_idx, field_field_sea_1_idx};
@@ -61,27 +53,10 @@ void fieldview_exit(void) {
 static void sprite(int idx, float x, float y) {
     C2D_DrawImageAt(C2D_SpriteSheetGetImage(sheet, (size_t)idx), x, y, Z, NULL, SCALE, SCALE);
 }
-// The top `rows` source pixels of a sprite (a tile showing through a window in the wall).
-static void sprite_top(int idx, float x, float y, int rows) {
-    C2D_Image img = C2D_SpriteSheetGetImage(sheet, (size_t)idx);
-    Tex3DS_SubTexture sub = *img.subtex;
-    if (Tex3DS_SubTextureRotated(&sub) || rows >= sub.height) { sprite(idx, x, y); return; }
-    sub.bottom = sub.top - (sub.top - sub.bottom) * (float)rows / (float)sub.height;
-    sub.height = (u16)rows;
-    img.subtex = &sub;
-    C2D_DrawImageAt(img, x, y, Z, NULL, SCALE, SCALE);
-}
 static void rect(float x, float y, float w, float h, u32 clr) { C2D_DrawRectSolid(x, y, Z, w, h, clr); }
 static void outline(float x, float y, float w, float h, float t, u32 clr) {
     rect(x, y, w, t, clr); rect(x, y + h - t, w, t, clr);
     rect(x, y + t, t, h - 2 * t, clr); rect(x + w - t, y + t, t, h - 2 * t, clr);
-}
-
-// A sprite at some opacity (the see-through peeking mice).
-static void sprite_alpha(int idx, float x, float y, float alpha) {
-    C2D_ImageTint tint;
-    C2D_AlphaImageTint(&tint, alpha);
-    C2D_DrawImageAt(C2D_SpriteSheetGetImage(sheet, (size_t)idx), x, y, Z, &tint, SCALE, SCALE);
 }
 
 // While B is held by day: a gold outline on every other tile of the same kind and level as the one under the
@@ -125,8 +100,12 @@ static void draw_peeks(const Session *s) {
             for (int e = 0; e < E_BOSS; e++) if (counts[x][e]) show = e;
             total--;
         }
-        // 80 px art at half size: its head shows above the screen's bottom edge.
-        if (show >= 0) sprite_alpha(MOUSE[show], (float)(cell_x(x) + CELLPX / 2 - 20), 240 - 28 + bob, 0.6f);
+        // A still mouse, see-through: its head shows above the screen's bottom edge (a rig's art is 40 px square).
+        if (show >= 0) {
+            Pose p;
+            puppet_mouse(&p, show, (uint32_t)x, 0, 0, false);
+            puppet_draw(rig_for_enemy(show), &p, (float)(cell_x(x) + CELLPX / 2 - 20), 240 - 28 + bob, 1, 1, 0.6f);
+        }
         if (total > 1 && tbuf) {
             char c[2] = {(char)('0' + (total > 9 ? 9 : total)), 0};
             float cx = (float)(cell_x(x) + CELLPX - 7), cy = 240 - 10;
@@ -157,22 +136,20 @@ static void draw_boss_arrow(const Session *s) {
     rect(cx - 3, top + 10, 6, 10, red);
 }
 
-// Sprite index of a board piece (cat, raw piece or iceberg), or -1.
-static int tile_sprite(Tile t) {
-    if (!t.id) return -1;
-    if (t.kind == K_ICEBERG) return BERG[(t.tier >= 1 && t.tier <= 4 ? t.tier : 1) - 1];
-    if (t.kind > K_CACHE) return -1;
-    return t.tier == 0 ? RAW[t.kind] : CAT[t.kind][(t.tier > 4 ? 4 : t.tier) - 1];
+// A board piece or a mouse as a card icon (the bottom screen and the menus): a still pose of its puppet, `size` px wide.
+void fieldview_draw_tile_icon(Tile t, float x, float y, float size) {
+    const Rig *rig = rig_for_tile(t);
+    if (!rig) return;
+    Pose p;
+    puppet_tile(&p, t, 0, NULL, false);
+    puppet_draw(rig, &p, x, y, size / CELLPX, size / CELLPX, 1);
 }
-
-C2D_Image fieldview_tile_image(Tile t) {
-    int i = tile_sprite(t);
-    if (i < 0 || !sheet) return (C2D_Image){NULL, NULL};
-    return C2D_SpriteSheetGetImage(sheet, (size_t)i);
-}
-C2D_Image fieldview_enemy_image(int type) {
-    if (type < 0 || type > 3 || !sheet) return (C2D_Image){NULL, NULL};
-    return C2D_SpriteSheetGetImage(sheet, (size_t)MOUSE[type]);
+void fieldview_draw_enemy_icon(int type, float x, float y, float size) {
+    const Rig *rig = rig_for_enemy(type);
+    if (!rig) return;
+    Pose p;
+    puppet_mouse(&p, type, 1, 0, 0, false);
+    puppet_draw(rig, &p, x, y, size / 40, size / 40, 1);
 }
 
 static void draw_shots(void) {
@@ -192,7 +169,6 @@ static void draw_shots(void) {
 // are its movers. Kept here only to animate: when each tile last landed (an 8-frame squash). When each cat last
 // fired and to which side (a Gun Cat faces that side all night) is s->night's, by cell: the board doesn't move at night.
 #define LAND_FRAMES 8
-#define POP_FRAMES 16   // the pop of pieces that are not puppets yet
 #define MAX_LANDS BA_MOVERS   // a whole board can land in one phase (the Earthquake)
 typedef struct { uint16_t id; uint32_t frame; } Land;
 static Land lands[MAX_LANDS];
@@ -229,22 +205,10 @@ static void draw_tile(const Session *s, Tile t, PuppetTimes pt, float x, float y
     uint32_t now = s->frameCount;
     if (!t.id) return;
     const Rig *rig = rig_for_tile(t);
-    if (rig) {
-        Pose p;
-        puppet_tile(&p, t, now, &pt, s->idleFull);
-        puppet_draw(rig, &p, x + CELLPX / 2 * (1 - sx), y + CELLPX * (1 - sy), sx, sy, alpha);
-        return;
-    }
-    int idx = tile_sprite(t);
-    if (idx < 0) return;
-    if (pt.pop && now >= pt.pop && now - pt.pop < POP_FRAMES) {
-        float k = 0.2f + 0.8f * ease_out_back((float)(now - pt.pop) / POP_FRAMES);
-        sx *= k; sy *= k;
-    }
-    C2D_ImageTint tint;
-    if (alpha < 1) C2D_AlphaImageTint(&tint, alpha);
-    C2D_DrawImageAt(C2D_SpriteSheetGetImage(sheet, (size_t)idx), x + CELLPX / 2 * (1 - sx), y + CELLPX * (1 - sy), Z,
-                    alpha < 1 ? &tint : NULL, SCALE * sx, SCALE * sy);
+    if (!rig) return;
+    Pose p;
+    puppet_tile(&p, t, now, &pt, s->idleFull);
+    puppet_draw(rig, &p, x + CELLPX / 2 * (1 - sx), y + CELLPX * (1 - sy), sx, sy, alpha);
 }
 static PuppetTimes times_of(const Session *s, uint16_t id, uint32_t shot, int8_t dir) {
     return (PuppetTimes){.pop = boardanim_pop_frame(&s->anim, id), .shot = shot, .shotDir = dir,
@@ -352,11 +316,10 @@ void fieldview_draw(const Session *s) {
     add_shots(s);
     note_glances(s);
 
-    // 1. stone side strips, beside the wall and the board
-    for (int y = 0; y < shoreY; y += CELLPX) {
-        for (int x = 0; x < FX0; x += CELLPX) sprite(field_field_stone_idx, (float)x, (float)y);
-        for (int x = boardR; x < 400; x += CELLPX) sprite(field_field_stone_idx, (float)x, (float)y);
-    }
+    // 1. the room beside the board: the cat tree and lantern on the left, the yarn basket and bookshelf on the right
+    //    (88 px wide each, from the top of the screen to the shore; static)
+    sprite(field_field_side_0_idx, 0, 0);
+    sprite(field_field_side_1_idx, (float)boardR, 0);
     // 6 (drawn early, under the shore). The sea, two frames alternating every 30 frames.
     for (int y = shoreY; y < 240; y += CELLPX)
         for (int x = 0; x < 400; x += CELLPX) sprite(SEA[sea], (float)x, (float)y);
@@ -373,16 +336,18 @@ void fieldview_draw(const Session *s) {
             uint32_t w = s->night.shot[r][c];
             draw_cell_tile(s, t, c, r, w && now >= w && now - w < PUPPET_SHOT_FRAMES ? w : 0, night ? s->night.shotDir[r][c] : 0);
         }
-    // 4. wall slots; windows and doors show the waiting tile through the top of the strip
+    // 4. wall slots; a window or door shows the waiting tile, full size and clipped to its slot by the GPU scissor (the
+    //    top screen's framebuffer is rotated: see scissor.h), then the wall art over it with its opening
     for (int c = 0; c < BW; c++) {
         int w = g->wall[c] <= W_DOOR ? g->wall[c] : W_WALL;
         Tile n = a->next[c];
-        if (w != W_WALL && rig_for_tile(n)) {
-            const float k = (float)WALLH / CELLPX;   // a puppet peeks through whole, a little smaller
-            draw_tile(s, n, times_of(s, n.id, 0, 0), (float)cell_x(c) + CELLPX / 2 * (1 - k), (float)cell_y(WALL_ROW), k, k, 1);
-        } else if (w != W_WALL) {
-            int idx = tile_sprite(n);
-            if (idx >= 0) sprite_top(idx, (float)cell_x(c), (float)cell_y(WALL_ROW), 2 * WALLH);
+        if (w != W_WALL && n.id) {
+            ScissorRect r = scissor_rect(cell_x(c), cell_y(WALL_ROW), CELLPX, WALLH);
+            C2D_Flush();
+            C3D_SetScissor(GPU_SCISSOR_NORMAL, (u32)r.left, (u32)r.top, (u32)r.right, (u32)r.bottom);
+            draw_tile(s, n, times_of(s, n.id, 0, 0), (float)cell_x(c), (float)cell_y(WALL_ROW), 1, 1, 1);
+            C2D_Flush();
+            C3D_SetScissor(GPU_SCISSOR_DISABLE, 0, 0, 0, 0);
         }
         sprite(WALL[w], (float)cell_x(c), (float)cell_y(WALL_ROW));
     }
@@ -424,15 +389,10 @@ void fieldview_draw(const Session *s) {
             const Enemy *e = &g->enemies[i];
             int type = e->type < E_COUNT ? e->type : E_GRUNT;
             const Rig *rig = rig_for_enemy(type);
-            if (rig) {   // a puppet: scurries, flashes white when hit
-                Pose p;
-                puppet_mouse(&p, type, e->id, now, e->flash, e->slowed != 0);
-                puppet_draw(rig, &p, (float)(cell_x(e->col) + CELLPX / 2) - 20, (float)depth_y(e->y) - 20, 1, 1, 1);
-                continue;
-            }
-            if (e->flash && (s->frameCount & 2)) continue;
-            float half = type == E_BOSS ? 22.0f : 20.0f;   // 88 px / 80 px art at half size
-            sprite(MOUSE[type], (float)(cell_x(e->col) + CELLPX / 2) - half, (float)depth_y(e->y) - half);
+            if (!rig) continue;
+            Pose p;   // a puppet: scurries, flashes white when hit
+            puppet_mouse(&p, type, e->id, now, e->flash, e->slowed != 0);
+            puppet_draw(rig, &p, (float)(cell_x(e->col) + CELLPX / 2) - 20, (float)depth_y(e->y) - 20, 1, 1, 1);
         }
     }
     // 8b. mice that just died or bit the wall, fading out
