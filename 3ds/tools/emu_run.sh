@@ -26,7 +26,7 @@ cp "$script" "$data/script.txt"
 "$AZAHAR" "$app" >/dev/null 2>&1 &
 emu=$!
 status=1
-for _ in $(seq 1 600); do   # up to 60 s
+for _ in $(seq 1 "${EMU_WAIT_TENTHS:-600}"); do   # up to 60 s (EMU_WAIT_TENTHS: tenths of a second, for a long script)
     if [ -f "$data/done.txt" ]; then status=0; break; fi
     sleep 0.1
 done

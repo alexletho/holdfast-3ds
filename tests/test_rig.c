@@ -225,6 +225,12 @@ static void test_cat_anim(void) {
     PuppetTimes t = {.pop = 1000};
     puppet_tile(&p, cat4, 1002, &t, false);
     CHECK(p.role[ROLE_STAR4].hidden, "stars wait during the pop");
+    for (int i = 0; i < 4; i++) {   // star i appears at pop + 6 i
+        puppet_tile(&p, cat4, 1000 + 6 * (uint32_t)i - 1, &t, false);
+        if (i) CHECK(p.role[ROLE_STAR1 + i].hidden, "a star waits for its turn");
+        puppet_tile(&p, cat4, 1000 + 6 * (uint32_t)i, &t, false);
+        CHECK(!p.role[ROLE_STAR1 + i].hidden, "a star shows 6 frames after the one before");
+    }
     puppet_tile(&p, cat4, 1000 + PUPPET_POP_FRAMES, &t, false);
     CHECK(!p.role[ROLE_STAR4].hidden && near(p.role[ROLE_BODY].sx, 1) && near(p.role[ROLE_STAR4].sx, 1), "the pop ends at rest");
 
@@ -447,6 +453,30 @@ static void test_chest_idle(void) {
     CHECK(differ > 20, "chests glint out of step");
 }
 
+// The Ice Cat's puff fades to nothing over its last 4 frames: its alpha only falls, no frame drops it by more than 0.15.
+static void test_puppet_ice_puff_fades(void) {
+    Pose p;
+    Tile ice = {91, K_FROST, 3};
+    PuppetTimes t = {.shot = 900};
+    float prev = 1.0f, last = 0;
+    int mono = 1, big = 0, shown = 0;
+    for (uint32_t f = 900; f <= 916; f++) {
+        puppet_tile(&p, ice, f, &t, false);
+        float a = p.role[ROLE_PUFF].hidden ? 0.0f : p.role[ROLE_PUFF].alpha;
+        if (a > 0) shown++;
+        if (f > 902 || a > 0) {
+            if (a > prev + 1e-6f) mono = 0;
+            if (prev - a > 0.15f + 1e-4f) big++;
+            prev = a;
+        }
+        last = a;
+    }
+    CHECK(shown >= 10, "the puff shows for its 12 frames");
+    CHECK(mono, "its alpha only falls");
+    CHECK(big == 0, "no step bigger than 0.15, the cut included");
+    CHECK(last == 0, "and it ends at 0");
+}
+
 // Raw tiles in full idle: catnip leaves sway, the feather sways, the ice cube glints, the coin turns (sx = cos,
 // period 3 s, its own phase); blink-only idle keeps them all still.
 static void test_raw_idle(void) {
@@ -624,6 +654,106 @@ static void test_icon_eyes(void) {
     CHECK(!p.role[ROLE_EYES].hidden && p.role[ROLE_EYES_SHUT].hidden, "the icon pose has its eyes open");
 }
 
+
+// Captain Whiskers, the guide: a puppet of head, body, eyes (open and shut), a closed and an open mouth, ears, cap,
+// tail and the paw with the spyglass. Every part's pivot lies inside its image, the whole is about 64 x 64 px, and the
+// pose idles (blink, a gentle bob) or talks (the mouth opens and closes 6-8 times a second, the head bobs a little).
+static void test_rig_guide(void) {
+    const Rig *r = &RIG_GUIDE;
+    const int need[] = {ROLE_BODY, ROLE_HEAD, ROLE_EYES, ROLE_EYES_SHUT, ROLE_MOUTH, ROLE_MOUTH_OPEN, ROLE_EAR_L, ROLE_EAR_R, ROLE_HAT, ROLE_TAIL, ROLE_PAW_R};
+    for (size_t i = 0; i < sizeof need / sizeof need[0]; i++) CHECK(has_role(r, need[i]), "the guide has every part it moves");
+    CHECK(r->n >= 8 && r->n <= 16, "a modest number of parts");
+    bool seen[64] = {false};
+    for (int i = 0; i < r->n; i++) {
+        const RigPart *q = &r->parts[i];
+        CHECK(q->parent < i, "parents are listed before children");
+        CHECK(q->sprite < PARTS_COUNT, "every sprite is in the parts atlas");
+        CHECK(r->order[i] < r->n && !seen[r->order[i]], "the draw order lists each part once");
+        seen[r->order[i]] = true;
+        // The image is PART_SIZE px at 2x, drawn at half size, its centre (cx, cy) from the pivot: the pivot is inside.
+        float hw = PART_SIZE[q->sprite][0] / 4.0f, hh = PART_SIZE[q->sprite][1] / 4.0f;
+        CHECK(fabsf(q->cx) < hw && fabsf(q->cy) < hh, "a part's pivot lies inside its image");
+    }
+    // Each hinge sits where the character needs it (screen px in the 64 x 64 cell): the neck, the shoulder, the tail's root,
+    // the ears' and the cap's bases; a misplaced hinge turns its part around the wrong point.
+    static const struct { int role; float x, y; } HINGE[] = {
+        {ROLE_BODY, 32, 57.6f}, {ROLE_HEAD, 32, 39.7f}, {ROLE_PAW_R, 43.5f, 49.9f}, {ROLE_TAIL, 19.8f, 59.5f},
+        {ROLE_EAR_L, 19.8f, 17.9f}, {ROLE_EAR_R, 44.2f, 17.9f}, {ROLE_HAT, 32, 17.9f}, {ROLE_EYES, 32, 25.6f}, {ROLE_MOUTH, 32, 34.6f},
+    };
+    for (size_t h = 0; h < sizeof HINGE / sizeof HINGE[0]; h++)
+        for (int i = 0; i < r->n; i++)
+            if (r->parts[i].role == HINGE[h].role)
+                CHECK(fabsf(r->parts[i].px - HINGE[h].x) < 2.5f && fabsf(r->parts[i].py - HINGE[h].y) < 2.5f, "a hinge is where the part turns");
+    // At rest the picture fills about 64 x 64 px.
+    Pose p; pose_rest(&p);
+    PartDraw d[64];
+    int n = rig_solve(r, &p, 0, 0, 1, 1, d);
+    float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f;
+    for (int i = 0; i < n; i++) {
+        float hw = PART_SIZE[d[i].sprite][0] / 4.0f, hh = PART_SIZE[d[i].sprite][1] / 4.0f;
+        if (d[i].x - hw < x0) x0 = d[i].x - hw;
+        if (d[i].x + hw > x1) x1 = d[i].x + hw;
+        if (d[i].y - hh < y0) y0 = d[i].y - hh;
+        if (d[i].y + hh > y1) y1 = d[i].y + hh;
+    }
+    CHECK(x1 - x0 > 52 && x1 - x0 < 76 && y1 - y0 > 52 && y1 - y0 < 76, "the guide is about 64 x 64 px");
+
+    // Quiet: the eyes blink now and then (open or shut, never both), the mouth stays closed, a gentle bob.
+    int shut = 0, bad = 0;
+    float lo = 99, hi = -99;
+    for (uint32_t f = 0; f < 600; f++) {
+        puppet_guide_pose(&p, f, false, 5);
+        bool open = !p.role[ROLE_EYES].hidden, closed = !p.role[ROLE_EYES_SHUT].hidden;
+        shut += closed;
+        bad += open == closed;
+        CHECK(!p.role[ROLE_MOUTH].hidden && p.role[ROLE_MOUTH_OPEN].hidden, "quiet: the mouth is closed");
+        if (p.role[ROLE_BODY].dy < lo) lo = p.role[ROLE_BODY].dy;
+        if (p.role[ROLE_BODY].dy > hi) hi = p.role[ROLE_BODY].dy;
+    }
+    CHECK(bad == 0, "eyes open or shut, never both or neither");
+    CHECK(shut > 5 && shut < 120, "the guide blinks a few times in 10 s");
+    CHECK(hi - lo > 0.3f && hi - lo < 1.5f, "a gentle bob of under 1.5 px");
+
+    // Talking at the same frame differs from quiet; the mouth works at 6-8 Hz, the head bobs a little.
+    Pose q;
+    int differ = 0, flips = 0;
+    bool prev = false;
+    float hlo = 99, hhi = -99;
+    for (uint32_t f = 0; f < 60; f++) {
+        puppet_guide_pose(&p, f, false, 5);
+        puppet_guide_pose(&q, f, true, 5);
+        differ += p.role[ROLE_MOUTH_OPEN].hidden != q.role[ROLE_MOUTH_OPEN].hidden || !near(p.role[ROLE_HEAD].dy, q.role[ROLE_HEAD].dy);
+        CHECK(q.role[ROLE_MOUTH].hidden != q.role[ROLE_MOUTH_OPEN].hidden, "one mouth shows at a time");
+        bool o = !q.role[ROLE_MOUTH_OPEN].hidden;
+        if (f && o != prev) flips++;
+        prev = o;
+        if (q.role[ROLE_HEAD].dy < hlo) hlo = q.role[ROLE_HEAD].dy;
+        if (q.role[ROLE_HEAD].dy > hhi) hhi = q.role[ROLE_HEAD].dy;
+    }
+    CHECK(differ > 20, "a talking pose differs from a quiet one at the same frame");
+    CHECK(flips >= 11 && flips <= 17, "the mouth opens and closes 6-8 times a second (2 flips each)");
+    CHECK(hhi - hlo > 0.4f && hhi - hlo < 2.0f, "the head bobs a little while talking");
+    // Talking guides still blink, and two guides are not in step.
+    int tshut = 0, apart = 0;
+    for (uint32_t f = 0; f < 600; f++) {
+        puppet_guide_pose(&p, f, true, 5);
+        puppet_guide_pose(&q, f, true, 9);
+        tshut += !p.role[ROLE_EYES_SHUT].hidden;
+        apart += p.role[ROLE_EYES_SHUT].hidden != q.role[ROLE_EYES_SHUT].hidden;
+    }
+    CHECK(tshut > 5, "the guide blinks while it talks");
+    CHECK(apart > 0, "different seeds blink out of step");
+    int bob = 0, sway = 0, tail = 0;
+    for (uint32_t f = 0; f < 120; f++) {
+        puppet_guide_pose(&p, f, false, 5);
+        puppet_guide_pose(&q, f, false, 9);
+        bob += !near(p.role[ROLE_BODY].dy, q.role[ROLE_BODY].dy);
+        sway += !near(p.role[ROLE_PAW_R].angle, q.role[ROLE_PAW_R].angle);
+        tail += !near(p.role[ROLE_TAIL].angle, q.role[ROLE_TAIL].angle);
+    }
+    CHECK(bob > 60 && sway > 60 && tail > 60, "different seeds bob and sway out of step");
+}
+
 int test_rig_run(void) {
     test_icon_eyes();
     test_rest();
@@ -635,6 +765,7 @@ int test_rig_run(void) {
     test_gun_shot();
     test_archer_shot();
     test_ice_shot_and_shiver();
+    test_puppet_ice_puff_fades();
     test_mouse_anim();
     test_mouse_types();
     test_chest_and_raw_rigs();
@@ -644,5 +775,6 @@ int test_rig_run(void) {
     test_raw_idle();
     test_iceberg_rigs();
     test_reactions();
+    test_rig_guide();
     return failures;
 }

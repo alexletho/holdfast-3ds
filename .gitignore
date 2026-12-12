@@ -21,4 +21,9 @@
 /3ds/*.3dsx
 /3ds/*.smdh
 /3ds/*.elf
+/3ds/*.cia
+/3ds/build-cia/
+/3ds/build-cia-test/
 /3ds/romfs/gfx/
+/3ds/cia/*.wav
+/.superpowers/

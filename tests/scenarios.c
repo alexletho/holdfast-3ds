@@ -17,6 +17,14 @@ void scen_mice(Game *g) {
     }
 }
 
+void scen_frail(Game *g) {
+    g->nEnemies = 0; g->nPlan = 0; g->nextSpawn = 0;
+    for (int i = 0; i < 2 * BW; i++) {
+        Enemy *e = &g->enemies[g->nEnemies++];
+        *e = (Enemy){(int32_t)((5.8 - (i / BW) * 1.7 + (i % 3) * 0.4) * 65536), 256, 256, (uint16_t)(1200 + i), (uint8_t)(i % 3), (uint8_t)(i % BW), 0, 0};   // Mouse, Shrew, Rat: one hit each
+    }
+}
+
 void scen_crowd(Game *g) {
     g->nEnemies = 0; g->nPlan = 0; g->nextSpawn = 0;
     for (int i = 0; i < MAX_ENEMIES; i++) {
@@ -44,4 +52,26 @@ void scen_walls(Game *g) {
     g->next[1] = (Tile){g->nextId++, K_LAUNCHER, 2};
     g->next[3] = (Tile){g->nextId++, K_FROST, 3};
     g->next[5] = (Tile){g->nextId++, K_SENTRY, 4};
+}
+
+void scen_match(Game *g) {
+    for (int y = 0; y < BH; y++)
+        for (int x = 0; x < BW; x++) g->board[y][x] = (Tile){(uint16_t)(500 + y * BW + x), (uint8_t)((x + 2 * y) % 4), (uint8_t)(1 + (x + y) % 3)};
+    g->board[2][0].kind = K_LANCER; g->board[2][0].tier = 2;
+    g->board[2][1] = (Tile){g->board[2][1].id, K_SENTRY, 1};
+    g->board[2][2] = (Tile){g->board[2][2].id, K_SENTRY, 1};
+    g->board[2][3] = (Tile){g->board[2][3].id, K_FROST, 1};
+    g->board[2][4] = (Tile){g->board[2][4].id, K_SENTRY, 1};
+    g->board[2][5] = (Tile){g->board[2][5].id, K_LAUNCHER, 2};
+    g->board[3][3] = (Tile){g->board[3][3].id, K_SENTRY, 1};
+    g->board[4][5] = (Tile){g->board[4][5].id, K_CACHE, 2};
+    g->board[4][0] = (Tile){g->board[4][0].id, K_SENTRY, 1};
+    g->board[0][6] = (Tile){g->board[0][6].id, K_SENTRY, 0};
+    g->nextId = 600;
+    g->moves = 20;
+}
+
+void scen_burst(Game *g) {
+    int i = g->nEnemies < MAX_ENEMIES ? g->nEnemies++ : 0;
+    g->enemies[i] = (Enemy){-(65536 / 5) + 64, 200 * 256, 200 * 256, 6001, E_BOSS, 3, 0, 0};
 }

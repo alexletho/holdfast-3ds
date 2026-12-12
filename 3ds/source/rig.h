@@ -14,6 +14,7 @@ enum {
     ROLE_GUN, ROLE_MUZZLE, ROLE_BOW, ROLE_STRING_U, ROLE_STRING_L, ROLE_PUFF,
     ROLE_LID, ROLE_GLINT, ROLE_LEAF, ROLE_ITEM,
     ROLE_ARMOR, ROLE_CROWN, ROLE_CAPE,   // the Rat's helmet and plate, the Rat King's crown and cape
+    ROLE_MOUTH, ROLE_MOUTH_OPEN,         // the guide's closed mouth and open mouth (one shows at a time)
     ROLE_COUNT
 };
 

@@ -117,7 +117,8 @@ export T3XFILES :=  $(GFXFILES:.t3s=.t3x)
 else
 #---------------------------------------------------------------------------------
 export ROMFS_T3XFILES	:=	$(patsubst %.t3s, $(GFXBUILD)/%.t3x, $(GFXFILES))
-export T3XHFILES		:=	$(patsubst %.t3s, $(BUILD)/%.h, $(GFXFILES))
+# The fx sheet's header is fxsheet.h: fx.h is the effects core (source/fx.h).
+export T3XHFILES		:=	$(patsubst $(BUILD)/fx.h,$(BUILD)/fxsheet.h,$(patsubst %.t3s, $(BUILD)/%.h, $(GFXFILES)))
 #---------------------------------------------------------------------------------
 endif
 #---------------------------------------------------------------------------------
@@ -132,7 +133,7 @@ export OFILES := $(OFILES_BIN) $(OFILES_SOURCES)
 
 export HFILES	:=	$(PICAFILES:.v.pica=_shbin.h) $(SHLISTFILES:.shlist=_shbin.h) \
 			$(addsuffix .h,$(subst .,_,$(BINFILES))) \
-			$(GFXFILES:.t3s=.h)
+			$(patsubst fx.h,fxsheet.h,$(GFXFILES:.t3s=.h))
 
 export INCLUDE	:=	$(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) \
 			$(foreach dir,$(LIBDIRS),-I$(dir)/include) \
@@ -163,7 +164,7 @@ ifneq ($(ROMFS),)
 	export _3DSXFLAGS += --romfs=$(CURDIR)/$(ROMFS)
 endif
 
-.PHONY: all clean script
+.PHONY: all clean script stress
 
 
 #---------------------------------------------------------------------------------
@@ -173,6 +174,10 @@ all: $(BUILD) $(GFXBUILD) $(DEPSDIR) $(ROMFS_T3XFILES) $(T3XHFILES)
 # The screenshot-script build: its own build dir and holdfast_script.3dsx, with -DSCRIPT.
 script:
 	@$(MAKE) --no-print-directory BUILD=build-script TARGET=holdfast_script DEFINES=-DSCRIPT
+
+# The stress build: holdfast_stress.3dsx with -DSTRESS (3ds/source/stress.c), a scripted worst-case run that writes stress.txt.
+stress:
+	@$(MAKE) --no-print-directory BUILD=build-stress TARGET=holdfast_stress DEFINES=-DSTRESS
 
 $(BUILD):
 	@mkdir -p $@
@@ -190,13 +195,15 @@ endif
 #---------------------------------------------------------------------------------
 clean:
 	@echo clean ...
-	@rm -fr $(BUILD) build-script $(TARGET).3dsx $(TARGET).smdh $(TARGET).elf holdfast_script.3dsx holdfast_script.smdh holdfast_script.elf $(GFXBUILD)
+	@rm -fr $(BUILD) build-script build-stress holdfast_stress.3dsx holdfast_stress.smdh holdfast_stress.elf $(TARGET).3dsx $(TARGET).smdh $(TARGET).elf holdfast_script.3dsx holdfast_script.smdh holdfast_script.elf $(GFXBUILD)
 
 #---------------------------------------------------------------------------------
 $(GFXBUILD)/%.t3x	$(BUILD)/%.h	:	%.t3s
 #---------------------------------------------------------------------------------
 	@echo $(notdir $<)
-	@tex3ds -i $< -H $(BUILD)/$*.h -d $(DEPSDIR)/$*.d -o $(GFXBUILD)/$*.t3x
+	@tex3ds -i $< -H $(BUILD)/$(if $(filter fx,$*),fxsheet,$*).h -d $(DEPSDIR)/$*.d -o $(GFXBUILD)/$*.t3x
+
+$(BUILD)/fxsheet.h	:	$(GFXBUILD)/fx.t3x
 
 #---------------------------------------------------------------------------------
 else

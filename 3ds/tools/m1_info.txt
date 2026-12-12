@@ -1,7 +1,7 @@
 # Milestone 1 fix wave: the GBA's gameplay information on the 3DS. Run with --fresh (New Game is then selected):
 #   3ds/tools/emu_run.sh --fresh 3ds/tools/m1_info.txt build/3ds_info
 # info_peeks: day 1, tonight's mice peeking up from the sea under each lane, with counts.
-w30 A w20
+w30 A w45
 w10 shot:info_peeks
 # info_merge: B held on a Gun Cat III (column 0, row 3): range tint along the row, gold outline on its partner.
 set:mixed w2 L w4 L w4 L w4 HB w20 shot:info_merge RB w10

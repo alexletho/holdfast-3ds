@@ -74,17 +74,23 @@ add("field_cursor", render(size: 64, inset: 1, outline: false, smooth: true) { p
 writeSheet("field", field)
 
 // ui_guide is Captain Whiskers, drawn in the characters' style (Scenery.swift).
+let logo = logoImage()   // Guide.swift: the title logo, 600 x 180 px (300 x 90 at 1x)
 writeSheet("ui", [
     ("ui_heart", render(size: icon, inset: 0.9, outline: false, smooth: true, heartIcon)),
     ("ui_moves", render(size: icon, inset: 0.9, outline: false, smooth: true, swapIcon)),
     ("ui_sun", render(size: icon, inset: 0.95, outline: false, smooth: true, sunIcon)),
     ("ui_moon", render(size: icon, inset: 0.95, outline: false, smooth: true, moonIcon)),
     ("ui_guide", guideImage()),
+    ("ui_logo", logo),
 ])
+
+// Milestone 3 effects (Effects.swift): particles, flipbook frames and event layers; fx_fx_<name>_idx in fx.h.
+let fxImages = fxSheet()
+writeSheet("fx", fxImages)
 
 // Milestone 2 puppets: characters in parts (Rig.swift; Cats.swift, Mice.swift, Tiles.swift). The parts atlas, and the
 // rig tables in 3ds/source/rigdata.c and rigdata.h. ART3DS_PREVIEW=<file.png> also writes a sheet of the whole characters.
-let rigs = catKinds.flatMap { k in (1...4).map { catRig(k, $0) } } + chestRigs + rawTileRigs + icebergRigs + [mouseRig(), shrewRig(), ratRig(), ratKingRig()]
+let rigs = catKinds.flatMap { k in (1...4).map { catRig(k, $0) } } + chestRigs + rawTileRigs + icebergRigs + [mouseRig(), shrewRig(), ratRig(), ratKingRig(), guideRig()]
 let rendered = rigs.map { ($0, renderRig($0)) }
 let partImages = rendered.flatMap { rig, parts in parts.map { (atlasName(rig, $0.spec), $0.image) } }
 // A transparent border between the atlas's images: a turned part's edge, linearly filtered, otherwise picks up a
@@ -98,6 +104,15 @@ print("rigs: \(rigs.count) (\(rendered.reduce(0) { $0 + $1.1.count }) parts)")
 if let preview = ProcessInfo.processInfo.environment["ART3DS_PREVIEW"] {
     writePNG(previewSheet(rigs, perRow: 4), to: URL(fileURLWithPath: preview))
 }
+if let path = ProcessInfo.processInfo.environment["ART3DS_FX_PREVIEW"] {
+    writePNG(fxPreview(fxImages), to: URL(fileURLWithPath: path))
+}
 if let path = ProcessInfo.processInfo.environment["ART3DS_SCENERY_PREVIEW"] {   // a mock top screen: day and night
     writePNG(sceneryPreview(Dictionary(uniqueKeysWithValues: field)), to: URL(fileURLWithPath: path))
+}
+if let path = ProcessInfo.processInfo.environment["ART3DS_GUIDE_PREVIEW"] {   // the guide (idle, blinking, talking) and the logo
+    writePNG(guideLogoPreview(guideRig(), logo: logo), to: URL(fileURLWithPath: path))
+}
+if let path = ProcessInfo.processInfo.environment["ART3DS_BANNER"] {   // the .cia home-menu banner (Banner.swift), 256 x 128
+    writePNG(bannerImage(scenery: sceneryPreview(Dictionary(uniqueKeysWithValues: field)), logo: logo), to: URL(fileURLWithPath: path))
 }

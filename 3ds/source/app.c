@@ -3,16 +3,19 @@
 #include <3ds.h>
 #include <citro2d.h>
 #include <stdio.h>
+#include <sys/stat.h>
 #include "../../source/game.h"
 #include "script.h"
 #include "session.h"
 #include "save3ds.h"
 #include "fieldview.h"
 #include "puppetview.h"
+#include "fxview.h"
 #include "dash.h"
 #include "dash_text.h"
 #include "menus.h"
 #include "audio.h"
+#include "stress.h"   // empty without -DSTRESS
 
 // Held directions repeat after REPEAT_FIRST frames, then every REPEAT_NEXT frames: the GBA's input_update.
 #define REPEAT_FIRST 16
@@ -152,16 +155,30 @@ int main(void) {
 
     fieldview_init(font);
     puppetview_init();
+    fxview_init();
     dash_init(font);
     menus_init(font);
     audio_init();
+#ifdef STRESS
+    session_init(&sess);   // the stress run never reads or writes the owner's save
+    static Stress stress;
+    stress_draw_init(font);
+    stress_start(&stress, &sess);
+    bool stressDone = false, stressWritten = false;
+    u64 loopPrev = 0;   // the previous pass's top tick (0: none yet)
+#else
     save3ds_read(SAVE3DS_PATH, &sess);   // settings, best runs and the run in progress; defaults if none
     session_title(&sess);
+#endif
     script_init();
+    if (script_active()) sess.tipsOff = 1;   // a script run starts with the coach off (set:tips=on turns it on): scripted A presses must not be taken by tips
     save_start();
 
     // HOME -> close ends aptMainLoop (as does the script's quit).
     while (aptMainLoop()) {
+#ifdef STRESS
+        u64 loopTop = svcGetSystemTick();   // the whole loop is timed, not only citro3d's draw span
+#endif
         hidScanInput();
         Input in = read_input(script_keys(hidKeysHeld()), read_stick());
         if (!script_active() && (hidKeysDown() & KEY_TOUCH)) {   // a tap on a bottom-screen button
@@ -169,11 +186,25 @@ int main(void) {
             hidTouchRead(&tp);
             in.touch = dash_hit(&sess, tp.px, tp.py);
         }
+#ifdef STRESS
+        stress_input(&stress, &sess, &in);
+#endif
         session_frame(&sess, &in);
         save_report_failure();
+        audio_settings(!sess.soundOff, !sess.musicOff);   // as main.c's music_settings; sent only when it changes
+        audio_music(session_song(&sess));                 // a repeat of the current song costs nothing
         if (!sess.soundOff) for (int i = 0; i < sess.nSfx; i++) audio_sfx(sess.sfx[i]);
-        if (sess.wantSave) { sess.wantSave = false; save(); }   // the session's save points
+        if (sess.wantSave) { sess.wantSave = false;
+#ifndef STRESS
+            save();   // the session's save points
+#else
+            (void)save;   // the stress run writes no save
+#endif
+        }
 
+#ifdef STRESS
+        u64 logicEnd = svcGetSystemTick();   // everything before C3D_FrameBegin's wait for the refresh
+#endif
         C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
         script_frame_begun();
         C2D_TargetClear(top, C2D_Color32(0x20, 0x30, 0x50, 0xFF));
@@ -183,21 +214,49 @@ int main(void) {
         C2D_SceneBegin(bottom);
         if (menus_draw_bottom(&sess)) dash_draw_controls(&sess);
         else dash_draw(&sess);
+#ifdef STRESS
+        if (stressDone) stress_draw_done(stressWritten);
+#endif
         script_frame_ending();
         C3D_FrameEnd(0);
 
-        if (script_after_frame(&sess.g)) boardanim_sync(&sess.anim, &sess.g);   // a set: token changed the board: show it
+#ifdef STRESS
+        {   // this frame's cost (citro3d's timers, as the readouts use); at the end the report goes to the SD card
+            AudioStats as = audio_stats();
+            AudioWindow aw = audio_window_take();   // this frame's slice of the audio thread's times
+            StressAudio sa = {audio_available(), as.underruns, aw.count, aw.sumMs, aw.maxMs};
+            const double msPerTick = 1000.0 / (double)SYSCLOCK_ARM11;
+            StressFrame sf = {(float)((double)(logicEnd - loopTop) * msPerTick), (float)C3D_GetProcessingTime(), (float)C3D_GetDrawingTime(),
+                              loopPrev ? (float)((double)(loopTop - loopPrev) * msPerTick) : 0.0f};
+            loopPrev = loopTop;
+            if (stress_after(&stress, &sess, &sf, &sa)) {
+                static char report[4096];
+                int n = stress_report(&stress, report, sizeof report, __DATE__ " " __TIME__, FX_CAP, sa.ok);
+                mkdir("sdmc:/3ds", 0777); mkdir("sdmc:/3ds/Holdfast", 0777);
+                stressWritten = save3ds_write_bytes("sdmc:/3ds/Holdfast/stress.txt", (const unsigned char *)report, (size_t)n);
+                stressDone = true;
+                session_title(&sess);   // the night is over: the title is idle
+            }
+        }
+#endif
+
+        // a set: token changed the board: show it
+        if (script_after_frame(&sess.g)) boardanim_sync(&sess.anim, &sess.g);
+        { int tips = script_tips(); if (tips >= 0) session_set_tips(&sess, tips == 1); }   // set:tips=on/off
         if (script_wants_quit()) break;
     }
 
     // Quitting never writes the live game (mid-night, mid-reward): Continue resumes at the last save point, as on
     // the GBA. Only a save point still pending is written.
+#ifndef STRESS
     if (sess.wantSave) { sess.wantSave = false; save(); }
+#endif
     save_finish();   // the pending save is on the card before romfsExit and before script mode reports done
+    audio_exit();      // script mode: also writes audio_dump.wav and audio_stats.txt
     script_finish();   // script mode: done.txt, after the last file write
-    audio_exit();
     menus_exit();
     dash_exit();
+    fxview_exit();
     puppetview_exit();
     fieldview_exit();
     if (font) C2D_FontFree(font);

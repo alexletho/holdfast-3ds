@@ -22,12 +22,24 @@ static void menu_grid(TouchButton *out, int *n, int max, int items, int y0) {
             (uint8_t)(TA_TITLE0 + i));
 }
 
+int dash_tip_shows(const Session *s) { return s->screen == SCR_PLAY && s->coach.active && s->g.phase != PH_OVER; }
+
 int dash_buttons(const Session *s, TouchButton *out, int max) {
     int n = 0;
     const int y = SCR_H - MARGIN - BTN_H;
-    if (s->screen == SCR_TITLE) menu_grid(out, &n, max, TITLE_ITEMS, 70);
+    if (s->screen == SCR_TITLE) menu_grid(out, &n, max, TITLE_ITEMS, DASH_SCORES_BOTTOM + 2);
     else if (s->screen == SCR_PAUSE) menu_grid(out, &n, max, PAUSE_ITEMS, 70);
+    else if (s->screen == SCR_HELP || s->screen == SCR_SAMPLE) {   // How to Play and the gallery: the page, and the way back
+        const int w = (SCR_W - 2 * MARGIN - 2 * GAP) / 3;
+        put(out, &n, max, MARGIN, y, w, BTN_H, TA_PAGE_PREV);
+        put(out, &n, max, MARGIN + w + GAP, y, w, BTN_H, TA_BACK);
+        put(out, &n, max, MARGIN + 2 * (w + GAP), y, w, BTN_H, TA_PAGE_NEXT);
+    }
     else if (s->screen != SCR_PLAY) return 0;
+    else if (dash_tip_shows(s)) {   // a tip shows: only its two buttons (the rest are swallowed)
+        put(out, &n, max, MARGIN, y, 150, BTN_H, TA_COACH_NEXT);
+        put(out, &n, max, MARGIN + 150 + GAP, y, SCR_W - 2 * MARGIN - 150 - GAP, BTN_H, TA_COACH_OFF);
+    }
     else switch (s->g.phase) {
     case PH_DAY:
         put(out, &n, max, 8, y, 80, BTN_H, TA_UNDO);
@@ -45,8 +57,12 @@ int dash_buttons(const Session *s, TouchButton *out, int max) {
             put(out, &n, max, MARGIN, y - (k - 1 - i) * (BTN_H + GAP), SCR_W - 2 * MARGIN, BTN_H, (uint8_t)(TA_PERK0 + i));
         break;
     }
-    case PH_PLACE:   // START does nothing while placing (as on the GBA), so no Menu button
+    case PH_PLACE: {   // START does nothing while placing (as on the GBA), so no Menu button: the D-pad and A instead
+        static const uint8_t dir[4] = {TA_LEFT, TA_UP, TA_DOWN, TA_RIGHT};
+        for (int i = 0; i < 4; i++) put(out, &n, max, 8 + i * 78, y - BTN_H - GAP, 70, BTN_H, dir[i]);
+        put(out, &n, max, MARGIN, y, SCR_W - 2 * MARGIN, BTN_H, TA_PLACE);
         break;
+    }
     default:   // game over: the menu button, which goes to the title
         put(out, &n, max, 232, y, 80, BTN_H, TA_MENU);
         break;
@@ -94,12 +110,22 @@ const char *dash_button_label(const Session *s, uint8_t action, char *out, int c
         return out;
     }
     switch (action) {
+    case TA_BACK: return "Back";
+    case TA_PAGE_PREV: return "Prev";
+    case TA_PAGE_NEXT: return "Next";
+    case TA_LEFT: return "Left";
+    case TA_UP: return "Up";
+    case TA_DOWN: return "Down";
+    case TA_RIGHT: return "Right";
+    case TA_PLACE: return "Place here";
     case TA_UNDO: return "Undo";
     case TA_NIGHT: return "Start night";
     case TA_MENU: return s->screen == SCR_PLAY && s->g.phase == PH_OVER ? "Title" : "Menu";
     case TA_SPEED1: return "1x";
     case TA_SPEED2: return "2x";
     case TA_SPEED4: return "4x";
+    case TA_COACH_NEXT: return "Next";
+    case TA_COACH_OFF: return "Tips off";
     }
     return "";
 }
@@ -110,12 +136,16 @@ int dash_button_on(const Session *s, uint8_t action) {
     if (action == TA_SPEED4) return s->speed == 4;
     if (action >= TA_PERK0 && action <= TA_PERK2) return s->perkSel == action - TA_PERK0;
     if (action >= TA_TITLE0 && s->screen == SCR_TITLE) return s->titleSel == action - TA_TITLE0;
+    if (action == TA_PLACE) return 1;   // the main button, like Start night
     return action == TA_NIGHT;
 }
 
 int dash_button_enabled(const Session *s, uint8_t action) {
     if (action == TA_UNDO) return s->canUndo;
     if (s->screen == SCR_TITLE && action == TA_TITLE0 + TI_CONTINUE) return s->hasGame;
+    if (action == TA_PAGE_PREV) return s->screen == SCR_HELP ? s->helpPage > 0 : s->samplePage > 0;
+    if (action == TA_PAGE_NEXT) return s->screen == SCR_HELP ? s->helpPage < HELP_PAGES - 1 : s->samplePage < SAMPLE_PAGES - 1;
+    if ((action == TA_UP || action == TA_DOWN) && s->screen == SCR_PLAY) return s->g.pending.kind != K_ICEBERG;   // an iceberg only goes in the water
     return 1;
 }
 
@@ -133,7 +163,7 @@ int dash_banner_y(const Session *s) {
     if (s->msgTimer <= 0 || !s->msg[0] || s->screen != SCR_PLAY || s->g.phase == PH_OVER) return -1;
     int h = dash_banner_h(s);
     int y = 170 + DASH_BANNER_H - h;   // the bottom stays just above the day and night buttons; a tall one grows up
-    if (s->g.phase == PH_PERK) {   // the reward buttons stack up from the bottom: sit just above them
+    if (s->g.phase == PH_PERK || s->g.phase == PH_PLACE) {   // the reward buttons stack up from the bottom: sit just above them
         TouchButton b[DASH_MAX_BUTTONS];
         int n = dash_buttons(s, b, DASH_MAX_BUTTONS);
         for (int i = 0; i < n; i++) if (b[i].y - h - 4 < y) y = b[i].y - h - 4;
@@ -147,6 +177,44 @@ int dash_boss_hp(const Session *s) {
     const Enemy *boss = NULL;   // the last one, as the GBA's side panel picks it
     for (int i = 0; i < g->nEnemies && i < MAX_ENEMIES; i++) if (g->enemies[i].type == E_BOSS) boss = &g->enemies[i];
     return boss ? (int)((boss->hp + 255) >> 8) : -1;
+}
+
+const char *dash_hint_text(const Session *s) {
+    if (s->msgTimer > 0 || s->hintDir < 0 || s->g.phase == PH_NIGHT || s->g.phase == PH_PLACE) return NULL;
+    return s->hintDir == D_RIGHT ? "Hint: press A, then RIGHT" : "Hint: press A, then DOWN";
+}
+
+const char *dash_menu_text(int id, int variant) {
+    switch (id) {
+    case DM_SCORES: return "Scores to Beat";
+    case DM_TITLE_HINT0: return "UP/DOWN, then A - or tap";
+    case DM_TITLE_HINT1: return "SELECT: gallery";
+    case DM_PAUSED: return "Paused";
+    case DM_PAUSE_HINT0: return "A: resume  B: save & quit  R: how to play";
+    case DM_PAUSE_HINT1: return "SELECT: tips  L: music  START: resume";
+    case DM_PLACE_TITLE: return "Place your reward";
+    case DM_PLACE_HINT: return variant ? "LEFT/RIGHT: move   A: place here" : "D-pad: move   A: place here";
+    case DM_OVER_HINT: return "A: back to title";
+    case DM_OVER_BEST: return "Your best runs";
+    case DM_YOU: return "You";
+    case DM_SUM_MICE: return "Mice beaten";
+    case DM_SUM_KINGS: return "Rat Kings beaten";
+    case DM_SUM_MERGES: return "Merges";
+    case DM_SUM_COMBO: return "Best combo";
+    case DM_SUM_HEARTS: return "Hearts lost";
+    case DM_SUM_CAT: return "Best cat";
+    case DM_NONE_YET: return "none yet";
+    case DM_NONE: return "none";
+    case DM_REWARD_HEAD: return "%s beaten! Choose a reward";
+    case DM_REWARD_HINT: return "Tap a reward to select it, tap again to take it";
+    case DM_OVER_HEAD: return "The %s has fallen";
+    }
+    return "";
+}
+
+void dash_help_footer(const Session *s, char *out, int cap) {
+    int page = s->helpPage < HELP_PAGES ? s->helpPage : HELP_PAGES - 1;
+    snprintf(out, (size_t)cap, "%s %d/%d %s     B: back", page > 0 ? "<" : " ", page + 1, HELP_PAGES, page < HELP_PAGES - 1 ? ">" : " ");
 }
 
 // ---- Text --------------------------------------------------------------------------

@@ -15,6 +15,7 @@ static inline int cell_y(int row) {
     if (row == WATER_ROW) return FY0 + BH * CELLPX + SHOREH - 8;
     return FY0 + CELLPX * row;
 }
+#define SHOT_FRAMES 6   // a shot sprite's flight from the cat to its target (fieldview.c draws it, fxfeed.c times its trail and impact)
 // Screen y for a mouse's depth (Q16 rows): the GBA's depth_py with CELLPX as the pitch.
 static inline int depth_y(int32_t q16) { return FY0 + (int)(((int64_t)q16 * CELLPX) >> 16); }
 

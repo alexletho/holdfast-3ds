@@ -58,9 +58,25 @@ func card(_ kind: Kind, _ tier: Int, _ p: Pen) {
     p.fill(Pen.ellipse(50, 84, 25, 5.5), RGB.ink.alpha(0.2))   // the cat's shadow
 }
 
+/// The level mark: a dark tag across the bottom of the card with one bright star per level, drawn over the cat so the
+/// level reads at a glance (the stars used to sit behind the cat's paws). Star i of `tier` is centred at starX(tier, i).
+let starStep: CGFloat = 17, starY: CGFloat = 84
+func starX(_ tier: Int, _ i: Int) -> CGFloat { 50 + CGFloat(i) * starStep - CGFloat(tier - 1) * starStep / 2 }
+func levelTag(_ tier: Int, _ p: Pen) {
+    let w = CGFloat(tier - 1) * starStep + 22
+    p.fill(Pen.rect(50 - w / 2, starY - 10, w, 20, r: 10), RGB.ink.alpha(0.78))
+}
 func star(_ tier: Int, _ i: Int, _ p: Pen) {
-    let x = 50 + CGFloat(i) * 15 - CGFloat(tier - 1) * 7.5
-    p.shade(Pen.star(x, 91, points: 4, outer: 8.5, inner: 3.6, rotation: 0), ArtPalette.tier(tier).lighter(0.25), gloss: false, lineWidth: 2.2)
+    p.shade(Pen.star(starX(tier, i), starY, points: 4, outer: 9.5, inner: 4, rotation: 0), (tier == 1 ? RGB.white : ArtPalette.tier(tier).lighter(0.45)),
+            gloss: false, lineWidth: 2.4)
+}
+/// The tag and its stars as rig parts, appended after the body so they draw on top. `parent` is the card (or nil).
+func levelParts(_ tier: Int, parent: String?) -> [PartSpec] {
+    var parts = [PartSpec(name: "tag", role: "NONE", parent: parent, pivot: (50, starY)) { p in levelTag(tier, p) }]
+    for i in 0..<tier {
+        parts.append(PartSpec(name: "star\(i + 1)", role: "STAR\(i + 1)", parent: parent, pivot: (starX(tier, i), starY)) { p in star(tier, i, p) })
+    }
+    return parts
 }
 
 /// One arm: it hangs from its shoulder (the first point, its pivot) to the paw.
@@ -86,10 +102,8 @@ private func catRig(_ f: CatFamily, _ tier: Int) -> RigSpec {
         parts.append(PartSpec(name: "glow", role: "GLOW", parent: nil, pivot: (50, 50)) { p in radialGlow(p, 50, 50, 66, gold, 0.75) })
     }
     parts.append(PartSpec(name: "card", role: "CARD", parent: nil, pivot: (50, 96)) { p in card(f.kind, tier, p) })
-    for i in 0..<tier {
-        parts.append(PartSpec(name: "star\(i + 1)", role: "STAR\(i + 1)", parent: "card", pivot: (50 + CGFloat(i) * 15 - CGFloat(tier - 1) * 7.5, 91)) { p in star(tier, i, p) })
-    }
     parts += catBody(f, tier)
+    parts += levelParts(tier, parent: "card")
     return RigSpec(name: "\(f.name)\(tier)", pxPerUnit: 0.64, parts: parts)
 }
 
@@ -443,7 +457,6 @@ private func snowflake(_ p: Pen, _ x: CGFloat, _ y: CGFloat, _ r: CGFloat, _ c: 
 /// The earmuffs: a blue band over the head to a cup on each cheek side; IV has gold cup rims and band studs. III adds
 /// the snowflake headband across the forehead.
 private func earmuffs(_ tier: Int, _ p: Pen) {
-    let trim = tier >= 4 ? gold : iceBlue.lighter(0.4)
     let band = CGMutablePath(); band.move(to: CGPoint(x: 21, y: 47))   // a wide arch over the ears
     band.addCurve(to: CGPoint(x: 79, y: 47), control1: CGPoint(x: 17, y: -2), control2: CGPoint(x: 83, y: -2))
     p.stroke(band, .ink, width: 8.5)
@@ -575,10 +588,6 @@ func icebergRig(_ tier: Int) -> RigSpec {
     var parts: [PartSpec] = []
     if tier >= 4 { parts.append(PartSpec(name: "glow", role: "GLOW", parent: nil, pivot: (50, 50)) { p in radialGlow(p, 50, 50, 66, gold, 0.75) }) }
     parts.append(PartSpec(name: "berg", role: "ITEM", parent: nil, pivot: (50, 80)) { p in berg(tier, p) })
-    for i in 0..<tier {
-        let x = 50 + CGFloat(i) * 15 - CGFloat(tier - 1) * 7.5
-        parts.append(PartSpec(name: "star\(i + 1)", role: "STAR\(i + 1)", parent: nil, pivot: (x, 91)) { p in star(tier, i, p) })
-    }
     // The carded cat's parts, shrunk onto the seat; the body rides the berg.
     for c in catBody(bergCat, tier) {
         let (px, py) = seated(c.pivot.0, c.pivot.1)
@@ -588,6 +597,7 @@ func icebergRig(_ tier: Int) -> RigSpec {
             p.ctx.restoreGState()
         })
     }
+    parts += levelParts(tier, parent: nil)
     return RigSpec(name: "berg\(tier)", pxPerUnit: 0.64, parts: parts)
 }
 

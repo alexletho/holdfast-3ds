@@ -36,7 +36,7 @@ static void fix_sum(size_t n) { uint32_t sum = sum_bytes(bytes, n - 4); memcpy(b
 
 static void make_session(Session *s) {
     session_init(s);
-    session_new_game(s, 7);
+    session_new_game(s, 7); (s)->coach.n = 0;   // (the opening tips are the coach tests' business)
     s->g.moves = 10;
     s->cx = 1; s->cy = 1;
     Input a = {BTN_A, BTN_A, BTN_A, 0}, r = {BTN_RIGHT, BTN_RIGHT, BTN_RIGHT, 0};

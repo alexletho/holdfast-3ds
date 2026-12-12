@@ -14,6 +14,8 @@ static char *text;                 // the script file, split in place into token
 static char *tokens[MAX_TOKENS];
 static int nTokens, pos, waitFrames;
 static bool active, quit, releaseNext;
+static int art;                    // set:art=N
+static int tipsReq = -1;           // set:tips=on/off, until the app takes it (script_tips)
 static uint32_t pressed;           // keys for the coming frame
 static uint32_t held;              // keys held down across frames (HB ... RB)
 // A shot in progress: ARMED waits for the next frame to be drawn, DRAWN has noted that frame's framebuffers,
@@ -56,6 +58,7 @@ void script_init(void) {
 }
 
 bool script_active(void) { return active; }
+int script_tips(void) { int r = tipsReq; tipsReq = -1; return r; }
 bool script_wants_quit(void) { return quit; }
 
 uint32_t script_keys(uint32_t realKeysHeld) { return active ? pressed | held : realKeysHeld; }
@@ -131,6 +134,8 @@ void script_frame_ending(void) {
     shotState = SHOT_DRAWN;
 }
 
+int script_art(void) { return art; }
+
 bool script_after_frame(Game *g) {
     bool changed = false;
     if (!active || quit) return false;
@@ -152,13 +157,30 @@ bool script_after_frame(Game *g) {
         if (!strcmp(t, "quit")) { quit = true; return changed; }
         if (!strcmp(t, "set:mixed")) { scen_mixed(g); changed = true; continue; }
         if (!strcmp(t, "set:mice")) { scen_mice(g); continue; }
+        if (!strcmp(t, "set:frail")) { scen_frail(g); continue; }
         if (!strcmp(t, "set:endnight")) { scen_endnight(g); continue; }
         if (!strcmp(t, "set:walls")) { scen_walls(g); changed = true; continue; }
         if (!strcmp(t, "set:boss")) { scen_boss(g); continue; }
         if (!strcmp(t, "set:crowd")) { scen_crowd(g); continue; }
+        if (!strcmp(t, "set:match")) { scen_match(g); changed = true; continue; }
+        if (!strcmp(t, "set:burst")) { scen_burst(g); continue; }
         if (!strncmp(t, "set:day=", 8)) { g->day = (int16_t)atoi(t + 8); continue; }
+        if (!strncmp(t, "set:bosslane=", 13)) { g->bossLane = (uint8_t)atoi(t + 13); continue; }   // the Rat King's lane (1..BW), as picked the day before
         if (!strncmp(t, "set:moves=", 10)) { g->moves = (int16_t)atoi(t + 10); continue; }
         if (!strncmp(t, "set:hearts=", 11)) { scen_hearts(g, atoi(t + 11)); continue; }
+        if (!strncmp(t, "set:art=", 8)) { art = atoi(t + 8); continue; }
+        if (!strcmp(t, "set:tips=on")) { tipsReq = 1; continue; }
+        if (!strcmp(t, "set:tips=off")) { tipsReq = 0; continue; }
+        if (!strcmp(t, "set:reward")) {   // the reward choice with three fixed offers: a placed Gun Cat, hearts, richer chests
+            g->offered[0] = (Offer){P_PLACE, K_LAUNCHER, 2}; g->offered[1] = (Offer){P_HEARTS, 0, 5}; g->offered[2] = (Offer){P_RICH_CACHES, 0, 10};
+            g->nOffered = 3; g->phase = PH_PERK; continue;
+        }
+        if (!strcmp(t, "set:place") || !strcmp(t, "set:place=ice")) {   // placing a reward: a Gun Cat II, or an Iceberg Cat II
+            g->pending = (Tile){900, t[9] ? K_ICEBERG : K_LAUNCHER, 2}; g->phase = PH_PLACE; continue;
+        }
+        if (!strcmp(t, "set:over")) {   // game over with some stats
+            g->phase = PH_OVER; g->day = 8; g->miceBeaten = 312; g->kingsBeaten = 1; g->merges = 57; g->bestCombo = 3; g->heartsLost = 21; continue;
+        }
         if (!strncmp(t, "set:event=", 10)) { g->event = (uint8_t)atoi(t + 10); continue; }
         uint32_t k = key_token(t);
         if (k) { pressed = k; releaseNext = true; return changed; }

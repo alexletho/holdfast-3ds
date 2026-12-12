@@ -13,6 +13,7 @@ parts/archer1_head.png
 parts/archer1_star1.png
 parts/archer1_string_l.png
 parts/archer1_string_u.png
+parts/archer1_tag.png
 parts/archer1_tail.png
 parts/archer2_arm_l.png
 parts/archer2_arm_r.png
@@ -30,6 +31,7 @@ parts/archer2_star1.png
 parts/archer2_star2.png
 parts/archer2_string_l.png
 parts/archer2_string_u.png
+parts/archer2_tag.png
 parts/archer2_tail.png
 parts/archer3_arm_l.png
 parts/archer3_arm_r.png
@@ -49,6 +51,7 @@ parts/archer3_star2.png
 parts/archer3_star3.png
 parts/archer3_string_l.png
 parts/archer3_string_u.png
+parts/archer3_tag.png
 parts/archer3_tail.png
 parts/archer4_arm_l.png
 parts/archer4_arm_r.png
@@ -70,6 +73,7 @@ parts/archer4_star3.png
 parts/archer4_star4.png
 parts/archer4_string_l.png
 parts/archer4_string_u.png
+parts/archer4_tag.png
 parts/archer4_tail.png
 parts/berg1_arm_l.png
 parts/berg1_arm_r.png
@@ -81,6 +85,7 @@ parts/berg1_eyes.png
 parts/berg1_eyes_shut.png
 parts/berg1_head.png
 parts/berg1_star1.png
+parts/berg1_tag.png
 parts/berg1_tail.png
 parts/berg2_arm_l.png
 parts/berg2_arm_r.png
@@ -93,6 +98,7 @@ parts/berg2_eyes_shut.png
 parts/berg2_head.png
 parts/berg2_star1.png
 parts/berg2_star2.png
+parts/berg2_tag.png
 parts/berg2_tail.png
 parts/berg3_arm_l.png
 parts/berg3_arm_r.png
@@ -106,6 +112,7 @@ parts/berg3_head.png
 parts/berg3_star1.png
 parts/berg3_star2.png
 parts/berg3_star3.png
+parts/berg3_tag.png
 parts/berg3_tail.png
 parts/berg4_arm_l.png
 parts/berg4_arm_r.png
@@ -122,6 +129,7 @@ parts/berg4_star1.png
 parts/berg4_star2.png
 parts/berg4_star3.png
 parts/berg4_star4.png
+parts/berg4_tag.png
 parts/berg4_tail.png
 parts/catnip_leaf_l.png
 parts/catnip_leaf_r.png
@@ -133,12 +141,14 @@ parts/chest1_card.png
 parts/chest1_glint.png
 parts/chest1_lid.png
 parts/chest1_star1.png
+parts/chest1_tag.png
 parts/chest2_body.png
 parts/chest2_card.png
 parts/chest2_glint.png
 parts/chest2_lid.png
 parts/chest2_star1.png
 parts/chest2_star2.png
+parts/chest2_tag.png
 parts/chest3_body.png
 parts/chest3_card.png
 parts/chest3_glint.png
@@ -146,6 +156,7 @@ parts/chest3_lid.png
 parts/chest3_star1.png
 parts/chest3_star2.png
 parts/chest3_star3.png
+parts/chest3_tag.png
 parts/chest4_body.png
 parts/chest4_card.png
 parts/chest4_glint.png
@@ -155,9 +166,21 @@ parts/chest4_star1.png
 parts/chest4_star2.png
 parts/chest4_star3.png
 parts/chest4_star4.png
+parts/chest4_tag.png
 parts/coin_coin.png
 parts/coin_shadow.png
 parts/feather_feather.png
+parts/guide_arm_r.png
+parts/guide_body.png
+parts/guide_cap.png
+parts/guide_ear_l.png
+parts/guide_ear_r.png
+parts/guide_eyes.png
+parts/guide_eyes_shut.png
+parts/guide_head.png
+parts/guide_mouth.png
+parts/guide_mouth_open.png
+parts/guide_tail.png
 parts/gun1_arm_l.png
 parts/gun1_arm_r.png
 parts/gun1_body.png
@@ -171,6 +194,7 @@ parts/gun1_hat.png
 parts/gun1_head.png
 parts/gun1_muzzle.png
 parts/gun1_star1.png
+parts/gun1_tag.png
 parts/gun1_tail.png
 parts/gun2_arm_l.png
 parts/gun2_arm_r.png
@@ -187,6 +211,7 @@ parts/gun2_muzzle.png
 parts/gun2_scarf.png
 parts/gun2_star1.png
 parts/gun2_star2.png
+parts/gun2_tag.png
 parts/gun2_tail.png
 parts/gun3_arm_l.png
 parts/gun3_arm_r.png
@@ -204,6 +229,7 @@ parts/gun3_scarf.png
 parts/gun3_star1.png
 parts/gun3_star2.png
 parts/gun3_star3.png
+parts/gun3_tag.png
 parts/gun3_tail.png
 parts/gun4_arm_l.png
 parts/gun4_arm_r.png
@@ -223,6 +249,7 @@ parts/gun4_star1.png
 parts/gun4_star2.png
 parts/gun4_star3.png
 parts/gun4_star4.png
+parts/gun4_tag.png
 parts/gun4_tail.png
 parts/ice1_arm_l.png
 parts/ice1_arm_r.png
@@ -236,6 +263,7 @@ parts/ice1_hat.png
 parts/ice1_head.png
 parts/ice1_puff.png
 parts/ice1_star1.png
+parts/ice1_tag.png
 parts/ice1_tail.png
 parts/ice2_arm_l.png
 parts/ice2_arm_r.png
@@ -251,6 +279,7 @@ parts/ice2_puff.png
 parts/ice2_scarf.png
 parts/ice2_star1.png
 parts/ice2_star2.png
+parts/ice2_tag.png
 parts/ice2_tail.png
 parts/ice3_arm_l.png
 parts/ice3_arm_r.png
@@ -267,6 +296,7 @@ parts/ice3_scarf.png
 parts/ice3_star1.png
 parts/ice3_star2.png
 parts/ice3_star3.png
+parts/ice3_tag.png
 parts/ice3_tail.png
 parts/ice4_arm_l.png
 parts/ice4_arm_r.png
@@ -285,6 +315,7 @@ parts/ice4_star1.png
 parts/ice4_star2.png
 parts/ice4_star3.png
 parts/ice4_star4.png
+parts/ice4_tag.png
 parts/ice4_tail.png
 parts/icecube_cube.png
 parts/icecube_glint.png
@@ -340,6 +371,7 @@ parts/tower1_eyes.png
 parts/tower1_eyes_shut.png
 parts/tower1_head.png
 parts/tower1_star1.png
+parts/tower1_tag.png
 parts/tower1_tail.png
 parts/tower2_arm_l.png
 parts/tower2_arm_r.png
@@ -353,6 +385,7 @@ parts/tower2_head.png
 parts/tower2_scarf.png
 parts/tower2_star1.png
 parts/tower2_star2.png
+parts/tower2_tag.png
 parts/tower2_tail.png
 parts/tower3_arm_l.png
 parts/tower3_arm_r.png
@@ -368,6 +401,7 @@ parts/tower3_scarf.png
 parts/tower3_star1.png
 parts/tower3_star2.png
 parts/tower3_star3.png
+parts/tower3_tag.png
 parts/tower3_tail.png
 parts/tower4_arm_l.png
 parts/tower4_arm_r.png
@@ -385,6 +419,7 @@ parts/tower4_star1.png
 parts/tower4_star2.png
 parts/tower4_star3.png
 parts/tower4_star4.png
+parts/tower4_tag.png
 parts/tower4_tail.png
 parts/yarn_ball.png
 parts/yarn_shadow.png

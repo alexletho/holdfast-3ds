@@ -9,7 +9,7 @@
 #               at the top-left, or cut off sideways), the scissor mapping in 3ds/source/scissor.h is wrong: fix it there.
 #   day_sea2    30 frames on: the sea's other frame (the waves moved), everything else still.
 #   night       the same walls at night under the blue tint, cats still only inside the openings, mice walking up.
-w30 A w20 shot:day_start
+w30 A w45 shot:day_start
 set:walls w10 shot:day_walls
 w31 shot:day_sea2
 RT w4 RT w2 set:mixed set:mice w20 shot:night

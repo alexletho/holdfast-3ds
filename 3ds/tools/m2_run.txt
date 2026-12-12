@@ -4,7 +4,7 @@
 # push merges three coins. In the gallery L is the d-pad left (page back) and R the d-pad right (page forward);
 # LT (the L shoulder) switches idle and RT (the R shoulder) shows the crowd.
 w30
-A w20 shot:day_start
+A w45 shot:day_start
 A L w6 shot:day_swap
 w20
 LT w6 shot:day_undo

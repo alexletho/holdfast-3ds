@@ -13,8 +13,13 @@ static const int8_t BOUNCE[4] = {3, 4, 2, 1};
 static Tile *disp_at(BoardAnim *a, int x, int y) { return y == WALL_ROW ? &a->next[x] : y == WATER_ROW ? &a->water[x] : &a->board[y][x]; }
 
 static void sfx(BoardAnim *a, int id) { if (a->nSfx < (int)sizeof a->sfx) a->sfx[a->nSfx++] = (uint8_t)id; }
-static void say(BoardAnim *a, const char *t) { snprintf(a->msg, sizeof a->msg, "%s", t); }
-static void clear_out(BoardAnim *a) { a->nSfx = 0; a->msg[0] = 0; }
+static void say(BoardAnim *a, const char *t) { snprintf(a->msg, sizeof a->msg, "%s", t); a->msgWhere = MSG_BOTTOM; }
+// A message that floats over the field: at cell (x, y) from `frame`, or mid-field when the cell is off the board (x < 0).
+static void say_float(BoardAnim *a, const char *t, int x, int y, uint32_t frame) {
+    say(a, t);
+    a->msgWhere = x < 0 ? MSG_FIELD : MSG_CELL; a->msgX = (int8_t)x; a->msgY = (int8_t)y; a->msgFrame = frame;
+}
+static void clear_out(BoardAnim *a) { a->nSfx = 0; a->msg[0] = 0; a->msgWhere = MSG_BOTTOM; }
 
 static void show(BoardAnim *a, const Game *g) {
     memcpy(a->board, g->board, sizeof a->board);
@@ -37,6 +42,10 @@ static void add_write(BoardAnim *a, int x, int y, Tile t) {
     if (a->nWrites >= BA_MOVERS) return;
     a->writes[a->nWrites].x = (int8_t)x; a->writes[a->nWrites].y = (int8_t)y; a->writes[a->nWrites].t = t; a->nWrites++;
 }
+static void add_bonus(BoardAnim *a, int x, int y, uint32_t frame) {
+    if (a->nBonus >= BA_BONUSES) { memmove(a->bonus, a->bonus + 1, (BA_BONUSES - 1) * sizeof a->bonus[0]); a->nBonus = BA_BONUSES - 1; }
+    a->bonus[a->nBonus++] = (BonusMark){(int8_t)x, (int8_t)y, frame};
+}
 static void add_pop(BoardAnim *a, uint16_t id, uint32_t frame) {
     if (!id) return;
     if (a->nPops >= BA_POPS) { memmove(a->pops, a->pops + 1, (BA_POPS - 1) * sizeof a->pops[0]); a->nPops = BA_POPS - 1; }
@@ -58,7 +67,7 @@ static bool next_phase(BoardAnim *a, const EventLog *log, uint32_t frame) {
             disp_at(a, e->ax, e->ay)->id = 0;
             disp_at(a, e->bx, e->by)->id = 0;
             add_mover(a, ta, cell_x(e->ax), cell_y(e->ay), cell_x(e->bx), cell_y(e->by), 0, 14, 0, frame);
-            add_mover(a, tb, cell_x(e->bx), cell_y(e->by), cell_x(e->ax), cell_y(e->ay), 0, 14, 0, frame);
+            add_mover(a, tb, cell_x(e->bx), cell_y(e->by), cell_x(e->ax), cell_y(e->ay), 0, 14, 3, frame);   // the pushed one eases out
             add_write(a, e->bx, e->by, ta);
             add_write(a, e->ax, e->ay, tb);
             a->phaseLen = 15;
@@ -105,7 +114,8 @@ static bool next_phase(BoardAnim *a, const EventLog *log, uint32_t frame) {
                     if (m->tile.kind == K_CACHE) { snprintf(t, sizeof t, "%s!", CHEST_NAME[m->tile.tier <= MAX_TIER ? m->tile.tier : MAX_TIER]); say(a, t); }
                     else if (m->tile.tier == 1 && m->tile.kind < K_COUNT) { snprintf(t, sizeof t, "%s!", BUILT_NAME[m->tile.kind]); say(a, t); }
                 } else {
-                    snprintf(t, sizeof t, "+%d%s", m->value, m->value == 1 ? " move" : " moves"); say(a, t);
+                    if (m->tile.kind <= 1) add_bonus(a, m->ax, m->ay, frame + 12);
+                    snprintf(t, sizeof t, "+%d%s", m->value, m->value == 1 ? " move" : " moves"); say_float(a, t, m->ax, m->ay, frame + 12);
                 }
             }
             a->phaseLen = 16;
@@ -130,9 +140,10 @@ static bool next_phase(BoardAnim *a, const EventLog *log, uint32_t frame) {
         }
         case EV_BONUS:
             sfx(a, SFX_BONUS);
+            if (e->tile.kind <= 1) add_bonus(a, e->ax, e->ay, frame);
             if (e->tile.kind == 1) snprintf(t, sizeof t, "Combo! +%d", e->value);
             else snprintf(t, sizeof t, "+%d%s", e->value, e->value == 1 ? " move" : " moves");
-            say(a, t);
+            say_float(a, t, e->tile.kind == 1 ? -1 : e->ax, e->ay, frame);
             a->evPos++;
             break;
         case EV_UPGRADED:
@@ -183,7 +194,7 @@ void boardanim_sync(BoardAnim *a, const Game *g) {
     stop(a, g);
     a->phaseT = a->phaseLen = a->evPos = 0;
     a->quake = 0;
-    a->nPops = 0;
+    a->nPops = a->nBonus = 0;
     clear_out(a);
 }
 
@@ -222,7 +233,30 @@ void boardanim_start_shuffle(BoardAnim *a, const Game *g, uint32_t frame) {
     a->animating = true;
     a->quake = 40;
     sfx(a, SFX_BOSS_DIE);
-    say(a, "Earthquake!");
+    say_float(a, "Earthquake!", -1, -1, frame);
+}
+
+// A new game: the board is empty and every cell falls in from above, a column 3 frames after the one before it.
+void boardanim_start_drop(BoardAnim *a, const Game *g, uint32_t frame) {
+    clear_out(a);
+    memset(a->board, 0, sizeof a->board);
+    memcpy(a->next, g->next, sizeof a->next);
+    memcpy(a->water, g->water, sizeof a->water);
+    a->nMovers = a->nWrites = a->nPops = a->nBonus = 0;
+    int longest = 0;
+    for (int x = 0; x < BW; x++)
+        for (int y = 0; y < BH; y++) {
+            Tile t = g->board[y][x];
+            if (!t.id) { a->board[y][x] = t; continue; }
+            int delay = x * 3, dur = 10 + 3 * y;   // the lower rows fall farther and land later
+            add_mover(a, t, cell_x(x), -CELLPX, cell_x(x), cell_y(y), delay, dur, 1, frame);
+            add_write(a, x, y, t);
+            if (delay + dur > longest) longest = delay + dur;
+        }
+    a->phaseT = 0; a->phaseLen = longest + 1;
+    a->evPos = MAX_EVENTS;   // no events follow
+    a->animating = true;
+    a->quake = 0;
 }
 
 void boardanim_step(BoardAnim *a, const Game *g, const EventLog *log, uint32_t frame) {
@@ -240,7 +274,10 @@ bool boardanim_mover_pos(const Mover *m, int phaseT, int *x, int *y) {
     int t = phaseT - m->delay;
     if (m->done || t < 0 || t >= m->dur) return false;
     int dx = m->x1 - m->x0, dy = m->y1 - m->y0, d = m->dur;
-    if (m->ease == 2) {   // tossed: speeds up as it flies off the screen
+    if (m->ease == 3) {   // pushed aside: fast at first, slowing into its cell
+        int k = d * d - (d - t) * (d - t);
+        *x = m->x0 + dx * k / (d * d); *y = m->y0 + dy * k / (d * d);
+    } else if (m->ease == 2) {   // tossed: speeds up as it flies off the screen
         *x = m->x0 + dx * t * t / (d * d); *y = m->y0 + dy * t * t / (d * d);
     } else if (m->ease && d >= 10) {   // falling: speed up, then a little bounce on landing
         int fall = d - 4;
@@ -256,9 +293,25 @@ bool boardanim_mover_pos(const Mover *m, int phaseT, int *x, int *y) {
 uint32_t boardanim_mover_open(const Mover *m) { return m->style == 2 ? m->start : 0; }
 
 float boardanim_mover_alpha(const Mover *m, int phaseT) {
+    if (m->ease == 2 && m->dur) {   // tossed: gone by the last frame it is drawn
+        float u = (float)(phaseT - m->delay) / (float)(m->dur < BA_TOSS_SHOWN ? m->dur : BA_TOSS_SHOWN);
+        return u <= 0 ? 1 : u >= 1 ? 0 : 1 - u;
+    }
     if (m->style != 2 || m->dur == 0) return 1;
     float u = (float)(phaseT - m->delay) / (float)m->dur;   // slow at first, so the lid's flip shows
     return u <= 0 ? 1 : u >= 1 ? 0 : 1 - u * u;
+}
+
+float boardanim_mover_spin(const Mover *m, int phaseT) {
+    if (m->ease != 2 || m->dur == 0) return 0;
+    float u = (float)(phaseT - m->delay) / (float)(m->dur < BA_TOSS_SHOWN ? m->dur : BA_TOSS_SHOWN);   // 1.5 turns over what is drawn
+    return u <= 0 ? 0 : 9.42478f * (u > 1 ? 1 : u);
+}
+
+uint32_t boardanim_mover_splash(const Mover *m) {
+    if (m->ease != 2 || m->style != 0) return 0;
+    if (m->y1 < BA_SCREEN_H && m->y0 < cell_y(WATER_ROW)) return 0;   // flew off a side from the board: no water there
+    return m->start + (m->dur < BA_TOSS_SHOWN ? m->dur : BA_TOSS_SHOWN);
 }
 
 uint32_t boardanim_pop_frame(const BoardAnim *a, uint16_t id) {

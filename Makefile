@@ -33,9 +33,10 @@ test:
 	cc -std=c99 -O2 -Isource source/game.c source/texts.c tests/test_game.c -o build/test_game && ./build/test_game
 
 test3ds:
+	3ds/tools/check_tables.sh
 	mkdir -p build
 	cc -std=c99 -O2 -DHOLDFAST_3DS -Isource source/game.c tests/test_game.c -o build/test_game3ds && ./build/test_game3ds
-	cc -std=c99 -O2 -DHOLDFAST_3DS -DSAVE3DS_TEST_HOOKS -Isource -I3ds/source source/game.c source/texts.c 3ds/source/session.c 3ds/source/boardanim.c 3ds/source/save3ds.c 3ds/source/dash_text.c 3ds/source/rig.c 3ds/source/rigdata.c 3ds/source/rigs.c 3ds/source/puppet.c 3ds/source/nightanim.c tests/scenarios.c tests/test_session.c tests/test_save3ds.c tests/test_dash.c tests/test_rig.c tests/test_boardanim.c tests/test_nightanim.c tests/test_scissor.c tests/test3ds_main.c -o build/test3ds && ./build/test3ds
+	cc -std=c99 -O2 -DHOLDFAST_3DS -DSAVE3DS_TEST_HOOKS -DSTRESS_HOST -Isource -I3ds/source source/game.c source/texts.c 3ds/source/session.c 3ds/source/boardanim.c 3ds/source/save3ds.c 3ds/source/dash_text.c 3ds/source/rig.c 3ds/source/rigdata.c 3ds/source/rigs.c 3ds/source/puppet.c 3ds/source/nightanim.c 3ds/source/fx.c 3ds/source/fxfeed.c 3ds/source/weather.c 3ds/source/light.c 3ds/source/synth.c 3ds/source/sfx_data.c 3ds/source/music_data.c 3ds/source/audioq.c 3ds/source/coach.c 3ds/source/floattext.c 3ds/source/stress.c tests/scenarios.c tests/test_session.c tests/test_save3ds.c tests/test_dash.c tests/test_rig.c tests/test_boardanim.c tests/test_nightanim.c tests/test_scissor.c tests/test_fx.c tests/test_fxfeed.c tests/test_weather.c tests/test_light.c tests/test_synth.c tests/test_audioq.c tests/test_coach.c tests/test_floattext.c tests/test_stress.c tests/test3ds_main.c -o build/test3ds && ./build/test3ds
 
 balance:
 	cc -std=c99 -O2 -Isource tests/balance.c -o build/balance && ./build/balance 200

@@ -172,9 +172,6 @@ func chestRig(_ tier: Int) -> RigSpec {
         parts.append(PartSpec(name: "glow", role: "GLOW", parent: nil, pivot: (50, 50)) { p in radialGlow(p, 50, 50, 66, coinGold, 0.75) })
     }
     parts.append(PartSpec(name: "card", role: "CARD", parent: nil, pivot: (50, 96)) { p in card(.cache, tier, p) })
-    for i in 0..<tier {
-        parts.append(PartSpec(name: "star\(i + 1)", role: "STAR\(i + 1)", parent: "card", pivot: (50 + CGFloat(i) * 15 - CGFloat(tier - 1) * 7.5, 91)) { p in star(tier, i, p) })
-    }
     parts.append(PartSpec(name: "body", role: "BODY", parent: nil, pivot: (50, 84)) { p in
         // The inside, seen once the lid is open: dark, with coins heaped in it.
         p.shade(Pen.rect(24, 49, 52, 12, r: 3), RGB(0x3A2A24), gloss: false, lineWidth: 3)
@@ -204,6 +201,7 @@ func chestRig(_ tier: Int) -> RigSpec {
     parts.append(PartSpec(name: "glint", role: "GLINT", parent: "body", pivot: (33, 43)) { p in
         p.shade(Pen.star(33, 43, points: 4, outer: 10, inner: 3.4, rotation: 0), RGB.white, gloss: false, lineWidth: 1.8)
     })
+    parts += levelParts(tier, parent: "card")
     return RigSpec(name: "chest\(tier)", pxPerUnit: 0.64, parts: parts)
 }
 

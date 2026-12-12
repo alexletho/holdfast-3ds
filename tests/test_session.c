@@ -24,7 +24,7 @@ static void settle(Session *s) { for (int i = 0; i < 300 && s->anim.animating; i
 // A board where a swap of (1,1) and (2,1) matches nothing, 10 moves, day phase, cursor on (1,1).
 static void quiet_day(Session *s, int moves) {
     session_init(s);
-    session_new_game(s, 1);
+    session_new_game(s, 1); (s)->coach.n = 0;   // (the opening tips are the coach tests' business)
     s->wantSave = false;
     for (int y = 0; y < BH; y++)
         for (int x = 0; x < BW; x++) s->g.board[y][x] = (Tile){(uint16_t)(1000 + y * BW + x), (uint8_t)((x + 2 * y) % 5), 0};
@@ -227,7 +227,9 @@ static void test_touch_picks_reward(void) {
     S.g.offered[0] = (Offer){P_EXTRA_MOVES, 0, 0};
     S.g.offered[1] = (Offer){P_PLACE, K_LANCER, 1};
     tap(&S, TA_PERK1);
-    CHECK(S.g.phase == PH_PLACE && S.g.pending.kind == K_LANCER, "touch picks the second reward");
+    CHECK(S.g.phase == PH_PERK && S.perkSel == 1, "the first tap on an offer only selects it");
+    tap(&S, TA_PERK1);
+    CHECK(S.g.phase == PH_PLACE && S.g.pending.kind == K_LANCER, "a tap on the selected offer picks it");
 }
 
 static void test_game_over_records_run(void) {
@@ -270,13 +272,98 @@ static void test_gallery_pages(void) {
     press(&S, BTN_SELECT); CHECK(S.screen == SCR_SAMPLE && S.samplePage == 0, "SELECT opens the gallery on page 1");
     press(&S, BTN_LEFT); CHECK(S.samplePage == 0, "no page before the first");
     for (int i = 0; i < SAMPLE_PAGES - 1; i++) { press(&S, BTN_RIGHT); CHECK(S.samplePage == i + 1, "RIGHT turns the page"); }
-    press(&S, BTN_RIGHT); CHECK(S.samplePage == SAMPLE_PAGES - 1 && SAMPLE_PAGES == 7, "no page past the Mice");
+    press(&S, BTN_RIGHT); CHECK(S.samplePage == SAMPLE_PAGES - 1 && SAMPLE_PAGES == 8, "no page past the Effects");
     press(&S, BTN_LEFT); CHECK(S.samplePage == SAMPLE_PAGES - 2, "LEFT turns back");
     press(&S, BTN_R); CHECK(S.sampleCrowd && S.samplePage == SAMPLE_PAGES - 2, "R shows the crowd, keeping the page");
     press(&S, BTN_R); CHECK(!S.sampleCrowd, "R again leaves the crowd");
     bool idle0 = S.idleFull; press(&S, BTN_L); CHECK(S.idleFull != idle0, "L switches idle");
     press(&S, BTN_A); CHECK(S.samplePop > S.frameCount - 1, "A replays the pop");
     press(&S, BTN_B); CHECK(S.screen == SCR_TITLE, "B back to the title");
+}
+
+// The gallery's effects page: A plays the effects in turn through the game's own code, UP/DOWN cycle the event weather,
+// the run is never touched, and leaving the page leaves no effect or shake behind.
+static void open_fx_page(Session *s) {
+    session_init(s);
+    press(s, BTN_SELECT);
+    for (int i = 0; i < SAMPLE_PAGES - 1; i++) press(s, BTN_RIGHT);
+}
+static void test_fx_page(void) {
+    open_fx_page(&S);
+    CHECK(S.samplePage == SAMPLE_PAGE_FX && SAMPLE_PAGE_FX == SAMPLE_PAGES - 1, "the effects page is the last");
+    CHECK(S.fx.n == 0 && S.fxNext == 0 && S.fxShown == 0 && S.fxEvent == 0, "it opens clean");
+    // Every effect, in turn: A plays it and something shows (a particle, a flipbook, a shake, a flash or a board in motion).
+    for (int e = 0; e < FXE_COUNT; e++) {
+        CHECK(S.fxNext == e, "A plays them in order");
+        press(&S, BTN_A);
+        CHECK(S.fxShown == e + 1 && S.fxNext == (e + 1) % FXE_COUNT, "the page names what it played and what is next");
+        bool seen = false;
+        for (int i = 0; i < 40 && !seen; i++) {
+            float dx, dy;
+            fx_shake_offset(&S.fx, S.frameCount + 1, &dx, &dy);
+            for (int k = 0; k < FX_FLIPS; k++) seen |= S.fx.f[k].live != 0;
+            seen |= S.fx.n > 0 || dx != 0 || dy != 0 || S.anim.animating || fx_flash_alpha(&S.fx, S.frameCount + 1) > 0;
+            idle(&S);
+        }
+        CHECK(seen, "each effect shows something");
+        for (int i = 0; i < 120; i++) idle(&S);   // let it finish
+        CHECK(S.samplePage == SAMPLE_PAGE_FX && S.screen == SCR_SAMPLE, "still on the page");
+    }
+    CHECK(S.fxNext == 0, "the list wraps");
+    // The same effects as the game: a toss makes the splash flipbook, the Rat King makes the flash and the hard shake.
+    press(&S, BTN_A); press(&S, BTN_A); press(&S, BTN_A); press(&S, BTN_A);   // merge, chest, bonus, toss
+    bool splash = false;
+    for (int i = 0; i < 40; i++) { for (int k = 0; k < FX_FLIPS; k++) splash |= S.fx.f[k].live && S.fx.f[k].kind == FXF_SPLASH; idle(&S); }
+    CHECK(splash, "the toss plays the game's splash");
+    S.fxNext = FXE_BURST; press(&S, BTN_A);
+    CHECK(fx_flash_alpha(&S.fx, S.frameCount + 1) > 0, "the Rat King burst flashes");
+    CHECK(S.fxGame.phase == PH_NIGHT, "a night effect stages a night");
+    // UP/DOWN cycle the event (none, then each), wrapping, and the stage game and the weather follow.
+    open_fx_page(&S);
+    press(&S, BTN_DOWN); CHECK(S.fxEvent == 1 && S.fxGame.event == 1, "DOWN: the first event");
+    for (int i = 1; i < EVT_COUNT - 1; i++) press(&S, BTN_DOWN);
+    CHECK(S.fxEvent == EVT_COUNT - 1, "DOWN reaches the last event");
+    press(&S, BTN_DOWN); CHECK(S.fxEvent == 0, "DOWN wraps to none");
+    press(&S, BTN_UP); CHECK(S.fxEvent == EVT_COUNT - 1, "UP wraps back");
+    S.fxEvent = EVT_STORM; press(&S, BTN_DOWN); press(&S, BTN_UP);
+    for (int i = 0; i < 30; i++) idle(&S);
+    CHECK(S.weather.event == EVT_STORM && S.fx.n > 0, "the event's weather runs on the page");
+    // The run is never touched.
+    session_init(&S);
+    session_new_game(&S, 9); (&S)->coach.n = 0;   // (the opening tips are the coach tests' business)
+    S.wantSave = false;
+    Game before = S.g;
+    session_title(&S);
+    press(&S, BTN_SELECT);
+    for (int i = 0; i < SAMPLE_PAGES - 1; i++) press(&S, BTN_RIGHT);
+    for (int e = 0; e < FXE_COUNT; e++) { press(&S, BTN_A); for (int i = 0; i < 20; i++) idle(&S); }
+    press(&S, BTN_DOWN);
+    CHECK(memcmp(&before, &S.g, sizeof before) == 0, "the page leaves the run alone");
+}
+
+static void test_fx_page_leaves_nothing(void) {
+    float dx, dy;
+    for (int how = 0; how < 3; how++) {   // LEFT (to the page before), B (to the title), START
+        open_fx_page(&S);
+        S.fxEvent = EVT_STORM - 1; press(&S, BTN_DOWN);
+        S.fxNext = FXE_BURST; press(&S, BTN_A);   // flash, shake, sparks
+        for (int i = 0; i < 5; i++) idle(&S);
+        CHECK(S.fx.n > 0, "effects are live on the page");
+        fx_shake_offset(&S.fx, S.frameCount + 1, &dx, &dy);
+        CHECK(dx != 0 || dy != 0 || S.fx.shakeAmp > 0, "and the room is shaking");
+        press(&S, how == 0 ? BTN_LEFT : how == 1 ? BTN_B : BTN_START);
+        CHECK(S.fx.n == 0 && S.fx.shakeAmp == 0 && fx_flash_alpha(&S.fx, S.frameCount + 1) == 0, "leaving clears every effect, the shake and the flash");
+        for (int k = 0; k < FX_FLIPS; k++) CHECK(!S.fx.f[k].live, "no flipbook left");
+        CHECK(S.weather.event == 0, "and the weather");
+        CHECK(S.light.night == 0 && !S.anim.animating, "the light and the board display are the run's again");
+        for (int i = 0; i < 30; i++) idle(&S);
+        CHECK(S.fx.n == 0, "nothing starts up again off the page");
+    }
+    // Coming back through the gallery on the same page starts clean.
+    open_fx_page(&S);
+    press(&S, BTN_B);
+    press(&S, BTN_SELECT);
+    CHECK(S.samplePage == SAMPLE_PAGE_FX && S.fx.n == 0 && S.fxShown == 0 && S.fxEvent == 0, "reopening the page: clean");
 }
 
 // Each pause touch button does exactly what its button does: the whole Session must come out the same.
@@ -423,7 +510,7 @@ static void test_title_grid_nav(void) {
     }
 }
 
-// The GBA announces a new weekly event even with tips off (coach_force): name, text and how long it lasts.
+// The GBA announces a new weekly event even with tips off (coach_force): a modal box with its name, text and how long it lasts.
 static void test_event_start_announced(void) {
     for (int tips = 0; tips < 2; tips++) {
         quiet_day(&S, 10);
@@ -431,15 +518,16 @@ static void test_event_start_announced(void) {
         S.g.day = 9;
         S.g.event = EVT_FOG;   // as maybe_start_event does at dawn
         idle(&S);
-        CHECK(strstr(S.msg, EVENT_NAME[EVT_FOG]) != NULL, "event start: the message names the event");
-        CHECK(strstr(S.msg, EVENT_TEXT[EVT_FOG]) != NULL, "event start: the message has the event's text");
-        CHECK(strstr(S.msg, "day 14") != NULL, "event start: until the boss on day 14");
-        CHECK(S.msgTimer >= 300, "event start: a long message");
+        CHECK(S.coach.active && S.coach.cur.id == COACH_EVENT + EVT_FOG, "event start: the coach announces it");
+        CHECK(strstr(S.coach.title, EVENT_NAME[EVT_FOG]) != NULL, "event start: the title names the event");
+        CHECK(strstr(S.coach.text, EVENT_TEXT[EVT_FOG]) != NULL, "event start: the box has the event's text");
+        CHECK(strstr(S.coach.text, "day 14") != NULL, "event start: until the boss on day 14");
     }
     quiet_day(&S, 10);
     S.g.event = EVT_BOUNTY; S.g.bountyPct = 12;
     idle(&S);
-    CHECK(strstr(S.msg, "Bounty Week") && strstr(S.msg, "12% more"), "Bounty Week says its own percentage");
+    CHECK(strstr(S.coach.title, "Bounty Week") && strstr(S.coach.text, "12% more"), "Bounty Week says its own percentage");
+    S.coach.active = false;
     // Its end is announced as before.
     S.g.event = EVT_NONE;
     idle(&S);
@@ -467,7 +555,255 @@ static void test_reward_drops_night_banner(void) {
     CHECK(S.g.phase == PH_DAY && S.msgTimer > 0 && strstr(S.msg, "moves"), "dawn message kept");
 }
 
+// Review Focus 2: the effects never outlive the screen they belong to.
+static void storm_night_with_deaths(Session *s) {
+    quiet_day(s, 10);
+    s->g.event = EVT_STORM; s->lastEvent = EVT_STORM;
+    press(s, BTN_R); press(s, BTN_R);   // end the day: night
+    scen_mice(&s->g);
+    for (int i = 0; i < 200; i++) idle(s);
+}
+static void test_fx_reset_on_screen_change(void) {
+    float dx, dy;
+    storm_night_with_deaths(&S);
+    CHECK(S.g.phase == PH_NIGHT, "the storm night is on");
+    CHECK(S.fx.n > 0, "the storm night has particles");
+    session_title(&S);
+    CHECK(S.fx.n == 0, "the title clears every effect");
+    storm_night_with_deaths(&S);
+    session_new_game(&S, 5); (&S)->coach.n = 0;   // (the opening tips are the coach tests' business)
+    CHECK(S.fx.n == 0 && !S.weather.event, "a new game clears every effect");
+    // Night start: only the shake goes; the weather keeps its state.
+    quiet_day(&S, 10);
+    S.g.event = EVT_STORM; S.lastEvent = EVT_STORM;
+    for (int i = 0; i < 30; i++) idle(&S);
+    int rain = S.fx.n;
+    fx_shake(&S.fx, 4, 60, S.frameCount + 1);
+    fx_shake_offset(&S.fx, S.frameCount + 2, &dx, &dy);
+    CHECK(dx != 0 || dy != 0, "the shake shakes");
+    press(&S, BTN_R); press(&S, BTN_R);
+    fx_shake_offset(&S.fx, S.frameCount + 1, &dx, &dy);
+    CHECK(S.g.phase == PH_NIGHT && dx == 0 && dy == 0, "night start clears the shake");
+    CHECK(rain > 0 && S.fx.n > 0, "night start leaves the rain alone");
+}
+
+static void test_light_follows_the_game(void) {
+    session_init(&S);
+    session_new_game(&S, 3); (&S)->coach.n = 0;   // (the opening tips are the coach tests' business)
+    CHECK(light_level(&S.light, S.frameCount) == 0.0f && light_level(&S.light, S.frameCount + 1) == 0.0f, "a new game starts in plain day");
+    quiet_day(&S, 10);
+    press(&S, BTN_R); press(&S, BTN_R);
+    CHECK(S.g.phase == PH_NIGHT, "night");
+    float l0 = light_level(&S.light, S.frameCount + 1);
+    CHECK(l0 < 0.1f, "a live night start fades in (does not jump)");
+    for (int i = 0; i < 10; i++) idle(&S);
+    float l1 = light_level(&S.light, S.frameCount);
+    CHECK(l1 > l0 || S.g.phase != PH_NIGHT, "dusk deepens");
+    // Continue into a night: instantly night.
+    Game keep = S.g;
+    session_title(&S);
+    CHECK(light_level(&S.light, S.frameCount) == 0.0f, "the title is plain day");
+    S.g = keep; S.g.phase = PH_NIGHT;
+    session_continue(&S);
+    CHECK(light_level(&S.light, S.frameCount) == 1.0f && light_level(&S.light, S.frameCount + 1) == 1.0f, "Continue into a night is night from the first frame");
+    S.g.phase = PH_DAY; session_continue(&S);
+    CHECK(light_level(&S.light, S.frameCount) == 0.0f, "Continue into a day is day from the first frame");
+    // Dawn: fades out, not instantly.
+    quiet_day(&S, 10);
+    press(&S, BTN_R); press(&S, BTN_R);
+    for (int i = 0; i < 200; i++) idle(&S);
+    CHECK(light_level(&S.light, S.frameCount) == 1.0f || S.g.phase != PH_NIGHT, "full night");
+    for (int i = 0; i < 4000 && S.g.phase == PH_NIGHT; i++) idle(&S);
+    if (S.g.phase != PH_NIGHT) {
+        CHECK(S.light.night == 0, "dawn sets the target to day");
+        CHECK(light_level(&S.light, S.frameCount + 1) > 0.5f, "dawn starts bright");
+        for (int i = 0; i < 50; i++) idle(&S);
+        CHECK(light_level(&S.light, S.frameCount) == 0.0f, "and is day 45 frames later");
+    }
+    session_title(&S); session_frame(&S, &(Input){0, 0, 0, 0});
+}
+
+static void test_new_game_drops_and_undo_blurs(void) {
+    session_init(&S);
+    session_new_game(&S, 3); (&S)->coach.n = 0;   // (the opening tips are the coach tests' business)
+    CHECK(S.anim.animating && S.anim.nMovers == BW * BH, "a new game's board drops in");
+    int guard = 0;
+    while (S.anim.animating && guard++ < 300) idle(&S);
+    CHECK(!S.anim.animating && !memcmp(S.anim.board, S.g.board, sizeof S.anim.board), "and lands as the game has it");
+    session_continue(&S);
+    CHECK(!S.anim.animating, "Continue shows the board at once");
+    quiet_day(&S, 10);
+    CHECK(S.undoBlur == 0, "no blur before an undo");
+    push_right(&S);
+    settle(&S);
+    press(&S, BTN_L);
+    CHECK(S.undoBlur == S.frameCount, "an undo starts the rewind blur on the frame it draws");
+}
+
+// Losing at night keeps the night's weather (the tint stays): no dawn confetti over a lost run, rain at night strength.
+static int fx_count(const Session *s, int kind) { int n = 0; for (int i = 0; i < s->fx.n; i++) n += s->fx.p[i].kind == kind; return n; }
+static void lose_at_night(Session *s, int event) {
+    quiet_day(s, 10);
+    s->g.event = (uint8_t)event; s->lastEvent = (uint8_t)event;
+    press(s, BTN_R); press(s, BTN_R);   // end the day: night
+    scen_mice(&s->g);
+    s->g.hearts = 30000;
+    for (int i = 0; i < 200; i++) idle(s);   // the night-start confetti has died by now
+    CHECK(s->g.phase == PH_NIGHT && s->weather.phase == 2, "a night, seen by the weather");
+    s->g.hearts = 0; s->g.phase = PH_OVER;   // the last heart goes
+}
+static void test_game_over_keeps_night_weather(void) {
+    lose_at_night(&S, EVT_FESTIVAL);
+    int before = S.frameCount;
+    for (int i = 0; i < 5; i++) idle(&S);
+    CHECK(S.frameCount > before && S.light.night, "the night tint stays on game over");
+    CHECK(fx_count(&S, FXP_CONFETTI) == 0, "no dawn confetti over a lost run");
+    CHECK(S.weather.phase == 2, "the weather stays in night mode");
+    lose_at_night(&S, EVT_STORM);
+    for (int i = 0; i < 100; i++) idle(&S);
+    int rain = fx_count(&S, FXP_RAIN);
+    CHECK(rain >= 30, "a storm keeps its night rain density under the night tint");
+    int bright = 0; for (int i = 0; i < S.fx.n; i++) if (S.fx.p[i].kind == FXP_RAIN && S.fx.p[i].a0 > 0.5f) bright++;
+    CHECK(bright == rain, "and its night alpha");
+}
+
+// A Rat King burst (or a wall bite) on the dawn frame of a Quake week must not shorten the shuffle's shake.
+static void test_quake_shake_survives_dawn_burst(void) {
+    quiet_day(&S, 10);
+    S.g.event = EVT_QUAKE; S.lastEvent = EVT_QUAKE;
+    press(&S, BTN_R); press(&S, BTN_R);
+    scen_mixed(&S.g);
+    scen_endnight(&S.g);
+    scen_burst(&S.g);
+    press(&S, BTN_A); press(&S, BTN_A);   // 4x: the burst's mice can bite within the same frame
+    int f = 0;
+    while (S.g.phase == PH_NIGHT && f++ < 2000) idle(&S);
+    CHECK(S.g.phase == PH_DAY && S.anim.animating, "the night ended on a Quake week, the board shuffles");
+    uint32_t now = S.frameCount;   // the frame after the dawn frame
+    CHECK(S.fx.shakeAmp >= 3, "the quake shakes the board");
+    CHECK(S.fx.shakeStart + S.fx.shakeLen >= now - 1 + S.anim.phaseLen, "for the whole shuffle, not cut short by the burst's shorter shake");
+}
+
+// Field messages float over the field (floattext.c): a move bonus at its cell, an event's name when its announcement closes,
+// the Earthquake shuffle mid-field; errors and the rest stay on the bottom screen.
+static void test_session_field_messages(void) {
+    quiet_day(&S, 20);
+    scen_match(&S.g);
+    boardanim_sync(&S.anim, &S.g);
+    S.cx = 3; S.cy = 3;
+    press(&S, BTN_A); press(&S, BTN_UP);
+    int found = -1;
+    for (int i = 0; i < 300 && found < 0; i++) { idle(&S); for (int k = 0; k < S.floats.n; k++) if (S.floats.t[k].text[0] == '+') found = k; }
+    CHECK(found >= 0 && strstr(S.floats.t[found].text, "move") != NULL, "a merge with a moves bonus floats \"+N moves\"");
+    int mx = -1, my = -1;   // the real merge cell, from the move's own event log
+    for (int i = 0; i < S.dayLog.n; i++) if (S.dayLog.e[i].type == EV_MERGE) { mx = S.dayLog.e[i].ax; my = S.dayLog.e[i].ay; }
+    CHECK(mx >= 0 && found >= 0 && S.floats.t[found].x == (float)(cell_x(mx) + CELLPX / 2), "centred over the merge cell");
+    CHECK(mx >= 0 && found >= 0 && S.floats.t[found].y == (cell_y(my) - CELLPX / 2 >= FY0 ? (float)(cell_y(my) - CELLPX / 2) : (float)FY0), "half a cell above the cell, clamped to the field top");
+    CHECK(strstr(S.msg, "move") != NULL, "and still on the bottom message line, as on the GBA");
+    for (int i = 0; i < 400; i++) idle(&S);
+    CHECK(S.floats.n == 0, "the word is gone a second after");
+
+    // An error from day_input stays on the bottom screen.
+    quiet_day(&S, 10);
+    S.g.board[1][2] = (Tile){2000, S.g.board[1][1].kind, S.g.board[1][1].tier};
+    boardanim_sync(&S.anim, &S.g);
+    press(&S, BTN_A); press(&S, BTN_RIGHT);
+    CHECK(strcmp(S.msg, "Same tile.") == 0 && S.floats.n == 0, "\"Same tile.\" does not float");
+
+    // A week's start: the announcement is modal; the name floats once it closes, so the player sees it.
+    quiet_day(&S, 10);
+    S.g.event = EVT_STORM;
+    idle(&S);
+    CHECK(S.coach.active && S.floats.n == 0, "while the announcement is up nothing floats yet");
+    for (int i = 0; i < 400 && S.coach.active; i++) { press(&S, BTN_A); idle(&S); }
+    CHECK(!S.coach.active && S.floats.n == 1 && strstr(S.floats.t[0].text, EVENT_NAME[EVT_STORM]) != NULL, "the event's name floats when it closes");
+    CHECK(S.floats.t[0].x == 200.0f, "mid-field");
+    // The event's end is a bottom-screen message.
+    S.g.event = EVT_NONE; floattext_clear(&S.floats);
+    idle(&S);
+    CHECK(S.floats.n == 0 && strstr(S.msg, "is over") != NULL, "an event's end stays on the bottom screen");
+
+    // The first quake day: the announcement opens, but its name is not floated again (the shuffle floats it).
+    quiet_day(&S, 10);
+    S.g.event = EVT_QUAKE;
+    idle(&S);
+    for (int i = 0; i < 400 && S.coach.active; i++) { press(&S, BTN_A); idle(&S); }
+    CHECK(!S.coach.active && floattext_find(&S.floats, "Earthquake!") < 0, "a quake week's name is not floated by the announcement");
+
+    // Undo takes the words with it; the pause holds them.
+    quiet_day(&S, 10);
+    push_right(&S);
+    floattext_push(&S.floats, "+9 moves", 120, 60, 0xFFFFFF, S.frameCount);
+    uint32_t st = S.floats.t[0].start;
+    press(&S, BTN_START); for (int i = 0; i < 100; i++) idle(&S);
+    CHECK(S.floats.t[0].start > st + 90 && floattext_alpha(&S.floats.t[0], S.frameCount) > 0.8f, "a word keeps its look while paused");
+    press(&S, BTN_START);
+    settle(&S); press(&S, BTN_L);
+    CHECK(S.floats.n == 0, "undo clears the floating words");
+
+    // The Earthquake shuffle floats mid-field.
+    quiet_day(&S, 10);
+    S.g.event = EVT_QUAKE; S.lastEvent = EVT_QUAKE;
+    press(&S, BTN_R); press(&S, BTN_R);
+    scen_mixed(&S.g); scen_endnight(&S.g);
+    int f = 0;
+    while (S.g.phase == PH_NIGHT && f++ < 2000) idle(&S);
+    CHECK(S.g.phase == PH_DAY && floattext_find(&S.floats, "Earthquake!") >= 0, "the shuffle floats \"Earthquake!\"");
+    CHECK(strcmp(S.msg, "Earthquake!") == 0, "and is also the bottom message, as on the GBA");
+
+    // A new game starts with nothing floating.
+    session_new_game(&S, 3);
+    CHECK(S.floats.n == 0, "a new game clears the words");
+}
+
+// The 120-frame lightning gap holds across a reset: strike, title, Continue.
+static void test_lightning_gap_survives_reset(void) {
+    quiet_day(&S, 10);
+    S.g.event = EVT_STORM; S.lastEvent = EVT_STORM;
+    press(&S, BTN_R); press(&S, BTN_R);
+    int guard = 0;
+    uint32_t first = 0;
+    while (!(first = S.weather.flashStart) && guard++ < 1000) idle(&S);
+    CHECK(first != 0, "the storm strikes");
+    for (int i = 0; i < 5; i++) idle(&S);   // a little later, back out to the title and in again
+    Game keep = S.g;
+    session_title(&S);
+    S.g = keep; S.hasGame = true;
+    session_continue(&S);
+    uint32_t second = 0; guard = 0;
+    while ((second = S.weather.flashStart) <= first && guard++ < 1000) idle(&S);
+    CHECK(second > first, "and strikes again");
+    CHECK(second - first >= WEATHER_FLASH_GAP, "no second strike inside the 120-frame gap, resets or not");
+}
+
+static void test_session_song(void) {
+    session_init(&S);
+    CHECK(session_song(&S) == MUS_DAY, "title: the day tune");
+    session_new_game(&S, 1); (&S)->coach.n = 0;   // (the opening tips are the coach tests' business)
+    S.screen = SCR_PLAY;
+    S.g.phase = PH_DAY; S.g.day = 3;
+    CHECK(session_song(&S) == MUS_DAY, "day: the day tune");
+    S.g.phase = PH_NIGHT;
+    CHECK(session_song(&S) == MUS_NIGHT, "night on an ordinary day: the night tune");
+    S.g.day = WEEK;
+    CHECK(game_is_boss_day(S.g.day), "a boss day");
+    CHECK(session_song(&S) == MUS_KING, "night on a boss day: the Rat King's tune");
+    S.g.phase = PH_DAY;
+    CHECK(session_song(&S) == MUS_DAY, "a boss day's morning is calm");
+    S.screen = SCR_PAUSE; S.g.phase = PH_NIGHT;
+    CHECK(session_song(&S) == MUS_KING, "paused mid-night: the song goes on");
+    S.g.phase = PH_OVER; S.screen = SCR_PLAY;
+    CHECK(session_song(&S) == MUS_NONE, "game over: quiet");
+    S.screen = SCR_TITLE;
+    CHECK(session_song(&S) == MUS_DAY, "the title is always the day tune");
+    S.screen = SCR_HELP; S.helpReturn = SCR_TITLE;
+    CHECK(session_song(&S) == MUS_DAY, "How to Play from the title: day tune");
+    S.screen = SCR_SAMPLE;
+    CHECK(session_song(&S) == MUS_DAY, "the gallery: day tune");
+}
+
 int test_session_run(void) {
+    test_session_song();
     test_push_uses_a_move();
     test_undo_restores();
     test_r_twice_starts_night();
@@ -490,6 +826,15 @@ int test_session_run(void) {
     test_title_grid_nav();
     test_event_start_announced();
     test_gallery_pages();
+    test_fx_page();
+    test_fx_page_leaves_nothing();
     test_reward_drops_night_banner();
+    test_fx_reset_on_screen_change();
+    test_light_follows_the_game();
+    test_game_over_keeps_night_weather();
+    test_quake_shake_survives_dawn_burst();
+    test_lightning_gap_survives_reset();
+    test_new_game_drops_and_undo_blurs();
+    test_session_field_messages();
     return failures;
 }

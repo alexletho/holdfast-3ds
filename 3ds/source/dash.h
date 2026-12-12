@@ -3,6 +3,7 @@
 #ifndef HOLDFAST_DASH_H
 #define HOLDFAST_DASH_H
 
+#include <stdint.h>
 #include <citro2d.h>
 #include "session.h"
 
@@ -15,5 +16,11 @@ void dash_draw(const Session *s);
 // The touch buttons for the current state, then the message banner on top. After a menus_* view.
 void dash_draw_controls(const Session *s);
 void dash_exit(void);
+
+// The dashboard's look, shared with the menus (menus.c): rounded panels, the sheet's icons and the logo.
+enum { DASH_ICON_HEART, DASH_ICON_MOVES, DASH_ICON_SUN, DASH_ICON_MOON };
+void dash_rrect(float x, float y, float w, float h, float r, uint32_t color);   // a solid rounded rectangle (opaque colours only)
+void dash_icon(int icon, float x, float y, float size);                         // a DASH_ICON_* drawn size x size with its top-left at (x, y)
+void dash_logo(float x, float y);                                               // the Holdfast logo, 300 x 90, top-left at (x, y)
 
 #endif

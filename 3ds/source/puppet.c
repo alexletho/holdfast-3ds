@@ -110,7 +110,7 @@ static void archer_shot(Pose *p, uint32_t frame, const PuppetTimes *t) {
     p->role[ROLE_HEAD].angle += 0.03f * paw;
 }
 
-// The Ice Cat's shot: it blows a frost puff in front of its mouth that grows from 0.3 to 1.1 and fades over 12 frames
+// The Ice Cat's shot: it blows a frost puff in front of its mouth that grows from 0.3 to 1.1 and fades over 12 frames (to 0 over the last 4, never cut)
 // (big and bright at once, so it reads at game size), and its head tips forward 0.1 rad and back.
 static void ice_shot(Pose *p, uint32_t frame, const PuppetTimes *t) {
     if (!t->shot || frame < t->shot || frame - t->shot >= PUPPET_SHOT_FRAMES) return;
@@ -124,7 +124,8 @@ static void ice_shot(Pose *p, uint32_t frame, const PuppetTimes *t) {
         PartPose *m = &p->role[ROLE_PUFF];
         m->hidden = false;
         m->sx = m->sy = 0.3f + 0.8f * ease_out_cubic(f / 11);
-        m->alpha = k < 4 ? 1 : 1 - clamp01((f - 4) / 8) * 0.6f;
+        // Full at first, easing to 0.56 by frame 7, then fading to nothing over the last 4 frames (no step over 0.14).
+        m->alpha = k < 4 ? 1 : k < 8 ? 1 - 0.11f * (f - 3) : 0.56f * (float)(12 - k) / 4;
     }
 }
 
@@ -166,7 +167,7 @@ static void cat_pop(Pose *p, uint32_t frame, const PuppetTimes *t) {
     p->role[ROLE_CARD].sx = p->role[ROLE_CARD].sy = c;
     p->role[ROLE_GLOW].alpha *= clamp01(f / 20);
     for (int i = 0; i < 4; i++) {
-        float start = 16 + 5 * (float)i;
+        float start = 6 * (float)i;   // the level stars appear one by one, 6 frames apart
         PartPose *st = &p->role[ROLE_STAR1 + i];
         if (f < start) { st->hidden = true; continue; }
         float k = 0.2f + 0.8f * ease_out_back(clamp01((f - start) / 8));
@@ -281,6 +282,12 @@ static const Gait GAIT[E_COUNT] = {
     {28, 1.6f, 2},      // Rat King: stomps
 };
 
+bool puppet_mouse_footfall(int type, uint32_t seed, uint32_t frame) {
+    if (type != E_BOSS) return false;
+    uint32_t half = (uint32_t)(GAIT[E_BOSS].period / 2), t = frame + seed * 5;   // |sin| peaks at a quarter of the period, then every half
+    return t % half == half / 2;
+}
+
 void puppet_mouse(Pose *p, int type, uint32_t seed, uint32_t frame, int flash, bool slowed) {
     if (type < 0 || type >= E_COUNT) type = E_GRUNT;
     const Gait *gt = &GAIT[type];
@@ -308,4 +315,32 @@ void puppet_mouse(Pose *p, int type, uint32_t seed, uint32_t frame, int flash, b
         p->role[ROLE_BODY].dx = ((frame + seed) >> 1 & 1) ? -0.4f : 0.4f;   // 15 Hz
     }
     if (flash > 0) { p->flash = 0.85f; p->role[ROLE_BODY].dy = 1.5f; }
+}
+
+// The guide: blinks like a cat, bobs gently (a 3 s breath: body 0.5 px, head a touch more and late, the spyglass arm
+// and the tail sway). Talking: a syllable every 8 frames (7.5 Hz); the open mouth's height changes with each one, the
+// head dips and lifts with it and nods a little.
+void puppet_guide_pose(Pose *p, uint32_t frame, bool talking, uint32_t seed) {
+    pose_rest(p);
+    blink(p, seed, frame);
+    float b = wave(frame, seed, 180);
+    p->role[ROLE_BODY].dy = -0.25f * b;
+    p->role[ROLE_HEAD].dy = -0.15f * wave(frame, seed, 180 + 6);
+    p->role[ROLE_PAW_R].angle = 0.05f * wave(frame, seed * 3, 240);
+    p->role[ROLE_TAIL].angle = 0.12f * wave(frame, seed * 7, 130);
+    p->role[ROLE_MOUTH_OPEN].hidden = true;
+    if (!talking) return;
+    const uint32_t SYLLABLE = 8;
+    uint32_t k = frame % SYLLABLE, n = frame / SYLLABLE;
+    bool open = k < 5;   // open for 5 frames, closed for 3
+    p->role[ROLE_MOUTH].hidden = open;
+    p->role[ROLE_MOUTH_OPEN].hidden = !open;
+    if (open) {
+        float size = 0.65f + 0.35f * (float)(hash(seed + n * 977u) % 100) / 99.0f;   // each syllable opens a different amount
+        p->role[ROLE_MOUTH_OPEN].sy = size;
+        p->role[ROLE_MOUTH_OPEN].sx = 0.85f + 0.15f * size;
+    }
+    float s = sinf(TAU * (float)k / (float)SYLLABLE);
+    p->role[ROLE_HEAD].dy += 0.5f * s - 0.35f;   // dips with each syllable (about 1 px in all)
+    p->role[ROLE_HEAD].angle = 0.03f * wave(frame, seed, 28);
 }

@@ -5,6 +5,6 @@ w60 shot:sample
 LT w40 shot:fullidle
 RT w30 shot:crowd
 RT B w20
-A w20 set:mixed w10 shot:day
+A w45 set:mixed w10 shot:day
 RT w4 RT w2 set:mixed set:mice w20 shot:night
 quit

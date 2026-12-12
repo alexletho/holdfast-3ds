@@ -6,6 +6,7 @@
 #include "../tests/scenarios.h"
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
 
 static int failures = 0;
 #define CHECK(cond, msg) do { if (!(cond)) { printf("FAIL %s:%d %s\n", __FILE__, __LINE__, msg); failures++; } } while (0)
@@ -206,7 +207,107 @@ static void test_boardanim_toss_and_heal(void) {
     L.e[L.n++] = (Event){EV_REMOVE, 3, 0, 0, 0, t, 1};
     boardanim_start(&A, &G, &L, 0);
     CHECK(A.movers[0].x1 == cell_x(3) && A.movers[0].y1 == cell_y(WALL_ROW) && A.movers[0].style == 1, "heal flies into the wall");
-    CHECK(has_sfx(&A, SFX_HEAL) && strcmp(A.msg, "+1 heart!") == 0, "heal sound and message");
+    CHECK(has_sfx(&A, SFX_HEAL) && strcmp(A.msg, "+1 heart!") == 0 && A.msgWhere == MSG_BOTTOM, "heal sound and message (bottom only)");
+}
+
+static void test_boardanim_toss_spin_fade(void) {
+    quiet_board(&G);
+    boardanim_sync(&A, &G);
+    L.n = 0;
+    L.e[L.n++] = (Event){EV_REMOVE, 6, 2, 1, 0, G.board[2][6], 0};   // tossed off the right edge
+    boardanim_start(&A, &G, &L, 10);
+    const Mover *m = &A.movers[0];
+    CHECK(boardanim_mover_spin(m, 0) == 0 && boardanim_mover_alpha(m, 0) == 1, "starts upright and solid");
+    CHECK(boardanim_mover_spin(m, BA_TOSS_SHOWN) >= 6.2832f, "a full turn by the last frame it is drawn");
+    CHECK(boardanim_mover_spin(m, m->dur) >= 6.2832f, "and at the end of its flight");
+    CHECK(boardanim_mover_alpha(m, BA_TOSS_SHOWN) <= 0.1f && boardanim_mover_alpha(m, m->dur) <= 0.1f, "faded out");
+    CHECK(boardanim_mover_alpha(m, 6) < 1 && boardanim_mover_alpha(m, 6) > boardanim_mover_alpha(m, 9), "fading steadily");
+    L.n = 0;
+    L.e[L.n++] = (Event){EV_REMOVE, 3, 0, 0, 0, G.board[0][3], 1};   // a Yarn into the wall
+    boardanim_start(&A, &G, &L, 10);
+    CHECK(boardanim_mover_spin(&A.movers[0], 6) == 0 && boardanim_mover_alpha(&A.movers[0], 6) == 1, "only tossed tiles spin and fade");
+    CHECK(boardanim_mover_splash(&A.movers[0]) == 0, "a heal makes no splash");
+}
+
+static void test_boardanim_splash_frame(void) {
+    quiet_board(&G);
+    boardanim_sync(&A, &G);
+    L.n = 0;
+    L.e[L.n++] = (Event){EV_REMOVE, 3, 4, 0, 1, G.board[4][3], 0};   // tossed off the bottom edge: into the sea
+    boardanim_start(&A, &G, &L, 50);
+    CHECK(boardanim_mover_splash(&A.movers[0]) == 50 + BA_TOSS_SHOWN && A.movers[0].y1 >= BA_SCREEN_H, "splash on the last drawn frame");
+    L.n = 0;
+    L.e[L.n++] = (Event){EV_REMOVE, 6, 2, 1, 0, G.board[2][6], 0};
+    boardanim_start(&A, &G, &L, 50);
+    CHECK(boardanim_mover_splash(&A.movers[0]) == 0, "off the side of the board: no sea");
+}
+
+static void test_boardanim_push_ease(void) {
+    quiet_board(&G);
+    boardanim_sync(&A, &G);
+    CHECK(game_move(&G, 1, 1, D_RIGHT, &L) == OK, "quiet swap");
+    boardanim_start(&A, &G, &L, 100);
+    const Mover *mine = &A.movers[0], *pushed = &A.movers[1];
+    CHECK(mine->ease == 0 && pushed->ease == 3, "the pushed tile eases out");
+    int x1, y1, x2, y2, t = 4;
+    boardanim_mover_pos(mine, t, &x1, &y1); boardanim_mover_pos(pushed, t, &x2, &y2);
+    int travelled1 = x1 - mine->x0, travelled2 = pushed->x0 - x2;
+    CHECK(travelled2 > travelled1, "the pushed tile starts fast");
+    boardanim_mover_pos(pushed, pushed->dur - 1, &x2, &y2);
+    CHECK(abs(x2 - pushed->x1) <= 3, "and slows into its cell");
+}
+
+static void test_boardanim_drop(void) {
+    quiet_board(&G);
+    boardanim_sync(&A, &G);
+    boardanim_start_drop(&A, &G, 30);
+    CHECK(A.animating && A.nMovers == BW * BH, "every cell has a mover");
+    bool empty = true;
+    for (int y = 0; y < BH; y++) for (int x = 0; x < BW; x++) empty = empty && !A.board[y][x].id;
+    CHECK(empty, "the board starts empty");
+    int delay[BW];
+    for (int x = 0; x < BW; x++) delay[x] = -1;
+    bool ok = true;
+    for (int i = 0; i < A.nMovers; i++) {
+        const Mover *m = &A.movers[i];
+        int col = (m->x1 - FX0) / CELLPX;
+        if (delay[col] >= 0 && delay[col] != m->delay) ok = false;
+        delay[col] = m->delay;
+        ok = ok && m->ease == 1 && m->y0 < 0;
+    }
+    CHECK(ok, "falling in from above, one delay per column");
+    for (int x = 1; x < BW; x++) CHECK(delay[x] > delay[x - 1], "delays strictly increase by column");
+    int i = 0;
+    for (; i < 200 && A.animating; i++) boardanim_step(&A, &G, 0, 31 + i);
+    CHECK(!A.animating && shows(&A, &G), "all land, and the screen shows the game");
+}
+
+static void test_boardanim_bonus_marks(void) {
+    quiet_board(&G);
+    boardanim_sync(&A, &G);
+    L.n = 0;
+    L.e[L.n++] = (Event){EV_MERGE, 2, 2, 2, 2, G.board[2][2], 4};
+    L.e[L.n++] = (Event){EV_BONUS, 2, 2, 0, 0, {0, 0, 0}, 1};
+    L.e[L.n++] = (Event){EV_BONUS, 1, 1, 0, 0, {0, 2, 0}, 5};   // a chest's: not marked here
+    boardanim_start(&A, &G, &L, 70);
+    CHECK(A.msgWhere == MSG_CELL && A.msgX == 1 && A.msgY == 1 && strcmp(A.msg, "+5 moves") == 0 && A.msgFrame == 82, "a chest's bonus floats at its own cell (EV_BONUS path)");
+    CHECK(A.nBonus == 1 && A.bonus[0].x == 2 && A.bonus[0].y == 2 && A.bonus[0].frame == 82, "a big match's bonus is marked as its tiles arrive");
+}
+
+static void test_boardanim_message_places(void) {
+    quiet_board(&G);
+    boardanim_sync(&A, &G);
+    L.n = 0;
+    L.e[L.n++] = (Event){EV_BONUS, -1, -1, 0, 0, {0, 1, 0}, 3};
+    boardanim_start(&A, &G, &L, 20);
+    CHECK(A.msgWhere == MSG_FIELD && strcmp(A.msg, "Combo! +3") == 0 && A.msgFrame == 20, "a combo's bonus floats mid-field");
+    L.n = 0;
+    L.e[L.n++] = (Event){EV_MERGE, 4, 3, 4, 3, G.board[3][4], 3};
+    L.e[L.n++] = (Event){EV_BONUS, 4, 3, 0, 0, {0, 0, 0}, 2};
+    boardanim_start(&A, &G, &L, 50);
+    CHECK(A.msgWhere == MSG_CELL && A.msgX == 4 && A.msgY == 3 && A.msgFrame == 62, "a merge's bonus floats at the merge cell as its tiles arrive");
+    boardanim_start_shuffle(&A, &G, 300);
+    CHECK(A.msgWhere == MSG_FIELD && A.msgFrame == 300, "the Earthquake floats mid-field");
 }
 
 static void test_boardanim_wall_and_upgrade(void) {
@@ -220,7 +321,7 @@ static void test_boardanim_wall_and_upgrade(void) {
     boardanim_start(&A, &G, &L, 40);
     CHECK(A.phaseLen == 10 && A.board[2][2].tier == 2 && boardanim_pop_frame(&A, up.id) == 40, "upgraded: phase 10, pops now");
     for (int f = 1; f <= 10; f++) boardanim_step(&A, &G, &L, 40 + (uint32_t)f);
-    CHECK(A.animating && A.phaseLen == 20 && strcmp(A.msg, "The wall changed!") == 0 && has_sfx(&A, SFX_UPGRADE), "then the wall: phase 20");
+    CHECK(A.animating && A.phaseLen == 20 && strcmp(A.msg, "The wall changed!") == 0 && A.msgWhere == MSG_BOTTOM && has_sfx(&A, SFX_UPGRADE), "then the wall: phase 20");
 }
 
 // ---- The session waits for the playback ----------------------------------------------------------------
@@ -231,7 +332,7 @@ static void idle(Session *s) { press(s, 0); }
 
 static void test_session_input_waits(void) {
     session_init(&S);
-    session_new_game(&S, 1);
+    session_new_game(&S, 1); (&S)->coach.n = 0;   // (the opening tips are the coach tests' business)
     quiet_board(&S.g);
     boardanim_sync(&S.anim, &S.g);
     S.cx = 1; S.cy = 1;
@@ -258,7 +359,7 @@ static void test_session_input_waits(void) {
 // Undoing a plain swap plays it backwards (the GBA's undoSimple), then shows the restored game.
 static void test_session_undo_plays_back(void) {
     session_init(&S);
-    session_new_game(&S, 1);
+    session_new_game(&S, 1); (&S)->coach.n = 0;   // (the opening tips are the coach tests' business)
     quiet_board(&S.g);
     boardanim_sync(&S.anim, &S.g);
     S.cx = 1; S.cy = 1;
@@ -278,7 +379,7 @@ static void test_session_undo_plays_back(void) {
 // t == 0 on frame `start`, and a pop is first drawn on its frame.
 static void test_session_frames_match_drawing(void) {
     session_init(&S);
-    session_new_game(&S, 1);
+    session_new_game(&S, 1); (&S)->coach.n = 0;   // (the opening tips are the coach tests' business)
     merge_board(&S.g);
     boardanim_sync(&S.anim, &S.g);
     S.cx = 2; S.cy = 1;
@@ -303,7 +404,7 @@ static void test_session_frames_match_drawing(void) {
 // The move's sounds and messages reach the session's queue.
 static void test_session_passes_sounds(void) {
     session_init(&S);
-    session_new_game(&S, 1);
+    session_new_game(&S, 1); (&S)->coach.n = 0;   // (the opening tips are the coach tests' business)
     merge_board(&S.g);
     boardanim_sync(&S.anim, &S.g);
     S.cx = 2; S.cy = 1;
@@ -320,14 +421,16 @@ static void test_session_passes_sounds(void) {
 // At a dawn in Earthquake week the board shuffles on screen.
 static void test_session_dawn_quake(void) {
     session_init(&S);
-    session_new_game(&S, 1);
+    session_new_game(&S, 1); (&S)->coach.n = 0;   // (the opening tips are the coach tests' business)
+    for (int i = 0; i < 300 && S.anim.animating; i++) idle(&S);   // the new board drops in first
     S.g.event = EVT_QUAKE; S.lastEvent = EVT_QUAKE; S.g.moves = 0;
     press(&S, BTN_R);
     CHECK(S.g.phase == PH_NIGHT, "night");
     scen_endnight(&S.g);
     for (int i = 0; i < 1000 && S.g.phase == PH_NIGHT; i++) idle(&S);
     CHECK(S.g.phase == PH_DAY && S.anim.animating && S.anim.phaseLen == 58, "dawn shuffles");
-    CHECK(S.anim.quake == 40 && strcmp(S.msg, "Earthquake!") == 0, "the quake shakes (drawn at 40 first) and is named");
+    CHECK(S.anim.quake == 40 && floattext_find(&S.floats, "Earthquake!") >= 0, "the quake shakes (drawn at 40 first) and is named");
+    CHECK(S.fx.shakeAmp == 3.0f && S.fx.shakeLen == 58, "the field shakes 3 px for the shuffle's 58 frames (top screen only: fx shake)");
     // It counts down every frame, also where the playback doesn't step (the GBA's main loop): here, paused.
     press(&S, BTN_START);
     CHECK(S.screen == SCR_PAUSE && S.anim.quake == 39, "pausing: one frame less");
@@ -346,6 +449,12 @@ int test_boardanim_run(void) {
     test_boardanim_chest_style();
     test_boardanim_chest_open();
     test_boardanim_toss_and_heal();
+    test_boardanim_toss_spin_fade();
+    test_boardanim_splash_frame();
+    test_boardanim_push_ease();
+    test_boardanim_drop();
+    test_boardanim_bonus_marks();
+    test_boardanim_message_places();
     test_boardanim_wall_and_upgrade();
     test_session_input_waits();
     test_session_undo_plays_back();

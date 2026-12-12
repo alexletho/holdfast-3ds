@@ -4,7 +4,10 @@
 
 #include "rig.h"
 
-#define PARTS_COUNT 390   // images in romfs:/gfx/parts.t3x
+#define PARTS_COUNT 425   // images in romfs:/gfx/parts.t3x
+
+// Each atlas image's size in 2x px (width, height), by sprite index.
+extern const uint16_t PART_SIZE[PARTS_COUNT][2];
 
 extern const Rig RIG_TOWER1;
 extern const Rig RIG_TOWER2;
@@ -39,5 +42,6 @@ extern const Rig RIG_MOUSE;
 extern const Rig RIG_SHREW;
 extern const Rig RIG_RAT;
 extern const Rig RIG_RATKING;
+extern const Rig RIG_GUIDE;
 
 #endif

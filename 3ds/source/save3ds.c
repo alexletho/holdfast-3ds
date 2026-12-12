@@ -132,7 +132,7 @@ static int parse_file(const char *file, Session *out) {
     unsigned char settings[SETTINGS_BYTES];
     p = take(p, settings, sizeof settings);
     if (settings[4] > 1) return SAVE_DAMAGED;
-    static Session tmp;   // about 18 KB: kept off the 3DS's 32 KB main stack
+    static Session tmp;   // sizeof(Session), about 84 KB now (Fx's particle pool, the effects page's stage Game): kept off the 3DS's 32 KB main stack
     session_init(&tmp);
     tmp.tipsOff = settings[0]; tmp.firstMoveDone = settings[1]; tmp.soundOff = settings[2]; tmp.musicOff = settings[3];
     tmp.hasGame = settings[4] != 0;
