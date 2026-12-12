@@ -133,7 +133,7 @@ The repo is named `holdfast-gba`. The owner may want to rename it to `holdfast` 
 
 **What "from scratch" means.** The smooth-HD mockup the owner picked (`3ds-mockups/art-style-v2.html`, option B) showed the existing GBA drawings rendered smooth. That mockup sets the *finish*: soft edges, full color, no pixel outline. The owner then asked for the characters to be redrawn from scratch, so the *designs* are new and only the identity below carries over. To avoid redrawing 20+ rigs twice, art starts with a **sample for sign-off**: one cat family at all four levels, one mouse and one raw tile, animated in a real build. The owner approves or redirects it before the rest is drawn. *(Builder's call, added after review.)*
 
-The approved mockups are kept in `docs/superpowers/specs/3ds-mockups/` (open the `.html` files in a browser): `art-style-v2.html` (look) and `bottom-screen-v2.html` (dashboard, option A).
+The approved mockups were `art-style-v2.html` (look) and `bottom-screen-v2.html` (dashboard, option A); they have since been removed from the repository.
 
 - **Art3DS:** a new Swift executable in `tools/asset-generator`. It reuses the existing drawing toolkit (`Pen`, shapes, colors in HoldfastCore) but none of the GBA drawings.
 - **Parts:** every character is drawn as separate parts, each with a pivot point. They are rendered at 2× (for example 64 px for a 32 px cell) with soft anti-aliased edges, then packed into atlases. In game they are drawn at half size with linear filtering, so parts stay crisp when rotated or squashed.

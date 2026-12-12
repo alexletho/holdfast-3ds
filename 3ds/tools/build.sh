@@ -1,7 +1,7 @@
 #!/bin/bash
 # Builds the 3DS app; accepts make targets, e.g. `3ds/tools/build.sh script` or `build.sh stress`.
 # `build.sh cia` builds the normal game and packs it as 3ds/holdfast.cia (installable with FBI): the home-menu banner
-# (3ds/cia/banner.png, drawn by `ART3DS_BANNER=... Art3DS`) and its jingle (rendered here by 3ds/tools/jingle.c with the
+# (3ds/cia/banner.png) and its jingle (rendered here by 3ds/tools/jingle.c with the
 # game's synth) go through bannertool, then makerom packs the ELF, the icon (holdfast.smdh), the banner and romfs/ with
 # 3ds/cia/holdfast.rsf. bannertool and makerom are looked for in $HOLDFAST_3DS_TOOLS (default
 # ~/Library/Application Support/holdfast-3ds-tools), then on the PATH.

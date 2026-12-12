@@ -57,7 +57,7 @@ uint32_t light_family_color(uint8_t kind) {
     return COL[kind < 4 ? kind : 0];
 }
 
-// The side scenery's lantern (Scenery.swift draws it at x 206, glass about y 78..132 in 275-unit strip coordinates, 0.32 px each).
+// The side scenery's lantern (the scenery art has it at x 206, glass about y 78..132 in 275-unit strip coordinates, 0.32 px each).
 static const LightSpot LANTERNS[] = {{66.0f, 33.5f, 1}};
 const LightSpot *light_lanterns(int *n) { *n = (int)(sizeof LANTERNS / sizeof LANTERNS[0]); return LANTERNS; }
 

@@ -49,15 +49,7 @@ stress: $(SRC) source/*.h
 	$(OBJCOPY) -O binary build/stress/holdfast_stress.elf build/stress/holdfast_stress.gba
 	$(GBAFIX) build/stress/holdfast_stress.gba -tHFSTRESS -cHLDS -mHF
 
-# Placeholder 3DS sprite sheets (3ds/gfx/*.t3s + PNGs) from the shared drawings (macOS, Swift 5.9+).
-art3ds:
-	cd tools/asset-generator && swift build -c release --product Art3DS && SWIFT_DETERMINISTIC_HASHING=1 .build/release/Art3DS ../../3ds/gfx
-
-# Regenerates source/assets.c and assets.h from tools/asset-generator (macOS, Swift 5.9+).
-assets:
-	cd tools/asset-generator && swift build -c release --product GBAAssets && SWIFT_DETERMINISTIC_HASHING=1 .build/release/GBAAssets ../../source
-
 clean:
 	rm -rf build holdfast.elf holdfast.gba
 
-.PHONY: all test test3ds balance stress assets art3ds clean
+.PHONY: all test test3ds balance stress clean

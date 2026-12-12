@@ -59,13 +59,7 @@ make test       # the shared game rules tests
 
 ### Art
 
-All graphics are drawn in code by the Swift tool in `tools/asset-generator` (needs macOS). It writes the sprite sheets in `3ds/gfx` and the animation tables in `3ds/source/rigdata.c`:
-
-```sh
-make art3ds
-```
-
-The generated files are committed, so you only need this if you change the art.
+The sprite sheets are in `3ds/gfx` (built into the app by devkitPro's `tex3ds`), and the animation tables for the cats and mice are in `3ds/source/rigdata.c`.
 
 ## Project layout
 
@@ -78,7 +72,6 @@ The generated files are committed, so you only need this if you change the art.
 | `3ds/source/synth.c`, `audio.c` | Music and sound effects, mixed in software |
 | `3ds/gfx`, `3ds/cia` | Sprite sheets, the home-menu banner and the CIA settings |
 | `tests/` | Rules tests and the 3DS tests |
-| `tools/asset-generator` | The Swift art tool |
 
 ## Credits and legal
 

@@ -86,7 +86,7 @@ static void gun_shot(Pose *p, uint32_t frame, const PuppetTimes *t) {
 
 // The Archer Cat's shot: draw (the paw, resting on the string, pulls back 0.9 rad over 5 frames; the string follows
 // it and the bow tilts 0.15), release (all snap back in 2), settle (the bow wobbles to rest in 11).
-// The string is two halves, each turning around its nock so its end stays on the paw. Design units (Cats.swift):
+// The string is two halves, each turning around its nock so its end stays on the paw. Design units (the cat art):
 // the string runs x = 40, from the top nock y = 44 to the bottom nock y = 92, and the paw rests on it at (40, 77),
 // turning around its pivot (47, 64) under the chin.
 static void string_follows_paw(Pose *p, float pawAngle) {

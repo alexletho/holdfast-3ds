@@ -2,7 +2,7 @@
 // move's events played in order, boardanim.c); the state kept here only animates it: the ring of shot sprites
 // (CE_SHOT events) and each tile's landing squash; each cat's last shot and the mice fading out are s->night's.
 // Sprites are 2x art drawn at scale 0.5. Every piece and mouse is a puppet (rigs.h); the field sheet is the scenery
-// (Art3DS Scenery.swift), the shots and the cursor.
+// (the scenery sheet), the shots and the cursor.
 #include "fieldview.h"
 #include <3ds.h>
 #include <citro2d.h>
