@@ -4,12 +4,7 @@ A match-3 tower defense game for the Nintendo 3DS and 2DS: **cats vs mice**. It 
 
 By day you push tiles around to build cats. At night mice swim up from the sea, and your cats have to hold the cattery wall. How many days can you last?
 
-<p>
-  <img src="docs/title.png" width="24%" alt="Title screen">
-  <img src="docs/day.png" width="24%" alt="Building cats by day">
-  <img src="docs/night.png" width="24%" alt="Mice attacking at night in a storm">
-  <img src="docs/reward.png" width="24%" alt="Choosing a reward after the Rat King">
-</p>
+<img width="800" height="480" alt="image" src="https://github.com/user-attachments/assets/2e039cd6-c96d-4e11-8719-b44be29cc0ba" />
 
 It runs on a 3DS or 2DS with custom firmware (as a `.cia` from the home menu, or a `.3dsx` from the Homebrew Launcher) and in 3DS emulators such as Azahar.
 
